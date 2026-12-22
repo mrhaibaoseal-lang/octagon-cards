@@ -13,7 +13,9 @@ def shape(n):
     elif n in SHELL: HEAD(S)
     else: getattr(gear, n)(S)
     return S
-P = guard(); hc = P.pt('head', (0, -.04, 1.72)); CUT = P.pt('neck', (0, -.012, 1.562)); CN = P.R['neck'] @ nz(A(0, -.25, 1))
+REST = bool(os.environ.get('REST'))   # REST=1：頭擺正、不擺架式，拿來和正面照比對
+if REST: OUT = W + '/rest'; os.makedirs(OUT, exist_ok=True)
+P = Pose() if REST else guard(); hc = P.pt('head', (0, -.04, 1.72)); CUT = P.pt('neck', (0, -.012, 1.562)); CN = P.R['neck'] @ nz(A(0, -.25, 1))
 mr = lambda s, v: np.asarray(v) if s == 'L' else MX @ np.asarray(v)
 Hs = lambda s, t, f=0, o=0: mr(s, gear.H(t, f, o))
 def bounds(n):
