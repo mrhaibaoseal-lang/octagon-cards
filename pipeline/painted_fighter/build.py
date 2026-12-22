@@ -1,0 +1,38 @@
+"""各部位取網格：build.py [部位…]。輸出 $OPUS_WORK/p/<部位>.npz（架式姿勢的 V,F）。"""
+import sys, time
+from core import *
+import body, head, gear
+def shape(n):
+    S = Shape()
+    if n in ('skin', 'face', 'fist'): body.torso(S); body.arm(S); body.leg(S); head.neck(S); head.head(S); gear.hand(S)
+    else: getattr(gear, n)(S)
+    return S
+P = guard(); hc = P.pt('head', (0, -.04, 1.72)); CUT = P.pt('neck', (0, -.012, 1.562)); CN = P.R['neck'] @ nz(A(0, -.25, 1))
+mr = lambda s, v: np.asarray(v) if s == 'L' else MX @ np.asarray(v)
+Hs = lambda s, t, f=0, o=0: mr(s, gear.H(t, f, o))
+def bounds(n):
+    if n == 'skin': return A(-.42, -.60, -.02), A(.42, .50, 1.66), .0034
+    if n == 'face': return hc - A(.125, .15, .19), hc + A(.125, .15, .14), .00115
+    if n in ('hair', 'beard', 'brows'): return hc - A(.12, .17, .26 if n == 'hair' else .19), hc + A(.12, .19, .14), .0011 if n != 'brows' else .0008
+    if n == 'shorts': c = P.pt('pelvis', (0, 0, .85)); return c - A(.32, .36, .27), c + A(.32, .36, .27), .0028
+    raise KeyError(n)
+def post(V, F, n):
+    k = dict(skin=(2, 6, .26, 6, .8), face=(3, 10, .20, 10, .85), fist=(2, 5, .25, 6, .6), glove=(2, 6, .25, 6, .8), shorts=(3, 8, .30, 8, .9), hair=(1, 5, .3, 5, .7), beard=(1, 5, .3, 5, .7), brows=(1, 4, .3, 4, .7))[n]
+    V = smooth(V, F, k[0]); return carve(V, F, k[1], k[2], k[3], k[4])
+def clip(V, F, keep): m = keep[F].all(1); F = F[m]; u, i = np.unique(F, return_inverse=True); return V[u], i.reshape(-1, 3)
+def run(n):
+    t = time.time(); S = shape(n); R = []
+    if n in ('fist', 'glove'):
+        for s in 'LR': c = P.pt('hand' + s, Hs(s, .02)); R.append((c - .16, c + .16, .0014))
+    else: R.append(bounds(n))
+    for i, (lo, hi, vx) in enumerate(R):
+        D = S.eval(P, lo, hi, vx); V, F = mesh(D, lo, vx); V = post(V, F, n); h = (V - CUT) @ CN
+        if n == 'skin':
+            w = np.zeros(len(V), bool)
+            for s in 'LR': x = P.pt('hand' + s, Hs(s, -.03)); a = P.R['hand' + s] @ mr(s, gear.ax); w |= ((V - x) @ a > 0) & (np.linalg.norm(V - x, axis=1) < .2)
+            V, F = clip(V, F, (h < .003) & ~w)
+        if n == 'face': V, F = clip(V, F, h > -.003)
+        if n == 'fist': s = 'LR'[i]; x = P.pt('hand' + s, Hs(s, -.035)); V, F = clip(V, F, ((V - x) @ (P.R['hand' + s] @ mr(s, gear.ax)) > 0) & (np.linalg.norm(V - x, axis=1) < .17))
+        np.savez(f"{OUT}/{n}{'LR'[i] if len(R) > 1 else ''}.npz", V=V, F=F[:, ::-1]); print(n, D.shape, len(V), round(time.time() - t, 1), flush=True)
+if __name__ == '__main__':
+    for n in sys.argv[1:] or ('skin', 'face', 'fist', 'glove', 'shorts', 'hair', 'beard', 'brows'): run(n)
