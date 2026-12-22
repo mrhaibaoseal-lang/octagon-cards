@@ -62,3 +62,10 @@ def sheet(paths, out):
     s = Image.new('RGB', (sum(i.width for i in im), max(i.height for i in im))); x = 0
     for i in im: s.paste(i, (x, 0)); x += i.width
     s.save(out, quality=90)
+
+def outward(objs):
+    """封閉的小零件（眼球、毛髮、辮子、滾邊）統一把面朝外。"""
+    import bmesh
+    for o in objs:
+        if o.type == 'MESH' and any(k in o.name for k in ('Eye', 'Beard', 'Brows', 'Fade', 'Lashes', 'Braids', 'Ties', 'Piping')):
+            bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(o.data); bm.free()

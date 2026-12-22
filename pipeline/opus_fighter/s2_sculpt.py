@@ -37,7 +37,7 @@ def spline(P, n=60):
 
 def rod(p, pts, rad, h, taper=.35, n=60, bell=2.):
     """條狀體：沿曲線的隆起（h<0 就是溝），兩端收細。"""
-    c = spline(pts, n); d, i = cKDTree(c).query(p, distance_upper_bound=rad * 2.5)
+    n = max(n, int(np.linalg.norm(np.diff(np.asarray(pts, float), axis=0), axis=1).sum() / (rad * .35))); c = spline(pts, n); d, i = cKDTree(c).query(p, distance_upper_bound=rad * 2.5)
     ok = np.isfinite(d); o = np.zeros(len(p)); t = i[ok] / (n - 1)
     if np.linalg.norm(np.diff(c, axis=0), axis=1).sum() < 4 * rad: taper = 0   # 又短又粗的就用圓頭，不然會切出邊
     env = ss(0, taper, t) * ss(0, taper, 1 - t) if taper else 1.

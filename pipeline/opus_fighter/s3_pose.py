@@ -25,16 +25,18 @@ class Poser:
         R = frame(T - K, n1) @ frame(C - B, n0).transposed()
         s.setrot(b, Matrix.Rotation(math.radians(twist), 3, N(T - K)) @ R)
 
-def guard(rig, t=0.):
+def guard(rig, t=None):
+    """t：0～1 待機循環的相位；None = 定格。"""
+    f = (lambda k, ph=0.: math.sin(2 * math.pi * (k * t + ph))) if t is not None else (lambda k, ph=0.: 0.)
     P = Poser(rig); Z = Vector((0, 0, 1)); X = Vector((1, 0, 0)); Y = Vector((0, 1, 0))
     for p in P.b: p.matrix_basis.identity()
-    P.up(); H = P.b[PRE + 'Hips']; m = H.matrix.copy(); m.translation += Vector((-.015, .02, -.085)); H.matrix = m
+    P.up(); H = P.b[PRE + 'Hips']; m = H.matrix.copy(); m.translation += Vector((-.015 + .008 * f(1), .02 + .005 * f(1, .2), -.085 + .0075 * f(2))); H.matrix = m
     P.rot('Hips', Z, -34)
     side = Matrix.Rotation(math.radians(-34), 3, 'Z') @ X
-    P.rot('Hips', side, 7)
-    P.rot('Spine', side, 5); P.rot('Spine1', side, 6); P.rot('Spine2', side, 6); P.rot('Spine1', Z, 4); P.rot('Spine2', Z, 6)
-    P.rot('LeftShoulder', Z, -10); P.rot('LeftShoulder', Y, -9); P.rot('RightShoulder', Z, 12); P.rot('RightShoulder', Y, 7)
-    P.rot('Neck', Z, 12); P.rot('Head', Z, 11); P.rot('Neck', X, -4); P.rot('Head', X, -4)
+    P.rot('Hips', side, 7 + .6 * f(1, .1))
+    P.rot('Spine', side, 5); P.rot('Spine1', side, 6); P.rot('Spine2', side, 6 - 1.1 * f(1, .35)); P.rot('Spine1', Z, 4); P.rot('Spine2', Z, 6)
+    P.rot('LeftShoulder', Z, -10); P.rot('LeftShoulder', Y, -9 - 1.3 * f(1, .35)); P.rot('RightShoulder', Z, 12); P.rot('RightShoulder', Y, 7 + 1.3 * f(1, .35))
+    P.rot('Neck', Z, 12); P.rot('Head', Z, 11); P.rot('Neck', X, -5); P.rot('Head', X, -7 + .7 * f(1, .5)); P.rot('Head', Z, .9 * f(1, .8))
     fw = Vector((0, -1, 0))
     for s_, ft, yaw, pole in (('Left', (.125, -.235, .083), -14, (.25, -1.5, .5)), ('Right', (-.175, .235, .112), -52, (-.9, -1.2, .5))):
         A, B = P.rest(s_ + 'UpLeg'), P.rest(s_ + 'Leg'); P.ik(s_ + 'UpLeg', s_ + 'Leg', s_ + 'Foot', ft, pole, fw.cross(B - A))
@@ -42,14 +44,15 @@ def guard(rig, t=0.):
         R = Matrix.Rotation(math.radians(yaw - base), 3, 'Z'); P.setrot(s_ + 'Foot', R)
         if s_ == 'Right':
             ax = R @ X; P.rot('RightFoot', ax, 13); P.rot('RightToeBase', ax, -13)
-    for s_, hd, pole, d1, pn, tw in (('Left', (.150, -.435, 1.445), (.34, -.30, .5), (-.12, -.62, .78), (-.80, .22, -.10), 25), ('Right', (-.150, -.300, 1.415), (-.40, -.12, .5), (.16, -.60, .80), (.86, .15, -.05), 25)):
+    for s_, hd, pole, d1, pn, tw in (('Left', (.165, -.45, 1.375), (.34, -.30, .5), (-.12, -.62, .78), (-.80, .22, -.10), 25), ('Right', (-.175, -.335, 1.33), (-.40, -.12, .5), (.16, -.60, .80), (.86, .15, -.05), 25)):
+        hd = Vector(hd) + (Vector((.006 * f(1, .1), .010 * f(2, .3), .009 * f(2, .12))) if s_ == 'Left' else Vector((.004 * f(1, .3), .006 * f(2, .55), .007 * f(2, .2))))
         P.ik(s_ + 'Arm', s_ + 'ForeArm', s_ + 'Hand', hd, pole, None, tw if s_ == 'Left' else -tw)
         W0 = P.rest(s_ + 'Hand'); I, M, K, Th = (P.rest(s_ + 'Hand' + q + '1') for q in ('Index', 'Middle', 'Pinky', 'Thumb'))
         d0 = N(M - W0); p0 = N((I - K).cross(d0)); p0 = p0 if p0.dot(P.rest(s_ + 'HandThumb3') - I) > 0 else -p0
         RH = frame(Vector(d1), Vector(pn)) @ frame(d0, p0).transposed(); P.setrot(s_ + 'Hand', RH)
         for q, c in (('Index', (68, 88, 48)), ('Middle', (72, 92, 50)), ('Ring', (76, 92, 50)), ('Pinky', (80, 90, 50))):
-            f = f'{s_}Hand{q}'; dd = N(P.rest(f + '2') - P.rest(f + '1')); ax = N(RH @ N(dd.cross(p0)))
-            for i, a in enumerate(c): P.rot(f + str(i + 1), ax, a)
+            fn = f'{s_}Hand{q}'; dd = N(P.rest(fn + '2') - P.rest(fn + '1')); ax = N(RH @ N(dd.cross(p0)))
+            for i, a in enumerate(c): P.rot(fn + str(i + 1), ax, a)
         # 拇指壓在食指、中指前面
         th = f'{s_}HandThumb'; acr = N(RH @ (K - I)); pal = N(RH @ p0); dn = N(RH @ d0)
         for q, tgt in (('1', dn * .80 + pal * .55 + acr * .05), ('2', dn * .55 + pal * .35 + acr * .60), ('3', acr * .92 + dn * .10 - pal * .02)):

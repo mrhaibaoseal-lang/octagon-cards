@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>八角籠選手 3D 測試</title>
+<meta name="claude:search" content="可以用手指旋轉、放大的 3D 格鬥選手模型展示。站在八角形擂台上，可切換全身、臉部、拳套、背後視角，也能把兩顆不同做法的頭並排比較，也能看灰模與線框，並調整燈光。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#120d0c;--ink:#f3ebe0;--dim:#b5a698;--red:#c4232d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:fixed;left:0;right:0;top:0;padding:calc(14px + env(safe-area-inset-top)) 18px 0;pointer-events:none}
+h1{margin:0;font-size:22px;font-weight:800;line-height:1.15}header p{margin:4px 0 0;color:var(--dim);font-size:13px}
+nav{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:grid;gap:8px;background:linear-gradient(transparent,#120d0cd9 40%)}
+nav div{display:flex;gap:6px;justify-content:center}
+button{flex:1;max-width:130px;min-height:44px;border:0;border-radius:4px;background:#2b2220cc;color:var(--ink);font:600 15px/1 inherit;font-family:inherit;padding:0 6px;cursor:pointer}
+button[aria-pressed=true]{background:var(--red);color:#fff}button:focus-visible{outline:3px solid #f3ebe0;outline-offset:2px}
+p.tag{position:fixed;left:0;top:0;margin:0;font-weight:700;font-size:15px;line-height:1.3;text-align:center;white-space:nowrap;pointer-events:none}p.tag span{display:block;font-weight:400;font-size:13px;color:var(--dim)}
+@media(max-height:500px){nav{display:flex;justify-content:center}nav div{flex:0 1 auto}button{min-width:68px;padding:0 10px}header{padding-left:calc(18px + env(safe-area-inset-left))}}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:var(--bg);transition:opacity .5s}
+#load b{display:block;width:220px;height:6px;background:#3a2d2a}#load i{display:block;height:100%;width:0;background:var(--red)}
+</style></head><body>
+<header><h1>八角籠選手</h1><p id="info">單指轉、雙指縮放</p></header>
+<p class="tag" id="tagB" hidden>從零雕<span>只用數學曲面</span></p><p class="tag" id="tagA" hidden>素體當底<span>MPFB 再加雕</span></p>
+<nav aria-label="檢視控制"><div id="views"></div><div id="opts"></div></nav>
+<div id="load"><span id="msg">載入模型…</span><b><i id="bar"></i></b></div>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<script type="module" src="./app.js"></script>
+</body></html>
