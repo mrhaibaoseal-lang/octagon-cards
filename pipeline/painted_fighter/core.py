@@ -39,7 +39,7 @@ def guard(ph=0.):
     R2 = rot((0, 0, 1), yaw - 8 + 1.2 * b2) @ rot((1, 0, 0), 15 + .8 * b1); P.set('chest', R2, P.pt('spine', J['chest']))
     R3 = rot((0, 0, 1), -16) @ rot((1, 0, 0), 14); P.set('neck', R3, P.pt('chest', J['neck']))
     R4 = rot((0, 0, 1), -5) @ rot((0, 1, 0), 2) @ rot((1, 0, 0), 7 + .8 * b2); P.set('head', R4, P.pt('neck', J['head']))
-    T = dict(L=(A(.135, -.430 + .008 * b2, 1.470 + .012 * b1), A(.42, .1, -1), A(-.18, .05, 1), 14), R=(A(-.150, -.285, 1.440 + .010 * b1), A(-.50, .30, -1), A(.25, .10, 1), 10))
+    T = dict(L=(A(.150, -.430 + .008 * b2, 1.425 + .012 * b1), A(.42, .1, -1), A(-.18, .05, 1), 14), R=(A(-.190, -.300, 1.400 + .010 * b1), A(-.50, .30, -1), A(.16, .10, 1), 10))
     for s, sg in (('L', 1), ('R', -1)):
         CR = R2 @ rot((0, 0, 1), -sg * 10) @ rot((0, 1, 0), -sg * 7); P.set('clav' + s, CR, P.pt('chest', jp('clav', s))); a = P.pt('clav' + s, jp('sho', s))
         w, pole, th, fl = T[s]; l1, l2 = np.linalg.norm(J['elb'] - J['sho']), np.linalg.norm(J['wri'] - J['elb']); e, w = ik(a, w, l1, l2, pole)

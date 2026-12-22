@@ -1,13 +1,26 @@
-# 從零做的手繪風選手（進行中，2026-12-22 暫停）
+# 從零做的手繪風選手（2026-12-22 第一版完成，等使用者看）
 
-不用任何人體素材。`core.py` 是骨架＋曲面場：形狀寫在對稱的靜止姿勢，每個控制點掛在骨頭上，先擺架式再融合，最後取網格。
-- `head.py` 頭頸、`body.py` 肌肉、`gear.py` 拳頭／手套／短褲／辮子／鬍子／眉毛、`build.py` 各部位取網格、`clay.py body face hand` 出灰模圖。
-- 重跑：`pip install bpy scipy pillow scikit-image numba`；`export OPUS_WORK=<資料夾>`（每次開 shell 都要設）；`python3 build.py`（可分部位平行跑）→ `python3 clay.py body`。
+不用任何人體素材、不用 Gemini。虛構角色，不是真人。`core.py` 是骨架＋曲面場：形狀寫在對稱的靜止姿勢，每個控制點掛在骨頭上，先擺架式再融合，最後取網格。
 
-## 停下時的狀態
-灰模做到一半，還沒上色、沒有網頁。已知要修：
-- 左前臂被切掉、肩頸交界有破洞：`build.py` 的裁切條件（平面＋半徑 0.2）範圍太大。
-- 右拳擋住嘴；肋間（前鋸肌）懸空；骨盆斜線穿出短褲；腰頭不平。
-- 辮子長度不夠、和後腦的髮髻沒接上；顴骨側面像香腸；眼皮偏厚。
-## 接下來的計畫
-修好上面 → 減面、展 UV → 在 3D 座標上用一筆一筆的筆觸上色（大到小、每筆單色）→ 三階卡通光、冷色陰影、藍色輪廓光、陰影邊緣帶筆觸 → 手機 3D 頁（新頁面，和上一版並排）。
+- 造型：`head.py` 頭頸、`body.py` 肌肉、`gear.py` 拳頭／手套／短褲／辮子／鬍子／眉毛、`build.py` 各部位取網格。
+- Blender（MCP）：`mcp_view.py` 載入與出圖、`lowpoly.py` 減面＋UV＋AO、`toon.py` 看三階光成品。都只動名為 `PF` 的場景。
+- 上色：`paint.py`，在 3D 座標上一筆一筆蓋（大到小、每筆單色）；皮膚四塊共用同一批筆觸，接縫才接得上。
+- 網頁：`export.py` 打包 GLB＋`viewer/`（三階光、輪廓光寫在 `viewer/app.js`）。
+- 舊的雲端做法（`clay.py`、`look.py`，要 pip 的 bpy）保留沒動。
+
+## 重跑（Windows，每步約 20～25 秒）
+1. `uv venv --python 3.12 .venv`，再 `uv pip install --python .venv/Scripts/python.exe numpy scipy pillow scikit-image numba`。
+2. `bash run.sh`（可只給部位，例如 `run.sh face skin`）→ 高模在 `.work/p/`。
+3. 開著的 Blender 用 MCP 執行：exec `mcp_view.py`、設 `PF.OUT='<本資料夾>/.work/p'`、exec `lowpoly.py`，然後 `PF.load()`、每個部位 `low(p)`、`ao(list(BUDGET))`、每個部位 `save(p)`。
+4. `bash paint.sh`（可只給 `flesh` 等）→ `OPUS_WORK=<本資料夾>/.work .venv/Scripts/python.exe export.py` → `.work/site/`。
+
+## 踩過的坑
+- 網格原本全部面朝內：Blender 看不出來，但曲率和 AO 會整個反過來（肌肉暗、溝槽亮）。`paint.py` 現在會檢查體積正負。
+- 裁切不能用無限大的平面：抬高的肩膀和前臂會一起被切掉。`build.ring` 只切軸線附近一圈，再依連通塊保留。
+- 臉和手要分開算，不然拳頭靠近臉時會融在一起。
+- 兩塊網格重疊的地方 AO 會變 0，畫出黑斑，所以皮膚的 AO 有墊底。
+
+## 還沒做
+- 沒有骨架權重，現在是固定架式，不能動；沒有待機動作。
+- 約 18.4 萬三角形，進遊戲要再減。沒在真的 iPhone 上跑過。
+- 造型可再修：短褲骨盆偏貼身、背部塊面偏平、前額髮束像水滴。
