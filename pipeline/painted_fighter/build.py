@@ -48,7 +48,7 @@ def run(n):
         V, F = mesh(D, lo, vx); V = post(V, F, n); h = (V - CUT) @ CN
         if FT and n in ('skin', 'face'):   # 脖子接縫：兩片都往內收一點，邊緣才不會浮成一條疤
             nr = np.linalg.norm(V - CUT - h[:, None] * CN, axis=1) < .13; V = V - vnormals(V, F) * (nr * (.0018 * ss(-.024, -.007, h) if n == 'skin' else .0013 * ss(.012, -.005, h)))[:, None]
-        if FT and hasattr(FT, 'plump') and n in ('skin', 'shorts'): V = FT.plump(V, F, vnormals(V, F), P, n, smooth)
+        if FT and hasattr(FT, 'plump') and n in ('skin', 'face', 'shorts'): V = FT.plump(V, F, vnormals(V, F), P, n, smooth)
         if n == 'skin':
             V, F = clip(V, F, ring(V, F, [(CUT, CN, .13)] + [(P.pt('hand' + s, Hs(s, -.03)), P.R['hand' + s] @ mr(s, gear.ax), .06) for s in 'LR'], P.pt('spine', (0, -.1, 1.1))))
         if n == 'face': V, F = clip(V, F, h > -.006)

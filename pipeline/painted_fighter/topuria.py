@@ -38,10 +38,10 @@ def h_hair(x, y, z):
 def warp(x, y, z):
     """認可過的頭和正面照同一比例並排量到的差：下顎略寬、下巴長 .8 cm、鼻底高 .5 cm 又略寬"""
     a = np.abs(x); fr = ss(-.030, -.062, y); s = f_(z, (1.585, 1.60, 1.62, 1.65, 1.68, 1.715), (.88, .91, .89, .945, .98, 1.0)); xs = x * (1 + (1 / s - 1) * ss(.012, .042, a) * fr)
-    n = np.exp(-(a / .024) ** 2) * ss(-.125, -.150, y); xs = xs * (1 + .17 * n * np.exp(-((z - 1.675) / .013) ** 2)); return xs, y, z - .008 * ss(1.625, 1.592, z) * fr + .005 * n * np.exp(-((z - 1.666) / .012) ** 2)
+    n = np.exp(-(a / .024) ** 2) * ss(-.125, -.150, y); xs = xs * (1 + .34 * n * np.exp(-((z - 1.674) / .015) ** 2)); return xs, y, z - .008 * ss(1.625, 1.592, z) * fr + .005 * n * np.exp(-((z - 1.666) / .012) ** 2)
 def base_sdf(x, y, z):
     """底頭整顆往 -x 偏 4～6 mm、左右臉寬差 8 mm：先擺正再對稱；臉取兩側平均，耳朵一帶用比較乾淨的 -x 側"""
-    a = np.abs(x); u, v, w = warp(a, y, z); c = f_(w, (1.60, 1.625, 1.66, 1.71, 1.735, 1.76, 1.81), (-.0053, -.0045, -.0042, -.0041, -.0056, -.0060, -.0064)); k = .5 + .5 * ss(.046, .066, a); return ref_head.sdf(c - u, v, w) * k + ref_head.sdf(c + u, v, w) * (1 - k)
+    a = np.abs(x); u, v, w = warp(a, y, z); er = ss(.068, .078, a) * ss(-.085, -.070, y) * ss(.020, .005, y) * ss(1.765, 1.745, z); w = w - .0075 * er; u = u - .13 * np.maximum(u - .076, 0) * er; c = f_(w, (1.60, 1.625, 1.66, 1.71, 1.735, 1.76, 1.81), (-.0053, -.0045, -.0042, -.0041, -.0056, -.0060, -.0064)); k = .5 + .5 * ss(.046, .066, a); return ref_head.sdf(c - u, v, w) * k + ref_head.sdf(c + u, v, w) * (1 - k)
 def face_sdf(x, y, z):
     a = np.abs(x); g = lambda p, q, m, n: np.exp(-((y - p) / q) ** 2 - ((z - m) / n) ** 2)
     return base_sdf(x, y, z) - .0016 * ss(1.774, 1.800, z) - .0035 * g(-.118, .040, 1.812, .024) - .0010 * h_brow(a, y, z) - .0010 * ss(1.655, 1.630, z) * ss(-.045, -.070, y) - .0045 * g(-.150, .035, 1.600, .014) * np.exp(-(a / .024) ** 2)
@@ -52,7 +52,7 @@ def h_ear(x, y, z):
     if _E is None:
         from scipy.ndimage import grey_opening, binary_closing, gaussian_filter
         ys, zs, xs = np.arange(-.15, .06, .002), np.arange(1.58, 1.82, .002), np.arange(.03, .105, .0008); Y, Z, X_ = np.meshgrid(ys, zs, xs, indexing='ij'); D = base_sdf(X_.ravel(), Y.ravel(), Z.ravel()).reshape(X_.shape) < 0
-        M = np.where(D.any(-1), xs[len(xs) - 1 - np.argmax(D[..., ::-1], -1)], .03); O = grey_opening(M, size=(29, 41)); R = (M - O > .0035) & (np.abs(Y[..., 0] + .034) < .036) & (np.abs(Z[..., 0] - 1.689) < .040); _E = gaussian_filter(binary_closing(R, iterations=4).astype(float), .7), gaussian_filter(O, 1.)
+        M = np.where(D.any(-1), xs[len(xs) - 1 - np.argmax(D[..., ::-1], -1)], .03); O = grey_opening(M, size=(29, 41)); R = (M - O > .0035) & (np.abs(Y[..., 0] + .034) < .036) & (np.abs(Z[..., 0] - 1.697) < .041); _E = gaussian_filter(binary_closing(R, iterations=4).astype(float), .7), gaussian_filter(O, 1.)
     from scipy.ndimage import map_coordinates
     p = [(np.asarray(y) + .15) / .002, (np.asarray(z) - 1.58) / .002]; return ss(.35, .65, map_coordinates(_E[0], p, order=1)) * ss(-.0050, -.0030, x - map_coordinates(_E[1], p, order=1, mode='nearest'))
 
@@ -62,11 +62,15 @@ def fit(V, n, P):
     c = P.pt('neck', (0, -.012, 1.562)); a = P.R['neck'] @ nz(A(0, -.25, 1)); h = (V - c) @ a
     if n in ('face', 'hair', 'beard', 'brows', 'eyes', 'skin'): r = np.linalg.norm(V - c - h[:, None] * a, axis=1); s = K + (1 - K) * ss(-.075, .0, h) * (1 if n != 'skin' else ss(.135, .095, r))
     else: s = np.full(len(V), K)
-    return c * K + (V - c) * s[:, None]
+    O = c * K + (V - c) * s[:, None]
+    if n in ('face', 'eyes'): w = ss(0, .05, h); x = (V - c) @ P.R['head'][:, 0]; O = O - (.038 * np.maximum(h, 0))[:, None] * a + (.012 * w * x)[:, None] * P.R['head'][:, 0]   # 架式低頭會讓臉看起來更長：縮短 3.8%、加寬 1.2%
+    return O
 
 def plump(V, F, N, P, n, smooth):
     """軀幹加厚約 1 cm 並把腹肌、肋間磨順；短褲貼身，褲子底下的皮膚往內縮才不會穿出來"""
     z = lambda b: ((V - P.t[b]) @ P.R[b])
+    H = z('head'); h = (V - P.pt('neck', (0, -.012, 1.562))) @ (P.R['neck'] @ nz(A(0, -.25, 1))); w = .115 * ss(-.055, -.020, h) * ss(.100, .060, h) * ss(-.062, -.040, H[:, 1]); K_ = z('neck'); V = V - (P.R['neck'][:, 0] * (K_[:, 0] * w * (np.linalg.norm(K_[:, :2], axis=1) < .12))[:, None])   # 脖子收細
+    if n == 'face': return V
     if n == 'skin':
         q = z('spine'); c = z('chest'); w = ss(1.03, 1.12, q[:, 2]) * ss(1.42, 1.30, c[:, 2]) * ss(.060, .095, _arm(V, P)) * (np.abs(c[:, 0]) < .22); Q = smooth(V, F, 14); V = V + (Q - V) * (.55 * w)[:, None] + N * (.0125 * w)[:, None]
         hid = np.zeros(len(V))
@@ -113,32 +117,6 @@ def strands(x, y, z):
     for wd, ln, sl in ((.00095, .0050, .30), (.0007, .0034, -.12)):
         top = z > 1.806 - .10 * np.maximum(np.abs(y + .03) - .05, 0); sd = np.abs(x) > .052; u = np.where(top, x + sl * .5 * y, np.where(sd, y + sl * z, x + sl * .4 * z * np.sign(x))) / wd; l = np.where(top, y, z) / ln; i = np.floor(u); l = l + rnd(i, 3.) ; k = np.floor(l); o = o + (rnd(i, k) * 2 - 1) * np.sin(np.pi * (u - i)) * np.sqrt(np.sin(np.pi * (l - k)).clip(0, 1))
     return o * .75
-def ink_chart():
-    """胸口刺青：在 (x,z) 平面手繪一張圖。範圍 x ±.20、z 1.26～1.48"""
-    from PIL import Image, ImageDraw, ImageFilter
-    w, h = 1600, 880; I = Image.new('L', (w, h), 0); d = ImageDraw.Draw(I); X = lambda x: w / 2 + x * 4000; Z = lambda z: (1.48 - z) * 4000; rg = np.random.default_rng(5)
-    def pl(p, wd, v=255, m=True):
-        for s in ((1, -1) if m else (1,)): d.line([(X(s * a), Z(b)) for a, b in p], fill=v, width=wd, joint='curve')
-    def pg(p, v, m=True):
-        for s in ((1, -1) if m else (1,)): d.polygon([(X(s * a), Z(b)) for a, b in p], fill=v)
-    # 煙霧底
-    for _ in range(150): x, z, r = rg.uniform(-.165, .165), rg.uniform(1.292, 1.425), rg.uniform(.008, .024); d.ellipse((X(x - r), Z(z + r), X(x + r), Z(z - r)), fill=int(rg.uniform(40, 120)))
-    I = I.filter(ImageFilter.GaussianBlur(16)); d = ImageDraw.Draw(I)
-    # 樹林（兩側胸上緣）
-    for x, b, t in ((.105, 1.372, .046), (.128, 1.362, .054), (.150, 1.350, .046), (.088, 1.380, .030), (-.108, 1.372, .042), (-.132, 1.360, .056), (-.154, 1.348, .046)):
-        d.line([(X(x), Z(b)), (X(x), Z(b + t))], fill=240, width=6)
-        for k in range(7): a = k / 7; ww = .013 * (1 - a) + .002; z = b + t * (.12 + .85 * a); pg([(x - ww, z), (x, z + t * .20), (x + ww, z), (x, z + .002)], 235, False)
-    # 虎臉
-    pg([(.030, 1.352), (.044, 1.360), (.050, 1.346), (.040, 1.338)], 200)                      # 耳
-    pl([(.012, 1.330), (.026, 1.337), (.036, 1.332)], 16); pg([(.012, 1.327), (.024, 1.331), (.031, 1.326), (.020, 1.322)], 250); pg([(.018, 1.3265), (.023, 1.3275), (.024, 1.3245), (.020, 1.3240)], 60)
-    pg([(0, 1.3010), (.010, 1.3060), (.012, 1.3110), (0, 1.3120)], 250); pl([(0, 1.301), (.002, 1.294), (.014, 1.290), (.024, 1.295)], 9); pg([(.002, 1.290), (.018, 1.286), (.014, 1.274), (0, 1.271)], 245); pg([(.006, 1.289), (.010, 1.288), (.0085, 1.279)], 20)
-    for p in ([(.004, 1.345), (.010, 1.352), (.022, 1.354)], [(.003, 1.337), (.012, 1.343), (.026, 1.346)], [(0, 1.352), (0, 1.336)], [(.036, 1.325), (.050, 1.330), (.060, 1.340)], [(.034, 1.317), (.050, 1.318), (.064, 1.326)], [(.032, 1.309), (.048, 1.305), (.064, 1.310)], [(.030, 1.301), (.044, 1.293), (.060, 1.294)], [(.026, 1.292), (.038, 1.282), (.052, 1.280)], [(.007, 1.328), (.008, 1.318), (.006, 1.312)]): pl(p, int(rg.uniform(11, 17)))
-    # 翅膀
-    for k in range(9): a = k / 8; pl([(.021 + .004 * a, 1.392 - .012 * a), (.034 + .016 * a, 1.402 + .002 * a), (.050 + .026 * (1 - abs(a - .3)), 1.432 - .034 * a)], 9, 235)
-    pl([(.021, 1.392), (.030, 1.412), (.052, 1.436), (.074, 1.440)], 10)
-    # 八角框、T、皇冠
-    o = [(.020 * math.cos(math.pi / 8 + i * math.pi / 4), 1.396 + .022 * math.sin(math.pi / 8 + i * math.pi / 4)) for i in range(9)]; pg(o, 0, False); pl(o, 10, 255, False); pl([(-.009, 1.4045), (.009, 1.4045)], 13, 255, False); pl([(0, 1.4045), (0, 1.386)], 14, 255, False); pl([(-.005, 1.386), (.005, 1.386)], 8, 255, False); pl([(-.009, 1.4045), (-.009, 1.401)], 7, 255, False); pl([(.009, 1.4045), (.009, 1.401)], 7, 255, False)
-    pg([(-.009, 1.424), (.009, 1.424), (.011, 1.434), (.005, 1.429), (0, 1.437), (-.005, 1.429), (-.011, 1.434)], 255, False); return np.asarray(I.filter(ImageFilter.GaussianBlur(1.2)), np.float32) / 255
 INK = None
 def _n3(p, s): q = p * s; return np.sin(q[:, 0] + 1.7 * np.sin(q[:, 1] * 1.3)) * np.sin(q[:, 1] + 1.9 * np.sin(q[:, 2] * .9)) * np.sin(q[:, 2] + 1.3 * np.sin(q[:, 0] * 1.1))
 def _arm(X, P):
@@ -150,9 +128,9 @@ def _arm(X, P):
 def ink(X, N, P):
     """回傳 (濃度, 暖色煙霧)"""
     global INK
-    if INK is None: INK = ink_chart()
-    q = (X - P.t['chest']) @ P.R['chest']; n = N @ P.R['chest']; j = ((q[:, 0] + .20) * 4000).astype(int); i = ((1.48 - q[:, 2]) * 4000).astype(int); ok = (j >= 0) & (j < 1600) & (i >= 0) & (i < 880) & (n[:, 1] < -.15) & (q[:, 1] < -.03) & (_arm(X, P) > .064)
-    d = np.zeros(len(X)); d[ok] = INK[i[ok], j[ok]]; warm = ok * ss(.0, .5, _n3(q, 60)) * ss(1.33, 1.37, q[:, 2]) * (np.abs(q[:, 0]) > .07)
+    if INK is None: import chest_ink; INK = chest_ink.draw()
+    q = (X - P.t['chest']) @ P.R['chest']; n = N @ P.R['chest']; j, i = (v.astype(int) for v in __import__('chest_ink').xy(q[:, 0], q[:, 2])); ok = (j >= 0) & (j < INK[0].shape[1]) & (i >= 0) & (i < INK[0].shape[0]) & (n[:, 1] < -.15) & (q[:, 1] < -.03) & (_arm(X, P) > .064)
+    d = np.zeros(len(X)); warm = np.zeros(len(X)); d[ok] = INK[0][i[ok], j[ok]]; warm[ok] = INK[1][i[ok], j[ok]]
     # 左臂整條：圖騰塊面＋環帶
     for b, e in (('uarmL', 'elb'), ('farmL', 'wri')):
         u = (X - P.t[b]) @ P.R[b]; a = origin(b); v = J[e] - a; L = np.linalg.norm(v); t = (u - a) @ v / L / L; r = np.linalg.norm(u - a - t[:, None] * v, axis=1); m = (t > (.10 if b[0] == 'u' else -.02)) & (t < 1.02) & (r < .075) & (q[:, 0] > .16)
@@ -162,7 +140,7 @@ def ink(X, N, P):
 def overlay(X, N, P, col):
     """筆觸畫完後才疊的細線刺青：逐像素查圖，邊緣用雜訊抖一下"""
     h = (X - P.t['head']) @ P.R['head']; ah = np.abs(h[:, 0]); ih = ss(.0, .012, (X - P.pt('neck', (0, -.012, 1.562))) @ (P.R['neck'] @ nz(A(0, -.25, 1)))) * (np.linalg.norm(h - A(0, -.05, 1.70), axis=1) < .19); hd_ = np.maximum.reduce([h_beard(ah, h[:, 1], h[:, 2]), h_hair(ah, h[:, 1], h[:, 2]), h_brow(ah, h[:, 1], h[:, 2])]) * ih; col = col * (1 + strands(h[:, 0], h[:, 1], h[:, 2]) * .36 * np.sqrt(hd_))[:, None]; near_ = ih > .5; col[near_] = fine(h[near_], col[near_])
-    Y = X + np.stack([_n3(X + k, 520) for k in (0, 3.1, 7.7)], 1) * .0007; d, _ = ink(Y, N, P); c = (X - P.pt('neck', (0, -.012, 1.562))) @ (P.R['neck'] @ nz(A(0, -.25, 1))); hd = (c > -.005) & (np.linalg.norm(X - P.pt('head', (0, -.05, 1.70)), axis=1) < .2); d = np.clip(d * 1.05, 0, 1) * ~hd * (.86 + .14 * _n3(X, 300)); return col + (C('1d2030') * (.7 + .5 * col.mean(1, keepdims=True)) - col) * (d * .90)[:, None]
+    Y = X + np.stack([_n3(X + k, 520) for k in (0, 3.1, 7.7)], 1) * .0007; d, wm = ink(Y, N, P); c = (X - P.pt('neck', (0, -.012, 1.562))) @ (P.R['neck'] @ nz(A(0, -.25, 1))); hd = (c > -.005) & (np.linalg.norm(X - P.pt('head', (0, -.05, 1.70)), axis=1) < .2); col = col + (C('e58f34') * (.55 + .6 * col.mean(1, keepdims=True)) - col) * (wm * ~hd * .85)[:, None]; d = np.clip(d * 1.05, 0, 1) * ~hd * (.86 + .14 * _n3(X, 300)); return col + (C('1d2030') * (.7 + .5 * col.mean(1, keepdims=True)) - col) * (d * .90)[:, None]
 def shorts_mark(X, P):
     """0 底色、2 黑腰頭（正面一塊紅）"""
     q = (X - P.t['pelvis']) @ P.R['pelvis']; m = np.zeros(len(X), int); m[(q[:, 2] > 1.036) & ~((np.abs(q[:, 0]) < .052 - .35 * np.maximum(1.05 - q[:, 2], 0)) & (q[:, 1] < 0))] = 2; return m
