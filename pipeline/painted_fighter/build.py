@@ -46,6 +46,9 @@ def run(n):
             g = np.stack(np.meshgrid(*[lo[q] + vx * np.arange(D.shape[q]) for q in range(3)], indexing='ij'), -1); near_ = np.abs(D) < .02; q = (g[near_] - P.t['head']) @ P.R['head']; th = SHELL[n](np.abs(q[:, 0]), q[:, 1], q[:, 2]); D[near_] -= th.astype(np.float32); V, F = mesh(D, lo, vx); V = smooth(V, F, 5); q = (V - P.t['head']) @ P.R['head']; V, F = clip(V, F, SHELL[n](np.abs(q[:, 0]), q[:, 1], q[:, 2]) > -.0005)
             np.savez(f'{OUT}/{n}.npz', V=V, F=F); print(n, D.shape, len(V), round(time.time() - t, 1), flush=True); continue
         V, F = mesh(D, lo, vx); V = post(V, F, n); h = (V - CUT) @ CN
+        if FT and n in ('skin', 'face'):   # 脖子接縫：兩片都往內收一點，邊緣才不會浮成一條疤
+            nr = np.linalg.norm(V - CUT - h[:, None] * CN, axis=1) < .13; V = V - vnormals(V, F) * (nr * (.0018 * ss(-.024, -.007, h) if n == 'skin' else .0013 * ss(.012, -.005, h)))[:, None]
+        if FT and hasattr(FT, 'plump') and n in ('skin', 'shorts'): V = FT.plump(V, F, vnormals(V, F), P, n, smooth)
         if n == 'skin':
             V, F = clip(V, F, ring(V, F, [(CUT, CN, .13)] + [(P.pt('hand' + s, Hs(s, -.03)), P.R['hand' + s] @ mr(s, gear.ax), .06) for s in 'LR'], P.pt('spine', (0, -.1, 1.1))))
         if n == 'face': V, F = clip(V, F, h > -.006)

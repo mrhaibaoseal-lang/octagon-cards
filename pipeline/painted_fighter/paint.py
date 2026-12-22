@@ -9,7 +9,7 @@ import head, gear, importlib
 FT = importlib.import_module(FIGHTER) if FIGHTER else None
 from body import TH
 TEX = W + '/tex'; os.makedirs(TEX, exist_ok=True); P = guard()
-SIZE = dict(skin=3072 if FIGHTER else 2048, face=3072 if FIGHTER else 2048, shorts=1024, hair=1024, gloveL=512, gloveR=512, fistL=512, fistR=512, beard=512, brows=256, eyes=512)
+SIZE = dict(skin=3072 if FIGHTER else 2048, face=3072 if FIGHTER else 2048, shorts=2048 if FIGHTER else 1024, hair=1024, gloveL=512, gloveR=512, fistL=512, fistR=512, beard=512, brows=256, eyes=512)
 inv = lambda b, X: (X - P.t[b]) @ P.R[b]   # 架式座標 → 靜止座標
 mix = lambda a, b, t: a + (b - a) * np.asarray(t)[..., None]
 C = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)]) / 255.
@@ -85,6 +85,7 @@ def paint(names, target, layers, seed, direction=flow):
         c = target(sx, n, cv[i], ao[i], L) * (1 + rg.normal(0, jit, (len(d), 1))) + rg.normal(0, jit * .35, (len(d), 3)); S = np.c_[sx, rg.uniform(.65, 1.15, len(d))]; cell = max(L * .8, .004); dim = np.ceil((X.max(0) - lo) / cell).astype(np.int64) + 1; cnt, lst = binlist(S, L * 1.2, lo, cell, dim)
         stamp(X, N, col, S, d, n, np.clip(c, .01, 1), L, wd, lo, cell, dim, cnt, lst); print(' ', L, len(d), round(time.time() - t0, 1), flush=True)
     if FT and 'skin' in names: col = FT.overlay(X, N, P, col)
+    if FT and names == ['shorts']: col = FT.overlay_shorts(X, N, P, col)
     o = 0
     for r in R: save(r['n'], r['m'], col[o:o + len(r['X'])]); o += len(r['X'])
 def save(n, m, c):
@@ -147,7 +148,7 @@ def eyes():
         p = P.pt('head', head.EYE * np.array([s, 1, 1])); k = np.linalg.norm(X - p, axis=1) < r * 1.2; n = (X[k] - p) / r; u, v, w = n @ rt, n @ up, n @ g; a = np.hypot(u, v); a = np.where(w > 0, a, 9); q = mix(np.tile(C(FT.SCLERA[0] if FT else 'd9c8bc'), (len(n), 1)), C(FT.SCLERA[1] if FT else '7a5a62'), ss(-.10 if FT else .02, .30 if FT else .42, v)); a = a / (1.14 if FT else 1); q[a < .40] = C('1a1016'); i = a < .355; ir = FT.IRIS if FT else ('5e3a26', 'c08a44'); q[i] = np.where((v[i] < -.02)[:, None], C(ir[1]), C(ir[0])); q[a < .16] = C('0c080c'); q[np.hypot(u + .13, v - .14) < .075] = C('fff6e6'); c[k] = q
     save('eyes', m, c)
 if __name__ == '__main__':
-    ALL = lambda x, cv: np.ones(len(x)); EDGE = lambda x, cv: .35 + .65 * np.clip(np.abs(cv), 0, 1); HD = lambda x, cv: (np.linalg.norm(inv('head', x) - A(0, -.08, 1.69), axis=1) < .13) * 1.
+    ALL = lambda x, cv: np.ones(len(x)); EDGE = lambda x, cv: .35 + .65 * np.clip(np.abs(cv), 0, 1); HD = lambda x, cv: (lambda d: ss(.185, .125, d) if FT else (d < .13) * 1.)(np.linalg.norm(inv('head', x) - A(0, -.08, 1.69), axis=1))
     TAT = lambda x: ((FT.ink(x, np.tile(-P.R['chest'][:, 1], (len(x), 1)), P)[0] > .02) * 1.) if FT else 0.
     down = lambda X: np.tile(A(0, .1, -1), (len(X), 1))
     for g in sys.argv[1:] or ('flesh', 'shorts', 'gloves', 'hair', 'eyes'):
