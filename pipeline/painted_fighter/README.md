@@ -18,8 +18,10 @@
 - 指令前加 `FIGHTER=<名字>`（不加就是原創選手），輸出在 `.work/<名字>/`；Blender 那步把 `PF.OUT` 指到 `.work/<名字>/p`。`export.py` 每位匯出一次，頁面用「換選手」切換。
 - 第一位是 `topuria.py`（2026-12-22）：頭型、毛髮厚度遮罩、體型縮放 `fit`、配色、刺青、短褲花紋都在這一檔；身體肌肉和架式共用。比例是從官方正面照量的。
 - **使用者說第一版臉太不像（2026-12-22）**：只看正面照猜不到深度，眼球凸出約 1 cm、鼻子太長、嘴往前翹。改用他認可過的頭（TRELLIS 那顆 `gemini_real_fix.glb`，只在本機）當臉型：`ref_head.py` 把 `.work/ref/ref_head.npz`（在 Blender 匯入 GLB 後存 V、F、C）轉成曲面場，眼睛、嘴線、毛髮自己刻。
-- **先灰模、使用者說像了才上色。** `REST=1 FIGHTER=topuria bash run.sh face hair beard brows` 出擺正的頭（`.work/topuria/rest/`），和照片用同一比例並排。新臉型還沒上色；`paint.py` 裡嘴唇、眼線、鬍渣的座標是舊臉的，上色前要改。
-- 頭髮、鬍子、眉毛是把頭部曲面往外推一層，所以一定貼著臉；刺青在筆觸畫完後逐像素疊上，不然會被筆觸糊掉。
+- `REST=1 FIGHTER=topuria bash run.sh face` 出擺正的頭（`.work/topuria/rest/`），和照片用同一比例並排、畫 1 公分格線量差距。新選手先給使用者看灰模。
+- **臉不像先量下顎寬度**：底頭的下顎比照片寬約兩成、下巴長 0.8 公分，`topuria.warp` 依格線量到的差把曲面拉回來；髮際高 1 公分、眉毛太彎也很傷。
+- **毛髮不做殼**（像貼片）：`h_hair／h_beard／h_brow` 給 0～1 濃度，曲面微微隆起、顏色畫在臉上、最後疊毛絲，所以沒有 hair／beard／brows 三塊（`paint.sh flesh shorts gloves eyes`）。
+- 唇線、睫毛、刺青這些細線要在筆觸畫完後逐像素疊（`fine`、`overlay`）；用筆觸畫會糊掉，嘴會像咧著。
 
 ## 踩過的坑
 - 網格原本全部面朝內：Blender 看不出來，但曲率和 AO 會整個反過來（肌肉暗、溝槽亮）。`paint.py` 現在會檢查體積正負。

@@ -11,6 +11,8 @@ def view(b, target=None):
 def acc(a, ct, ty, target, norm=False, mm=False):
     d = dict(bufferView=view(a.tobytes(), target), componentType=ct, count=len(a), type=ty); d.update({'normalized': True} if norm else {}); d.update(dict(min=a.min(0).tolist(), max=a.max(0).tolist()) if mm else {}); ac.append(d); return len(ac) - 1
 for i, n in enumerate(('skin', 'face', 'fistL', 'fistR', 'gloveL', 'gloveR', 'shorts', 'hair', 'beard', 'brows', 'eyes')):
+    if n in ('hair', 'beard', 'brows') and FT and not FT.SHELL: continue   # 毛髮畫在臉上的選手沒有這三塊
+    i = len(me)
     d = np.load(f'{OUT}/low_{n}.npz'); F = d['F'].ravel(); uv = d['UV'].reshape(-1, 2); q = np.c_[uv[:, 0], 1 - uv[:, 1]]; key = np.c_[F, np.round(q * 65535).clip(0, 65535).astype(np.int64)]; u, ix, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); v = F[ix]; V = (FT.fit(d['V'].astype(float), n, POSE) if FT else d['V'])[v]; N = d['N'][v]; tris += len(F) // 3
     P = np.c_[V[:, 0], V[:, 2], -V[:, 1]].astype('<f4'); Q = np.c_[np.round(np.c_[N[:, 0], N[:, 2], -N[:, 1]] * 32767), np.zeros(len(N))].astype('<i2'); I = inv.ravel().astype('<u4')   # Blender z 向上 → glTF y 向上
     A = dict(POSITION=acc(P, 5126, 'VEC3', 34962, mm=True), NORMAL=None, TEXCOORD_0=None); o = view(Q.tobytes(), 34962); bv[o]['byteStride'] = 8; ac.append(dict(bufferView=o, componentType=5122, normalized=True, count=len(Q), type='VEC3')); A['NORMAL'] = len(ac) - 1; A['TEXCOORD_0'] = acc(u[:, 1:].astype('<u2'), 5123, 'VEC2', 34962, norm=True)
