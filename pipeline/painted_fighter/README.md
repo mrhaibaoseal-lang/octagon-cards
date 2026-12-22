@@ -14,6 +14,11 @@
 3. 開著的 Blender 用 MCP 執行：exec `mcp_view.py`、設 `PF.OUT='<本資料夾>/.work/p'`、exec `lowpoly.py`，然後 `PF.load()`、每個部位 `low(p)`、`ao(list(BUDGET))`、每個部位 `save(p)`。
 4. `bash paint.sh`（可只給 `flesh` 等）→ `OPUS_WORK=<本資料夾>/.work .venv/Scripts/python.exe export.py` → `.work/site/`。
 
+## 換選手
+- 指令前加 `FIGHTER=<名字>`（不加就是原創選手），輸出在 `.work/<名字>/`；Blender 那步把 `PF.OUT` 指到 `.work/<名字>/p`。`export.py` 每位匯出一次，頁面用「換選手」切換。
+- 第一位是 `topuria.py`（2026-12-22）：頭型、毛髮厚度遮罩、體型縮放 `fit`、配色、刺青、短褲花紋都在這一檔；身體肌肉和架式共用。比例是從官方正面照量的（眼距／頭寬、髮線、眉高、鼻寬、嘴寬），照片本身沒有進模型或貼圖。
+- 頭髮、鬍子、眉毛是把頭部曲面往外推一層，所以一定貼著臉；刺青在筆觸畫完後逐像素疊上，不然會被筆觸糊掉。
+
 ## 踩過的坑
 - 網格原本全部面朝內：Blender 看不出來，但曲率和 AO 會整個反過來（肌肉暗、溝槽亮）。`paint.py` 現在會檢查體積正負。
 - 裁切不能用無限大的平面：抬高的肩膀和前臂會一起被切掉。`build.ring` 只切軸線附近一圈，再依連通塊保留。

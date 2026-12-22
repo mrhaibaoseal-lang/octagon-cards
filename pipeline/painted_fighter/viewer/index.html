@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><title>手繪版選手 3D 測試</title>
-<meta name="claude:search" content="可以用手指旋轉、放大的 3D 格鬥選手，手繪動畫風：一筆一筆的筆觸貼圖、三階卡通光、藍色輪廓光。可切換全身、臉部、拳套、背後視角，也能換燈光、看沒有貼圖的灰模。">
+<meta name="claude:search" content="可以用手指旋轉、放大的 3D 格鬥選手，手繪動畫風，可在兩位選手間切換：一筆一筆的筆觸貼圖、三階卡通光、藍色輪廓光。可切換全身、臉部、拳套、背後視角，也能換燈光、看沒有貼圖的灰模。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{color-scheme:dark;--bg:#1b1a2e;--ink:#f7ead6;--dim:#b9adc0;--red:#cf3a2e}
@@ -17,7 +17,7 @@ button[aria-pressed=true]{background:var(--red);color:#fff}button:focus-visible{
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:var(--bg)}#load[hidden]{display:none}
 #load b{display:block;width:220px;height:6px;background:#3b3656}#load i{display:block;height:100%;width:0;background:var(--red)}
 </style></head><body>
-<header><h1>手繪版選手</h1><p>單指轉、雙指縮放<br><a href="https://claude.ai/artifact/QnS441Dc6hrUfStnansxnE">和上一版（寫實）比較</a></p></header>
+<header><h1 id="name">手繪版選手</h1><p>單指轉、雙指縮放<br><a href="https://claude.ai/artifact/QnS441Dc6hrUfStnansxnE">和上一版（寫實）比較</a></p></header>
 <nav aria-label="檢視控制"><div id="views"></div><div id="opts"></div></nav>
 <div id="load"><span id="msg">載入模型…</span><b><i id="bar"></i></b></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>

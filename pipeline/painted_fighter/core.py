@@ -3,7 +3,9 @@
 import numpy as np, math, os
 from numba import njit, prange
 from scipy.spatial import ConvexHull
-W = os.environ.get('OPUS_WORK', '/tmp/painted_fighter'); OUT = W + '/p'; os.makedirs(OUT, exist_ok=True)
+W = os.environ.get('OPUS_WORK', '/tmp/painted_fighter'); FIGHTER = os.environ.get('FIGHTER', '')  # 空＝原創選手；否則載入 <名字>.py
+if FIGHTER: W += '/' + FIGHTER
+OUT = W + '/p'; os.makedirs(OUT, exist_ok=True)
 A = lambda *v: np.array(v, float)
 def nz(v): v = np.asarray(v, float); return v / np.linalg.norm(v)
 def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)

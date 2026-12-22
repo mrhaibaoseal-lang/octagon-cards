@@ -1,6 +1,6 @@
 """身體肌肉。肩寬腰窄、前臂和手偏大、大塊面。"""
 from core import *
-G = 1.15  # 四肢粗細
+G = 1.24 if FIGHTER == 'topuria' else 1.15  # 四肢粗細
 def limb(a, b, s0=A(0, -1, 0)):
     """回傳函式 (t, 前, 外, r)：沿骨頭 t，往前、往外的偏移"""
     a, b = J[a], J[b]; F = frame(b - a, s0); out = F[:, 2] * np.sign(F[0, 2]); return lambda t, f, o, *r: tuple(a + (b - a) * t + F[:, 1] * f * G + out * o * G) + tuple(q * G for q in r)

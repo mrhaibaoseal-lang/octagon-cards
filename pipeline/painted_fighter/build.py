@@ -1,12 +1,16 @@
 """各部位取網格：build.py [部位…]。輸出 $OPUS_WORK/p/<部位>.npz（架式姿勢的 V,F）。"""
 import sys, time
 from core import *
-import body, head, gear
+import body, head, gear, importlib
+FT = importlib.import_module(FIGHTER) if FIGHTER else None
+if FT: HEAD, NECK, SHELL = FT.head, FT.neck, FT.SHELL
+else: HEAD, NECK, SHELL = head.head, head.neck, {}
 def shape(n):
     S = Shape()
-    if n == 'skin': body.torso(S); body.arm(S); body.leg(S); head.neck(S); head.head(S); gear.hand(S)
-    elif n == 'face': body.torso(S); head.neck(S); head.head(S)   # 不含手，拳頭才不會和臉融在一起
+    if n == 'skin': body.torso(S); body.arm(S); body.leg(S); NECK(S); HEAD(S); gear.hand(S)
+    elif n == 'face': body.torso(S); NECK(S); HEAD(S)   # 不含手，拳頭才不會和臉融在一起
     elif n == 'fist': body.arm(S); gear.hand(S)
+    elif n in SHELL: HEAD(S)
     else: getattr(gear, n)(S)
     return S
 P = guard(); hc = P.pt('head', (0, -.04, 1.72)); CUT = P.pt('neck', (0, -.012, 1.562)); CN = P.R['neck'] @ nz(A(0, -.25, 1))
@@ -15,7 +19,7 @@ Hs = lambda s, t, f=0, o=0: mr(s, gear.H(t, f, o))
 def bounds(n):
     if n == 'skin': return A(-.42, -.60, -.02), A(.42, .50, 1.66), .0034
     if n == 'face': return hc - A(.125, .15, .19), hc + A(.125, .15, .14), .00115
-    if n in ('hair', 'beard', 'brows'): return hc - A(.12, .17, .26 if n == 'hair' else .19), hc + A(.12, .19, .14), .0011 if n != 'brows' else .0008
+    if n in ('hair', 'beard', 'brows'): return hc - A(.12, .17, .26 if n == 'hair' else .19), hc + A(.12, .19, .14), .0011 if n != 'brows' or FT else .0008
     if n == 'shorts': c = P.pt('pelvis', (0, 0, .85)); return c - A(.32, .36, .27), c + A(.32, .36, .27), .0028
     raise KeyError(n)
 def post(V, F, n):
@@ -35,7 +39,11 @@ def run(n):
         for s in 'LR': c = P.pt('hand' + s, Hs(s, .02)); R.append((c - .16, c + .16, .0014))
     else: R.append(bounds(n))
     for i, (lo, hi, vx) in enumerate(R):
-        D = S.eval(P, lo, hi, vx); V, F = mesh(D, lo, vx); V = post(V, F, n); h = (V - CUT) @ CN
+        D = S.eval(P, lo, hi, vx)
+        if n in SHELL:   # 頭部曲面往外推一層；厚度為負的地方藏在皮膚下，最後裁掉
+            g = np.stack(np.meshgrid(*[lo[q] + vx * np.arange(D.shape[q]) for q in range(3)], indexing='ij'), -1); near_ = np.abs(D) < .02; q = (g[near_] - P.t['head']) @ P.R['head']; th = SHELL[n](np.abs(q[:, 0]), q[:, 1], q[:, 2]); D[near_] -= th.astype(np.float32); V, F = mesh(D, lo, vx); V = smooth(V, F, 5); q = (V - P.t['head']) @ P.R['head']; V, F = clip(V, F, SHELL[n](np.abs(q[:, 0]), q[:, 1], q[:, 2]) > -.0005)
+            np.savez(f'{OUT}/{n}.npz', V=V, F=F); print(n, D.shape, len(V), round(time.time() - t, 1), flush=True); continue
+        V, F = mesh(D, lo, vx); V = post(V, F, n); h = (V - CUT) @ CN
         if n == 'skin':
             V, F = clip(V, F, ring(V, F, [(CUT, CN, .13)] + [(P.pt('hand' + s, Hs(s, -.03)), P.R['hand' + s] @ mr(s, gear.ax), .06) for s in 'LR'], P.pt('spine', (0, -.1, 1.1))))
         if n == 'face': V, F = clip(V, F, h > -.006)
