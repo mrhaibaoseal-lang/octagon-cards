@@ -15,7 +15,7 @@ def shape(n):
     return S
 REST = bool(os.environ.get('REST'))   # REST=1：頭擺正、不擺架式，拿來和正面照比對
 if REST: OUT = W + '/rest'; os.makedirs(OUT, exist_ok=True)
-P = Pose() if REST else guard(); hc = P.pt('head', (0, -.04, 1.72)); CUT = P.pt('neck', (0, -.012, 1.562)); CN = P.R['neck'] @ nz(A(0, -.25, 1))
+P = Pose() if REST else guard(); hc = P.pt('head', (0, -.04, 1.72)); CUT = P.pt('neck', NK); CN = P.R['neck'] @ nz(A(0, -NS, 1))
 mr = lambda s, v: np.asarray(v) if s == 'L' else MX @ np.asarray(v)
 Hs = lambda s, t, f=0, o=0: mr(s, gear.H(t, f, o))
 def bounds(n):
@@ -27,10 +27,10 @@ def bounds(n):
 def post(V, F, n):
     k = dict(skin=(2, 6, .26, 6, .8), face=(3, 10, .20, 10, .85), fist=(2, 5, .25, 6, .6), glove=(2, 6, .25, 6, .8), shorts=(3, 8, .30, 8, .9), hair=(1, 5, .3, 5, .7), beard=(1, 5, .3, 5, .7), brows=(1, 4, .3, 4, .7))[n]
     V = smooth(V, F, k[0]); return carve(V, F, k[1], k[2], k[3], k[4])
-def ring(V, F, cuts, seed):
+def ring(V, F, cuts, seed, neck=None):
     """切一圈再留下靠近 seed 的連通塊。cuts：[(點, 軸, 半徑)]，只切軸線附近，不會誤傷同高度的肩膀、前臂"""
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-    keep = np.ones(len(V), bool)
+    keep = np.ones(len(V), bool) if neck is None else ~neck
     for c, a, r in cuts: h = (V - c) @ a; keep &= ~((np.abs(h - .006) < .006) & (np.linalg.norm(V - c - h[:, None] * a, axis=1) < r))
     G = F[keep[F].all(1)]; _, lab = connected_components(coo_matrix((np.ones(3 * len(G)), (G.ravel(), np.roll(G, 1, 1).ravel())), shape=(len(V),) * 2), directed=False)
     idx = np.flatnonzero(keep); return keep & (lab == lab[idx[np.argmin(((V[idx] - seed) ** 2).sum(1))]])
@@ -45,12 +45,12 @@ def run(n):
         if n in SHELL:   # 頭部曲面往外推一層；厚度為負的地方藏在皮膚下，最後裁掉
             g = np.stack(np.meshgrid(*[lo[q] + vx * np.arange(D.shape[q]) for q in range(3)], indexing='ij'), -1); near_ = np.abs(D) < .02; q = (g[near_] - P.t['head']) @ P.R['head']; th = SHELL[n](np.abs(q[:, 0]), q[:, 1], q[:, 2]); D[near_] -= th.astype(np.float32); V, F = mesh(D, lo, vx); V = smooth(V, F, 5); q = (V - P.t['head']) @ P.R['head']; V, F = clip(V, F, SHELL[n](np.abs(q[:, 0]), q[:, 1], q[:, 2]) > -.0005)
             np.savez(f'{OUT}/{n}.npz', V=V, F=F); print(n, D.shape, len(V), round(time.time() - t, 1), flush=True); continue
-        V, F = mesh(D, lo, vx); V = post(V, F, n); h = (V - CUT) @ CN
+        V, F = mesh(D, lo, vx); V = post(V, F, n); h, nr = neckh(V, P)
         if FT and n in ('skin', 'face'):   # 脖子接縫：兩片都往內收一點，邊緣才不會浮成一條疤
-            nr = np.linalg.norm(V - CUT - h[:, None] * CN, axis=1) < .13; V = V - vnormals(V, F) * (nr * (.0018 * ss(-.024, -.007, h) if n == 'skin' else .0013 * ss(.012, -.005, h)))[:, None]
+            nr = nr < .13; V = V - vnormals(V, F) * (nr * (.0010 * ss(-.024, -.007, h) if n == 'skin' else .0004 * ss(.012, -.005, h)))[:, None]
         if FT and hasattr(FT, 'plump') and n in ('skin', 'face', 'shorts'): V = FT.plump(V, F, vnormals(V, F), P, n, smooth)
         if n == 'skin':
-            V, F = clip(V, F, ring(V, F, [(CUT, CN, .13)] + [(P.pt('hand' + s, Hs(s, -.03)), P.R['hand' + s] @ mr(s, gear.ax), .06) for s in 'LR'], P.pt('spine', (0, -.1, 1.1))))
+            V, F = clip(V, F, ring(V, F, [(P.pt('hand' + s, Hs(s, -.03)), P.R['hand' + s] @ mr(s, gear.ax), .06) for s in 'LR'], P.pt('spine', (0, -.1, 1.1)), (np.abs(h - .006) < .006) & (neckh(V, P)[1] < .13)))
         if n == 'face': V, F = clip(V, F, h > -.006)
         if n == 'fist': s = 'LR'[i]; x = P.pt('hand' + s, Hs(s, -.035)); V, F = clip(V, F, ((V - x) @ (P.R['hand' + s] @ mr(s, gear.ax)) > 0) & (np.linalg.norm(V - x, axis=1) < .23))
         np.savez(f"{OUT}/{n}{'LR'[i] if len(R) > 1 else ''}.npz", V=V, F=F); print(n, D.shape, len(V), round(time.time() - t, 1), flush=True)

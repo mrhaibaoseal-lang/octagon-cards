@@ -27,9 +27,16 @@ def frame(ax, front):
     ax = nz(ax); f = np.asarray(front, float); f = nz(f - ax * (f @ ax)); return np.stack([ax, f, np.cross(ax, f)], 1)
 def ik(a, c, l1, l2, pole):
     d = c - a; L = min(np.linalg.norm(d), (l1 + l2) * .9995); u = nz(d); x = (l1 * l1 - l2 * l2 + L * L) / (2 * L); h = math.sqrt(max(l1 * l1 - x * x, 0)); p = nz(pole - u * (pole @ u)); return a + u * x + p * h, a + u * L
+TOP = FIGHTER == 'topuria'; DROP = A(0, .004, -.038) if TOP else A(0, 0, 0)   # 頭往下坐進肩膀（脖子縮短）
+NK, NS, NC = (A(0, -.012, 1.524), .40, .55) if TOP else (A(0, -.012, 1.562), .25, 0.)   # 頸部接縫：點、前傾、兩側往上收（斜方肌留給身體那片）
+def neckh(X, P):
+    """到頸部接縫的高度（>0 是頭那一片）與離軸半徑"""
+    c = P.pt('neck', NK); a = P.R['neck'] @ nz(A(0, -NS, 1)); d = X - c; h = d @ a; r = np.linalg.norm(d - h[:, None] * a, axis=1); h = h - NC * np.maximum(r - .06, 0) * ss(-.050, -.010, d @ P.R['neck'][:, 1])
+    if TOP: h = h - ss(.120, .095, d @ a) * 4 * np.maximum(r - .098, 0) * ss(.045, .075, np.abs(d @ P.R['neck'][:, 0]))   # 架式抬肩時肩膀會高過切面：過了脖子就陡降，肩膀一律歸身體
+    return h, r
 class Pose:
     """R[b], t[b]：靜止座標 x → R x + t"""
-    def __init__(s): s.R = {b: np.eye(3) for b in BONES}; s.t = {b: np.zeros(3) for b in BONES}
+    def __init__(s): s.R = {b: np.eye(3) for b in BONES}; s.t = {b: np.zeros(3) for b in BONES}; s.t['head'] = s.t['head'] + DROP
     def set(s, b, R, at): s.R[b] = R; s.t[b] = np.asarray(at) - R @ origin(b)
     def pt(s, b, p): return s.R[b] @ np.asarray(p, float) + s.t[b]
 def guard(ph=0.):
@@ -40,10 +47,11 @@ def guard(ph=0.):
     R1 = rot((0, 0, 1), yaw - 4) @ rot((1, 0, 0), 9 + .5 * b2); P.set('spine', R1, P.pt('pelvis', J['spine']))
     R2 = rot((0, 0, 1), yaw - 8 + 1.2 * b2) @ rot((1, 0, 0), 15 + .8 * b1); P.set('chest', R2, P.pt('spine', J['chest']))
     R3 = rot((0, 0, 1), -16) @ rot((1, 0, 0), 14); P.set('neck', R3, P.pt('chest', J['neck']))
-    R4 = rot((0, 0, 1), -5) @ rot((0, 1, 0), 2) @ rot((1, 0, 0), 7 + .8 * b2); P.set('head', R4, P.pt('neck', J['head']))
+    R4 = rot((0, 0, 1), -5) @ rot((0, 1, 0), 2) @ rot((1, 0, 0), 7 + .8 * b2); P.set('head', R4, P.pt('neck', J['head'] + DROP))
     T = dict(L=(A(.150, -.430 + .008 * b2, 1.425 + .012 * b1), A(.42, .1, -1), A(-.18, .05, 1), 14), R=(A(-.190, -.300, 1.400 + .010 * b1), A(-.50, .30, -1), A(.16, .10, 1), 10))
+    if TOP: T = {s: (v[0] + A(.012 if s == 'L' else -.012, -.012, -.040), *v[1:]) for s, v in T.items()}   # 頭坐低了，拳頭跟著降，不擋嘴
     for s, sg in (('L', 1), ('R', -1)):
-        CR = R2 @ rot((0, 0, 1), -sg * 10) @ rot((0, 1, 0), -sg * 7); P.set('clav' + s, CR, P.pt('chest', jp('clav', s))); a = P.pt('clav' + s, jp('sho', s))
+        CR = R2 @ rot((0, 0, 1), -sg * 10) @ rot((0, 1, 0), -sg * (11 if TOP else 7)); P.set('clav' + s, CR, P.pt('chest', jp('clav', s))); a = P.pt('clav' + s, jp('sho', s))
         w, pole, th, fl = T[s]; l1, l2 = np.linalg.norm(J['elb'] - J['sho']), np.linalg.norm(J['wri'] - J['elb']); e, w = ik(a, w, l1, l2, pole)
         F0 = frame(jp('elb', s) - jp('sho', s), (0, -1, 0)); P.set('uarm' + s, frame(e - a, (w - e)) @ F0.T, a)
         F0 = frame(jp('wri', s) - jp('elb', s), (0, -1, 0)); ax = nz(w - e); half = nz(th) * .6 + nz(-(a - e)) * -.0 + nz(e - a) * -.9

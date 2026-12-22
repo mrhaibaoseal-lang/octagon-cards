@@ -17,10 +17,20 @@ def head(S):
         u = x - EYE[0]; cu = EYE[2] - .0002 + u * .05; up = z - (cu + .0041 * np.clip(1 - (np.abs(u + .001) / .0132) ** 2.4, 0, 1)); dn = (cu - .0036 * np.clip(1 - (np.abs(u - .001) / .0132) ** 2., 0, 1)) - z; return np.maximum(np.maximum(np.maximum(up, dn), np.abs(u) - .0128), y + .122)
     S.fn(H, slit, (.013, -.160, 1.704), (.049, -.118, 1.726), .0008, 1); S.ell(H, EYE, (ER,) * 3, .0006, 1)
 def neck(S):
-    # 胸骨、鎖骨下補厚：胸口是一整片，刺青才不會被溝吃掉
-    S.ell('chest', (0, -.062, 1.365), (.105, .050, .085), .03, both=False); S.ell('clav*', (.095, -.034, 1.440), (.075, .034, .034), .035); S.tube('chest', [(.04, -.070, 1.430, .026), ('clav*', .10, -.050, 1.430, .028), ('clav*', .150, -.030, 1.440, .026)], .03)
-    H0.neck(S); S.tube('neck', [('chest', 0, .002, 1.45, .076), (0, .000, 1.52, .0665), ('head', 0, -.016, 1.62, .057)], .02)
-    S.tube('neck', [('chest', .030, .060, 1.47, .030), (.036, .040, 1.54, .030), ('head', .036, .018, 1.62, .026)], .03)
+    """脖子、斜方肌、鎖骨、肩膀：互相大量融合，看起來才是一整塊，不是管子插在身體上"""
+    T, E = S.tube, S.ell; N, C = 'neck', 'chest'
+    E(C, (0, -.062, 1.365), (.105, .050, .085), .03, both=False); E('clav*', (.095, -.034, 1.440), (.075, .034, .034), .035); T(C, [(.04, -.070, 1.430, .026), ('clav*', .10, -.050, 1.430, .028), ('clav*', .150, -.030, 1.440, .026)], .03)
+    T(N, [(C, 0, .010, 1.43, .066), (0, .006, 1.50, .0615), (0, -.002, 1.56, .0580), ('head', 0, -.012, 1.665, .055)], .025)
+    # 胸鎖乳突肌：耳後斜到胸骨；喉結、下巴底
+    T(N, [(C, .013, -.066, 1.450, .0070), (.027, -.056, 1.490, .0105), (.044, -.034, 1.535, .0130), ('head', .057, -.012, 1.640, .0125), ('head', .060, -.008, 1.680, .008)], .016); S.sym(N, [(.010, -.058, 1.520), (.004, -.066, 1.524), (.010, -.052, 1.49), (.016, -.045, 1.540), (.004, -.060, 1.505)], .010, .008)
+    T(N, [('head', 0, -.130, 1.594, .010), ('head', 0, -.095, 1.596, .016), ('head', 0, -.065, 1.588, .018), (0, -.050, 1.53, .018)], .025)
+    # 斜方肌：後腦 → 頸側 → 肩峰，上緣是一條往外降的弧；後面一路到背中
+    T(N, [('head', .030, .030, 1.700, .018), ('head', .034, .030, 1.640, .026), (.046, .028, 1.556, .034), (C, .080, .028, 1.516, .036), ('clav*', .120, .026, 1.490, .032), ('clav*', .165, .022, 1.470, .022)], .035)
+    T(C, [(N, .022, .044, 1.56, .028), (.034, .064, 1.49, .034), (.052, .080, 1.43, .032), (.036, .092, 1.35, .024), (.016, .094, 1.26, .014)], .035); E('clav*', (.105, .050, 1.440), (.075, .040, .045), .04)
+    T(C, [(0, .076, 1.42, .028), (0, .080, 1.28, .028), ('spine', 0, .066, 1.12, .026)], .025); E('clav*', (.138, -.030, 1.444), (.050, .036, .036), .035)   # 填背溝與肩前的坑
+    # 肩：先有一顆完整的肩頭，三角肌三束只是上面的起伏
+    E('uarm*', (.200, .012, 1.428), (.055, .058, .062), .035); T('uarm*', [('clav*', .135, .004, 1.462, .026), (.190, .010, 1.452, .040), (.222, .014, 1.400, .040), (.246, .018, 1.330, .026)], .035)
+    T(C, [('clav*', .120, .050, 1.425, .034), ('uarm*', .180, .046, 1.415, .036)], .04); T(C, [('clav*', .125, -.045, 1.420, .030), ('uarm*', .182, -.030, 1.415, .034)], .04)
 
 # ───────── 毛髮：不做殼，濃度 0～1 畫在臉上，曲面跟著微微隆起。座標量自正面照（x,z；格線圖）─────────
 f_ = np.interp; SHELL = {}
@@ -56,23 +66,22 @@ def h_ear(x, y, z):
     from scipy.ndimage import map_coordinates
     p = [(np.asarray(y) + .15) / .002, (np.asarray(z) - 1.58) / .002]; return ss(.35, .65, map_coordinates(_E[0], p, order=1)) * ss(-.0050, -.0030, x - map_coordinates(_E[1], p, order=1, mode='nearest'))
 
-# ───────── 體型：身體縮 6%，頭維持原尺寸 → 約 7.2 頭身 ─────────
-G = 1.24; K = .94
+# ───────── 體型：身體縮 6%，頭維持原尺寸 → 約 6.8 頭身，腿再短 4% ─────────
+G = 1.24; K = .915
 def fit(V, n, P):
-    c = P.pt('neck', (0, -.012, 1.562)); a = P.R['neck'] @ nz(A(0, -.25, 1)); h = (V - c) @ a
-    if n in ('face', 'hair', 'beard', 'brows', 'eyes', 'skin'): r = np.linalg.norm(V - c - h[:, None] * a, axis=1); s = K + (1 - K) * ss(-.075, .0, h) * (1 if n != 'skin' else ss(.135, .095, r))
+    c = P.pt('neck', NK); a = P.R['neck'] @ nz(A(0, -NS, 1)); h, r = neckh(V, P)
+    if n in ('face', 'hair', 'beard', 'brows', 'eyes', 'skin'): s = K + (1 - K) * ss(-.075, .0, h) * (1 if n != 'skin' else ss(.135, .095, r))
     else: s = np.full(len(V), K)
     O = c * K + (V - c) * s[:, None]
-    if n in ('face', 'eyes'): w = ss(0, .05, h); x = (V - c) @ P.R['head'][:, 0]; O = O - (.038 * np.maximum(h, 0))[:, None] * a + (.012 * w * x)[:, None] * P.R['head'][:, 0]   # 架式低頭會讓臉看起來更長：縮短 3.8%、加寬 1.2%
-    return O
+    if n in ('face', 'eyes'): w = ss(0, .05, h); x = (V - c) @ P.R['head'][:, 0]; O = O - (.038 * np.maximum(h - .02, 0))[:, None] * a + (.012 * w * x)[:, None] * P.R['head'][:, 0]   # 架式低頭會讓臉看起來更長：縮短 3.8%、加寬 1.2%
+    O[:, 2] -= .034 * np.clip(O[:, 2] / .80, 0, 1); return O
 
 def plump(V, F, N, P, n, smooth):
     """軀幹加厚約 1 cm 並把腹肌、肋間磨順；短褲貼身，褲子底下的皮膚往內縮才不會穿出來"""
     z = lambda b: ((V - P.t[b]) @ P.R[b])
-    H = z('head'); h = (V - P.pt('neck', (0, -.012, 1.562))) @ (P.R['neck'] @ nz(A(0, -.25, 1))); w = .115 * ss(-.055, -.020, h) * ss(.100, .060, h) * ss(-.062, -.040, H[:, 1]); K_ = z('neck'); V = V - (P.R['neck'][:, 0] * (K_[:, 0] * w * (np.linalg.norm(K_[:, :2], axis=1) < .12))[:, None])   # 脖子收細
     if n == 'face': return V
     if n == 'skin':
-        q = z('spine'); c = z('chest'); w = ss(1.03, 1.12, q[:, 2]) * ss(1.42, 1.30, c[:, 2]) * ss(.060, .095, _arm(V, P)) * (np.abs(c[:, 0]) < .22); Q = smooth(V, F, 14); V = V + (Q - V) * (.55 * w)[:, None] + N * (.0125 * w)[:, None]
+        q = z('spine'); c = z('chest'); w = ss(1.03, 1.12, q[:, 2]) * ss(1.42, 1.30, c[:, 2]) * ss(.060, .095, _arm(V, P)) * (np.abs(c[:, 0]) < .22); back = ss(.02, .06, c[:, 1]) * ss(1.03, 1.10, q[:, 2]) * ss(1.60, 1.52, c[:, 2]) * ss(.045, .080, _arm(V, P)) * (1 - ss(-.055, -.012, neckh(V, P)[0]) * ss(.135, .115, neckh(V, P)[1])); Q = smooth(V, F, 34); V = V + (Q - V) * np.maximum(.72 * w, .80 * back)[:, None] + N * (.0125 * w)[:, None]; sh = ss(1.30, 1.36, c[:, 2]) * (1 - ss(-.055, -.012, neckh(V, P)[0]) * ss(.135, .115, neckh(V, P)[1])); V = V + (smooth(V, F, 16) - V) * (.65 * sh)[:, None]
         hid = np.zeros(len(V))
         for sd in 'LR': u = z('thigh' + sd); a = jp('hip', sd); v = jp('knee', sd) - a; hid = np.maximum(hid, ss(.57, .50, (u - a) @ v / (v @ v)) * (np.linalg.norm(np.cross(u - a, nz(v)), axis=1) < .14))
         return V - N * (.016 * hid * ss(1.045, 1.02, z('pelvis')[:, 2]))[:, None]
@@ -139,8 +148,8 @@ def ink(X, N, P):
     nb = np.abs(q[:, 0]); bk = (q[:, 1] > .04) & (n[:, 1] > .1); zc = 1.462 - .16 * nb - .012 * np.sin(nb * 60); d = np.maximum(d, bk * (ss(.0055, .0035, np.abs(q[:, 2] - zc)) * (nb < .14) + ss(.004, .0025, np.abs(q[:, 2] - zc + .014)) * (nb > .02) * (nb < .11) + ss(.013, .010, nb) * ss(.034, .030, np.abs(q[:, 2] - 1.452)) * (np.abs(np.hypot(nb, q[:, 2] - 1.458) - .008) > .003)).clip(0, 1)); return d, warm
 def overlay(X, N, P, col):
     """筆觸畫完後才疊的細線刺青：逐像素查圖，邊緣用雜訊抖一下"""
-    h = (X - P.t['head']) @ P.R['head']; ah = np.abs(h[:, 0]); ih = ss(.0, .012, (X - P.pt('neck', (0, -.012, 1.562))) @ (P.R['neck'] @ nz(A(0, -.25, 1)))) * (np.linalg.norm(h - A(0, -.05, 1.70), axis=1) < .19); hd_ = np.maximum.reduce([h_beard(ah, h[:, 1], h[:, 2]), h_hair(ah, h[:, 1], h[:, 2]), h_brow(ah, h[:, 1], h[:, 2])]) * ih; col = col * (1 + strands(h[:, 0], h[:, 1], h[:, 2]) * .36 * np.sqrt(hd_))[:, None]; near_ = ih > .5; col[near_] = fine(h[near_], col[near_])
-    Y = X + np.stack([_n3(X + k, 520) for k in (0, 3.1, 7.7)], 1) * .0007; d, wm = ink(Y, N, P); c = (X - P.pt('neck', (0, -.012, 1.562))) @ (P.R['neck'] @ nz(A(0, -.25, 1))); hd = (c > -.005) & (np.linalg.norm(X - P.pt('head', (0, -.05, 1.70)), axis=1) < .2); col = col + (C('e58f34') * (.55 + .6 * col.mean(1, keepdims=True)) - col) * (wm * ~hd * .85)[:, None]; d = np.clip(d * 1.05, 0, 1) * ~hd * (.86 + .14 * _n3(X, 300)); return col + (C('1d2030') * (.7 + .5 * col.mean(1, keepdims=True)) - col) * (d * .90)[:, None]
+    h = (X - P.t['head']) @ P.R['head']; ah = np.abs(h[:, 0]); ih = ss(.0, .012, neckh(X, P)[0]) * (np.linalg.norm(h - A(0, -.05, 1.70), axis=1) < .19); hd_ = np.maximum.reduce([h_beard(ah, h[:, 1], h[:, 2]), h_hair(ah, h[:, 1], h[:, 2]), h_brow(ah, h[:, 1], h[:, 2])]) * ih; col = col * (1 + strands(h[:, 0], h[:, 1], h[:, 2]) * .36 * np.sqrt(hd_))[:, None]; near_ = ih > .5; col[near_] = fine(h[near_], col[near_])
+    Y = X + np.stack([_n3(X + k, 520) for k in (0, 3.1, 7.7)], 1) * .0007; d, wm = ink(Y, N, P); c = neckh(X, P)[0]; hd = (c > -.005) & (np.linalg.norm(X - P.pt('head', (0, -.05, 1.70)), axis=1) < .2); col = col + (C('e58f34') * (.55 + .6 * col.mean(1, keepdims=True)) - col) * (wm * ~hd * .85)[:, None]; d = np.clip(d * 1.05, 0, 1) * ~hd * (.86 + .14 * _n3(X, 300)); return col + (C('1d2030') * (.7 + .5 * col.mean(1, keepdims=True)) - col) * (d * .90)[:, None]
 def shorts_mark(X, P):
     """0 底色、2 黑腰頭（正面一塊紅）"""
     q = (X - P.t['pelvis']) @ P.R['pelvis']; m = np.zeros(len(X), int); m[(q[:, 2] > 1.036) & ~((np.abs(q[:, 0]) < .052 - .35 * np.maximum(1.05 - q[:, 2], 0)) & (q[:, 1] < 0))] = 2; return m

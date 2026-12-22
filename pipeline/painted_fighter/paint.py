@@ -104,10 +104,10 @@ def near(X, L, r):
 SKIN = [C(x) for x in ('3a1f2e', '6b3540', 'a85f4e', 'd08e6c', 'e9b48c', 'f8d8b0')]
 # 皮膚
 SPOTS = [(P.pt(b + s, jp(j, s) + o * np.array([1 if s == 'L' else -1, 1, 1])), r, k) for s in 'LR' for b, j, o, r, k in (('farm', 'elb', A(0, .03, 0), .055, .45), ('shin', 'knee', A(0, -.05, 0), .065, .40), ('foot', 'toe', A(0, 0, 0), .06, .35), ('foot', 'ank', A(0, .04, -.02), .05, .3), ('uarm', 'sho', A(.02, 0, .03), .07, .22))]
-NCK = P.pt('neck', (0, -.012, 1.562)); NCN = P.R['neck'] @ nz(A(0, -.25, 1))
+NCK = P.pt('neck', NK)
 def flesh(X, N, cv, ao, L):
-    q = inv('head', X); inhead = ss(-.01, .02, (X - NCK) @ NCN) * (np.linalg.norm(X - NCK, axis=1) < .32) * (np.linalg.norm(q - A(0, -.05, 1.70), axis=1) < .19); cv = cv * ss(.004, .03, np.abs((X - NCK) @ NCN) + (np.linalg.norm(X - NCK, axis=1) > .14)); x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]
-    ao = np.maximum(.45 + .55 * ao, .95 * np.exp(-(((X - NCK) @ NCN) / .012) ** 2) * (np.linalg.norm(X - NCK, axis=1) < .14))   # 重疊的接縫 AO 會變 0，墊高
+    nh = neckh(X, P)[0]; q = inv('head', X); inhead = ss(-.01, .02, nh) * (np.linalg.norm(X - NCK, axis=1) < .32) * (np.linalg.norm(q - A(0, -.05, 1.70), axis=1) < .19); cv = cv * ss(.004, .03, np.abs(nh) + (np.linalg.norm(X - NCK, axis=1) > .14)); x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]
+    ao = np.maximum(.45 + .55 * ao, .95 * np.exp(-(nh / .012) ** 2) * (np.linalg.norm(X - NCK, axis=1) < .14))   # 重疊的接縫 AO 會變 0，墊高
     t = tone(N, cv, ao); c = ramp(t, SKIN); red = np.zeros(len(X))
     for p, r, k in SPOTS: red = np.maximum(red, k * np.exp(-((X - p) ** 2).sum(1) / (2 * (r * .55) ** 2)))
     g = lambda px, py, pz, r: np.exp(-((x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2) / (2 * r * r))
