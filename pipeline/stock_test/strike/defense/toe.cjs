@@ -1,0 +1,1 @@
+require('./dev.cjs')(async g=>{const [,,k,i,b,a,z]=process.argv;console.log(await g.evaluate(([k,i,b,a,z])=>{const G=__g,o=[];for(let t=+a;t<=+z;t+=.05){G.set(k,t,0);const p=G.at(G.F[+i],b);o.push(t.toFixed(2)+':'+p.toArray().map(v=>(v*100).toFixed(1)).join('/'))}return o.join('  ')},[k,i,b,a,z]))});

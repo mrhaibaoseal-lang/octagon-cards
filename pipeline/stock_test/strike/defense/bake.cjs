@@ -1,0 +1,1 @@
+process.env.PG='s';const fs=require('fs');require('./dev.cjs')(async g=>{for(const k of ['left', 'right', 'slip', 'check', 'wob'])console.log(k,JSON.stringify(await g.evaluate(k=>__dev.solve(k),k)));fs.writeFileSync('/tmp/w/site/takes.json',await g.evaluate(()=>JSON.stringify(__dev.bake())));console.log('ok')});
