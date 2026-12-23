@@ -2,6 +2,12 @@
 
 > 格式見 `AGENTS.md` §1：最新在最上方，每筆約 5 行，只留 3 筆。舊方向的紀錄在 `docs/archive/HANDOFF_LEGACY.md` 與 `HANDOFF_ARCHIVE.md`。
 
+## 2026-12-23 · Claude Opus 5.6（近身打擊：勾拳、上勾拳、肘擊、膝撞、前踢）
+- 五招試看頁完成，等使用者看：https://claude.ai/artifact/PXoK1xnzC8W1X94AZWF2ny 。遊戲本體沒動。
+- 腳本、做法、教訓：`pipeline/stock_test/strike2/README.md`；備份：專案檔案 `gameplay/近身打擊試作/`。
+- 驗證：自動檢查五招全過、手臂累積扭轉、手機直橫式與按鈕；獨立挑錯三輪。沒在真 iPhone 上跑、聲音沒聽過。
+- 下一步：使用者認可後和站立五招一起等玩法定案。第 3 批（轉身後踢、轉身肘、飛膝等）等第 1、2 批都認可再提醒他。
+
 ## 2026-12-23 · Claude Opus 5.6（Makhachev 套進對打動作：使用者先接受）
 - 站立五招換成 Makhachev 對 Topuria，兩人各出手一版；左架用鏡像，實測可行。試看頁 https://claude.ai/artifact/GtHiCYfNpiik6n6WPFfa62 ，遊戲本體沒動。
 - 腳本、做法、教訓：`pipeline/stock_test/matchup/README.md`；備份：專案檔案 `gameplay/對打試作/`。
@@ -15,10 +21,3 @@
 - 驗證：外皮穿模 0、60fps 抽動、腳滑、手機直橫式與按鈕都檢查過；沒在真 iPhone 上跑、聲音沒聽過。
 - 下一步：和纏鬥動作一起等玩法定案，再接進遊戲。
 
-## 2026-12-23 · Claude Opus（Makhachev 全身：使用者已認可）
-- 頭接上身體（已換成使用者認可的新頭髮鬍子）、1.78 公尺、左架、體毛、白色及膝褲；沒有刺青。每人一份設定檔：`pipeline/gnm_test/fighters/`。
-- 使用者三次說腿不自然。第四版重做髖部的權重、膝窩、站姿和褲子，原因與工具見 `fighters/README.md`。
-- 驗證：獨立挑錯四項全過、手機直式大小看過。改完腳本沒有重建 Topuria（新功能要填設定才作用）。
-- 使用者 2026-12-23 看過第四版說「正常很多了 很好」，身體就定這版。
-- Topuria 也換成同一套腿部做法（`fighters/topuria.json`），成品在專案檔案 `fighters/topuria_work/`；骨頭名稱與長度不變，綁定姿勢變了。使用者 2026-12-23 看過說「好多了」，定案。
-- 套對打動作：見最上面一筆。備份：專案檔案 `fighters/makhachev_work/body_stage.tar.gz`。
