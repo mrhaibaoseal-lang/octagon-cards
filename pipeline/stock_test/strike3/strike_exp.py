@@ -6,11 +6,12 @@ N=['Hips','LeftUpLeg','RightUpLeg','LowerBack','LeftLeg','RightLeg','Spine','Lef
 SRC=open('moves.py').read(); HEAD=SRC[:SRC.index('# 拆成單招')]
 # hits：(原片秒, 誰打, 肢體, 打在哪, 力道0-2, 擋住?)；fall：(原片秒, 誰倒)
 TAKES={
+ # pin：(誰, 左0右1, 起, 迄) 成品秒數，這段時間腳釘在原地（可以轉）；起點是 0 就釘在迄那一刻的位置
  # step：(誰, 左0右1, 抬腳, 落地) 成品秒數，指定這一步什麼時候踏，落地後踩死到下一步或結束
  # spin：出招的人會轉身，腳的方向照真人；jump：真的騰空；raw：這些人整段照真人的腿（走路、慶祝）；lie：全程躺著或趴著的人
 'back':dict(clip='1253',a=22.80,b=24.05,at=23.30,spin=1,lead=(1,.24),near=.31,shove=.42,sv=.02,hits=[(23.31,0,'RightFoot','body',2,0,'back')]),
  'heel':dict(clip='1702',a=53.42,b=54.86,at=54.2,spin=1,near=.0,step=[(1,0,.80,1.01),(1,1,1.02,1.20)],hits=[(54.27,0,'RightFoot','head',2,0,'heel')]),
- 'spinelb':dict(clip='1596',a=40.72,b=42.02,at=41.2,spin=1,near=.14,step=[(0,0,.90,1.24)],stepin=(.17,(40.80,41.10),(41.33,41.60)),hits=[(41.235,0,'RightElbow','head',2,0)]),
+ 'spinelb':dict(clip='1596',a=40.72,b=42.02,at=41.2,spin=1,near=.14,pin=[(0,1,0,.13),(0,0,.45,.90)],step=[(0,1,.62,.88),(0,0,.90,1.24)],stepin=(.17,(40.80,41.10),(41.33,41.60)),hits=[(41.235,0,'RightElbow','head',2,0)]),
  'fly':dict(clip='1788',a=53.72,b=55.05,at=54.4,jump=(54.22,54.66),near=.0,shove=.32,sv=.0,step=[(1,1,.80,.94),(1,0,.95,1.14)],hits=[(54.50,0,'LeftKnee','head',2,0,'fly')]),
  'feint':dict(clip='1571',a=1.08,b=2.36,at=1.6,swap=1,near=.14,miss=[(1.50,0,'LeftHand')],hits=[(1.925,0,'LeftHand','head',1,0)]),
  'enter':dict(clip='W:SwingShoulders:2.2:6.6',a=.50,b=3.78,at=2.1,raw=(0,),solo=1,view=-90,hits=[]),
@@ -141,6 +142,8 @@ if __name__=='__main__':
                 q_=np.clip(np.arange(n),p0,p1); d_=gf(F[:,1-ki][:,[0,2]],1.5,axis=0); d_=gf(d_[q_]-d_[hn],2,axis=0); print(k,'支撐腳漂',np.abs(d_).max(0).round(2),p0,p1)
                 J[...,[0,2]]-=d_[:,None]; F[...,[0,2]]-=d_[:,None]
             kh=[h for h in c['hits'] if h[1]==w_ and h[2][-4:] in('Foot','Knee')]; (lambda *a:0 if w_ in c.get('raw',()) or c.get('lie') or c.get('solo') else plant(*a))(F,fa,k+'紅藍'[w_],(0 if kh[0][2][0]=='L' else 1) if kh else None,np.interp(c['hits'][-1][0],s,T)*60 if w_==0 and c['hits'] else 0)
+            for w2,j,t0,t1 in c.get('pin',[]):
+                if w2==w_: a_,b_=int(t0*60),int(t1*60); F[a_:b_+1,j][:,[0,2]]=F[a_ if a_ else b_,j,[0,2]]; F[a_:b_+1,j,1]*=.1; fa[a_:b_+1,j]*=.1
             for w2,j,t0,t1 in c.get('step',[]):
                 if w2!=w_: continue
                 a_,b_=int(t0*60),int(t1*60); z=np.clip((np.arange(n)-a_)/(b_-a_),0,1); e_=z*z*(3-2*z); P0,P1=F[a_].copy(),F[-1].copy(); I=np.arange(n)>=a_
