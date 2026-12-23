@@ -42,7 +42,7 @@ for k in (0, 1):
                 col = L[top:brow - 14, x]; mid = (np.percentile(col[-25:], 50) + np.percentile(col[:12], 50)) / 2
                 ys.append(top + np.where(col < mid)[0].max() if (col < mid).any() else top)
             return np.median(ys)
-        rule('額頭髮線高度差', (line(lr) - line(lp)) / face * 100, 11, '% 臉寬')
+        rule('額頭髮線高度差', (line(lr) - line(lp)) / face * 100, 7, '% 臉寬')
 e0, e1 = lm3[36:42], lm3[[45, 44, 43, 42, 47, 46]] * [-1, 1, 1]
 rule('兩眼高低差', (e0[:, 1].mean() - e1[:, 1].mean()) * 1e3, .4, 'mm'); e0, e1 = e0 - e0.mean(0), e1 - e1.mean(0)
 rule('大小眼', np.sqrt(((e0 - e1)[:, :2] ** 2).sum(1).mean()) * 1e3, .2, 'mm')
