@@ -34,8 +34,15 @@ def ramp(t,st):
 skn=ramp(val,[(44,26,58),(92,40,68),(158,70,68),(214,122,80),(246,180,116),(255,226,172)]); hrr=ramp(val,CF['hair']['ramp'])
 skn=skn+np.array(CF['head']['skin'])*[1,1,1]*(.35+.65*np.clip(val,0,1))[:,None]   # 膚色：整體偏移 Lab，暗部少動
 base=lab2rgb(C[None])[0]; Gd3=Gd[ys,xs]; fine=(Gd[...,0]-GF(Gd[...,0],26))[ys,xs]; hz=np.clip(np.maximum(hair,brow),0,1); dk=ss(56,30,Gd3[:,0]); hw=(ss(.25,.7,hz)*np.maximum(dk,.0))[:,None]
+BW=CF['head']['brow']; hw=hw*(1-(1-BW[0])*ss(.1,.5,brow)*(1-ss(.1,.5,hair)))[:,None]   # 眉毛底色透一點皮膚，外側再用一根根筆觸補
 sc_=np.load('beard.npz')['scalp']*(y_crown:=ss(.335,.385,cfg.canon(p1,np.load('base_fit.npz'))[:,1])*.6+.4); hw=hw*(1-CF['hair']['scalp_show']*sc_)[:,None]   # scalp shows through, most on the crown
-face=skn.copy(); lipm=M['lip'].astype(float)[:,None]; face+=lipm*np.array([-7,15,-3]); red=np.exp(-((X-lm[30])**2).sum(1)/.013**2)+.8*np.exp(-((X-[.045,lm[30,1]-.002,.075])**2).sum(1)/.02**2)+1.0*M['ear']; face[:,1]+=9*np.clip(red,0,1); face[:,0]-=2*np.clip(red,0,1)
+face=skn.copy(); lipm=M['lip'].astype(float)[:,None]; LP=CF['head']['lips']
+if LP:                        # 嘴唇：[上唇畫滿多少, 明度, 紅, 黃, 唇縫淡化, 下唇畫滿多少]；沒寫就用舊畫法
+    from skimage.measure import points_in_poly
+    q_=LM0[48:60,:2]; c_=q_.mean(0); q_=c_+(q_-c_)*np.where((q_-c_)[:,1:]>0,[[.98,LP[0]]],[[.98,LP[5] if len(LP)>5 else .96]]); g_=grid((points_in_poly(p1[:,:2],q_)&(p1[:,2]>LM0[48:60,2].mean()-.03)).astype(np.float32)); lipm=GF(g_,3)[ys,xs][:,None]; fine=fine*(1-LP[4]*lipm[:,0])
+    face+=lipm*np.array(LP[1:4])*np.array([1,1,1])
+else: face+=lipm*np.array([-7,15,-3])
+red=np.exp(-((X-lm[30])**2).sum(1)/.013**2)+.8*np.exp(-((X-[.045,lm[30,1]-.002,.075])**2).sum(1)/.02**2)+1.0*M['ear']; face[:,1]+=9*np.clip(red,0,1); face[:,0]-=2*np.clip(red,0,1)
 face[:,0]+=np.clip(fine,-26,9)*1.05*(1-nk); face[:,1]+=np.clip(-fine,0,16)*.35*(1-nk); out_=face*(1-hw)+hrr*hw; out_[:,0]+=hw[:,0]*np.clip(fine,-10,34)*1.15
 stub=(ss(.15,.6,hz)*(1-hw[:,0]))[:,None]; out_+=(np.array([0,-6,-14.])-np.array([9,0,0]))*stub*.8
 cc=rgb2lab(np.array([[[34,146,176]]])/255.)[0,0]; out_+=(cc*np.array([.92,1,1])+np.c_[(val-.35)*20,0*val,0*val]-out_)*(cool*(.38-.18*hw[:,0]))[:,None]
@@ -65,6 +72,11 @@ def strokes(dens,n,ln,wd,alpha,jit):
     for x_,y_,a_,L_,c_,q in zip(x,y,a,L,col.astype(int),al):
         dx,dy=np.cos(a_)*L_/2,np.sin(a_)*L_/2; bx,by=-dy*.18,dx*.18
         dr.line([(x_-dx,y_-dy),(x_+bx,y_+by),(x_+dx,y_+dy)],fill=(int(c_[0]),int(c_[1]),int(c_[2]),int(q)),width=wd)
+if BW[1]:                     # 眉毛一根根順著毛流畫：[底色濃度, 筆數倍率, 筆觸顏色 RGB]
+    bg_=GF(grid(brow),3)[ys,xs]*(1-ss(.1,.5,hair))*(1-.45*ss(.030,.048,np.abs(p1[:,0]))); gXr,gXc=np.gradient(GF(grid(np.abs(p1[:,0])),4)); k=np.where(bg_>.12)[0]; n=int(len(k)*.05*BW[1]); k=rg.choice(k,n,p=bg_[k]/bg_[k].sum()); y,x=ys[k],xs[k]
+    o_=np.clip((np.abs(p1[k,0])-.012)/.04,0,1); u1=np.stack([gXc[y,x],gXr[y,x]],1); u2=np.stack([gc[y,x],gr[y,x]],1); u1/=np.linalg.norm(u1,axis=1,keepdims=True).clip(1e-9); u2/=np.linalg.norm(u2,axis=1,keepdims=True).clip(1e-9)
+    d_=u1*(.6+o_)[:,None]+u2*(.7*(1-o_)-.35*o_)[:,None]+rg.normal(0,.16,(n,2)); d_/=np.linalg.norm(d_,axis=1,keepdims=True); L=20*rg.uniform(.6,1.2,n)*(.5+.5*bg_[k]); t=rg.random(n)*(.4+.6*light[y,x]); cg=coolg[y,x]
+    for x_,y_,(dx,dy),L_,t_,g_,a_ in zip(x,y,d_,L,t,cg,bg_[k]): c_=np.array(BW[2])*(.45+.9*t_)*(1-.4*g_)+np.array([8,22,34])*g_*t_; dr.line([(x_-dx*L_/2,y_-dy*L_/2),(x_+dx*L_/2,y_+dy*L_/2)],fill=(*c_.astype(int).tolist(),int(95+110*a_)),width=2)
 scd=Bd['scalp']
 HS=CF['hair']['strokes']; strokes(scd,int((scd>.1).sum()*HS[0]),HS[1],1,HS[2],HS[3])
 area=(bm>.02).sum()
