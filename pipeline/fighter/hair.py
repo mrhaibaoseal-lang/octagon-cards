@@ -11,7 +11,7 @@ TH,YL=HC['line_deg'],HC['line_y']
 def scalp(p,soft):
     th=np.degrees(np.arctan2(np.abs(p[:,0]),p[:,2]-.030)); y=p[:,1]
     line=np.interp(th,TH,YL); line=line+HC['line_rough']*(.6*vn(170)+.4*vn(520)) if HC['line_rough'] and len(p)==len(p0) else line; sf=soft+.006*ss(110,140,th); h=ss(line-sf,line+sf,y)
-    fade=ss(*HC['fade_y'],y)                       # 1 = full length, 0 = bottom of the fade
+    lo,hi=[np.interp(th,TH,q) if isinstance(q,list) else q for q in HC['fade_y']]; fade=ss(lo,hi,y)                       # 1 = full length, 0 = bottom of the fade
     dens=HC['fade_min']+(1-HC['fade_min'])*fade; side=ss(35,60,th); dens=1-(1-dens)*side
     dens=np.maximum(dens,HC['sideburn']*ss(52,66,th)*(1-ss(90,100,th)))   # sideburn runs unbroken into the beard
     return th,h*HC['density'],dens,fade
@@ -34,7 +34,7 @@ fsk=tone((y>.327)&(y<.340)&(x<.028)&(z>.08)); csk=tone((y>.252)&(y<.272)&(x>.028
 top=ss(.318,.350,y)*(1-ss(92,108,th)); side=ss(30,48,th)*ss(.296,.316,y)*(1-ss(92,108,th))
 dark=ss(C[:,0].mean()*0+rm[0]-6,rm[0]-18,C[:,0])*(y>.318)*(1-brow)*(th<95)
 C+=(fsk-C)*(np.maximum.reduce([top,side,dark])*(1-brow)*(1-ss(.2,.6,ear)))[:,None]
-back=ss(88,106,th)*(y>.236)*(zone|burn)*(1-ss(.2,.6,ear)); C+=(skin-C)*back[:,None]
+back=ss(88,106,th)*(ss(.236-HC['back_soft'],.236+HC['back_soft'],y) if HC['back_soft'] else y>.236)*(zone|burn)*(1-ss(.2,.6,ear)); C+=(skin-C)*back[:,None]
 hc=np.stack([HC['lab'][0]+10*vn(900)+6*vn(330)+3*vn(140),HC['lab'][1]+0*y,HC['lab'][2]+0*y],1)
 a=np.where(zone|burn,h*dens,0)[:,None]*(1-ss(.2,.6,ear))[:,None]
 C+=(hc-C)*a
@@ -44,9 +44,12 @@ def beard(p,soft):
     top=np.interp(th,BT,BY); bot=np.interp(th,BT,BB); bot=bot+BC['edge_rough']*(.5*vn(200)+.5*vn(600)) if BC['edge_rough'] and len(p)==len(p0) else bot
     top=top+.0022*vn(260)[:len(y)] if len(y)==len(p) else top
     b=ss(top+soft,top-soft,y)*ss(bot-soft,bot+soft,y)*ss(94,86,th)*ss(.035,.060,z+.03*ss(30,60,th))
-    hw_=np.interp(y,[.208,.216,.226],BC['soul_half_width']); soul=ss(hw_+.004,hw_-.002,x)*ss(.2265,.2230,y)*ss(.200,.205,y)*(z>.09); b=np.maximum(b,soul*BC['soul_patch'])*BC['density']
+    hw_=np.interp(y,[.208,.216,.226],BC['soul_half_width']); soul=ss(hw_+.004,hw_-.002,x)*ss(.2265,.2230,y)*ss(BC['soul_bottom'],BC['soul_bottom']+.005,y)*(z>.09); b=np.maximum(b,soul*BC['soul_patch'])*BC['density']
     must=ss(.2375,.2400,y)*ss(.2495,.2465,y)*ss(.031,.022,x)*ss(.095,.110,z)
-    corner=ss(.0235,.028,x)*ss(.038,.033,x)*ss(.2440,.2390,y)*ss(.215,.222,y)*ss(.080,.095,z); must=np.maximum(must,1.6*corner)*min(1,BC['mustache'])
+    corner=ss(.0235,.028,x)*ss(.038,.033,x)*ss(.2440,.2390,y)*ss(.215,.222,y)*ss(.080,.095,z); 
+    if BC['corner'][1]:                              # 嘴角鬍渣改成順著嘴角往外下斜、邊緣柔的一條，不是方塊
+        t=np.clip((.243-y)/.022,0,1); corner=np.exp(-((x-(.0235+.0095*t))/BC['corner'][1])**2)*ss(.2465,.2415,y)*ss(.214,.224,y)*ss(.080,.095,z)
+    must=np.maximum(must,BC['corner'][0]*corner)*min(1,BC['mustache'])
     return b,must
 lip=M['lip'].astype(float)
 bm,must=beard(p,.0036); bm=bm*(1-lip); must=must*(1-lip)
@@ -60,12 +63,17 @@ bs,ms=beard(p,.0085); bs=np.clip(bs*(1+.25*vn(330)+.15*vn(900)),0,1)*(1-lip); ms
 gap=np.exp(-((x-.017)/.007)**2-((y-.2155)/.006)**2)*(z>.09); bs=bs*(1-BC['lip_gap']*gap)
 np.savez('beard.npz',scalp=np.where(zone|burn,h*dens,0).astype(np.float32)*(1-ss(.2,.6,ear)),bm=bs.astype(np.float32),must=ms.astype(np.float32))
 hair=np.where(low&(th<70),0,hair)
+for mx,my,mr,ms_ in CF['head']['marks']:         # 痣、疤：[左右 x, 高度 y, 半徑, 深度 L]，pick.py 讀出來的座標
+    C[:,0]-=ms_*ss(mr*1.25,mr*.7,np.hypot(p[:,0]-mx,y-my))*(z>.03)
 M['hair']=hair; A['C']=C
 np.savez('mask.npz',**M); np.savez('v2/alb.npz',**A)
 thv,hv,dv,fv=scalp(v,.007)
 thick=(HC['thick'][0]+HC['thick'][1]*fv)*dv; thick=np.where((thv<50)&(v[:,1]>.355),np.maximum(thick,HC['front_thick']),thick)
 bv,mv=beard(v,.006); lm=cfg.canon(BF['lm'],BF)
 chin=np.exp(-((v-lm[8]-[0,.002,-.004])**2).sum(1)/.024**2)
+if HC['bump'][0]:                                 # 捲髮、碎髮：頭髮表面的起伏（公尺、頻率），越長的地方越明顯
+    n3=lambda f:map_coordinates(LAT,(v0*f).T%64,order=1,mode='grid-wrap')*2-1
+    thick=thick+HC['bump'][0]*(.65*n3(HC['bump'][1])+.35*n3(HC['bump'][1]*2.1))*fv*dv
 D['d']=bv*(BC['thick']+BC['chin_thick']*chin)+.0003*mv+thick*hv*(1-ears); D['db']=0*D['db']
 # 鬍子外形：side 往兩側撐寬下巴、drop 往下長、forward 往前；0＝只沿皮膚長厚
 xv,yv,zv=v[:,0],v[:,1],v[:,2]; low_=ss(.222,.196,yv)*bv*ss(.02,.06,zv); sx=np.tanh(xv/.012)

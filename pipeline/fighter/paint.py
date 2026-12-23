@@ -66,8 +66,8 @@ def strokes(dens,n,ln,wd,alpha,jit):
 scd=Bd['scalp']
 HS=CF['hair']['strokes']; strokes(scd,int((scd>.1).sum()*HS[0]),HS[1],1,HS[2],HS[3])
 area=(bm>.02).sum()
-strokes(bm,int(area*.075),17,2,235,.45)
-strokes(bm,int(area*.02),24,1,210,.6)
+BK=CF['beard']['strokes']; strokes(bm,int(area*.075*BK[0]),17*BK[1],2 if BK[1]>.7 else 1,235,.45)
+strokes(bm,int(area*.02*BK[0]),24*BK[1],1,210,.6)
 strokes(ms,int((ms>.02).sum()*.016*MU),7*(1+.2*(MU-1)),1,min(235,130+25*(MU-1)),.5)
 Image.fromarray(np.asarray(im)).save('site2/Bold_col.webp',quality=93)
 rest=src_[src_.index("key=np.round(uv*1e5)"):src_.index("ok=out&(cen[:,1]>.12)")]; exec(rest.replace("lm[","LMZ["),(globals().update(LMZ=lmC,lc=lmC[48:60].mean(0)) or globals()))
@@ -77,6 +77,9 @@ P_,N1,d,U=scatter(ss(.6,.9,Hm)*dark,9000,ok); b=(P_[:,1]<LMZ[57,1]-.002)&((N1[:,
 if CF['beard']['tufts']:      # 下巴鬍子邊緣的短毛束，讓輪廓不是一條乾淨的線
     P_,N1,d,U=scatter(grid(bm),CF['beard']['tufts'],out&(cen[:,1]<LMZ[8,1]+.022)&(cen[:,2]>.03)&(cen[:,1]>.12)); F0=np.c_[P_[:,0]*3,-np.ones(len(P_)),np.full(len(P_),.25)]
     hs_('Tufts',P_,N1,U,F0,rg.uniform(.004,.009,len(P_)),rg.uniform(.0005,.0009,len(P_)),flat=.4,lift=.25,ns=3,bend=.7)
+if CF['hair']['tufts'][0]:    # 頭頂的短毛束（捲髮、碎髮）：[數量, 長度, 粗細]，往前梳、亂向
+    n_,l_,r_=CF['hair']['tufts']; P_,N1,d,U=scatter(grid(scd*ss(.7,.95,scd)),n_,ok&(cen[:,1]>LMZ[24,1]+.02)); F0=np.c_[-.3*P_[:,0]*10,-.35*np.ones(len(P_)),np.ones(len(P_))]
+    hs_('HairTufts',P_,N1,U,F0,l_*rg.uniform(.6,1.3,len(P_)),r_*rg.uniform(.7,1.3,len(P_)),flat=.5,lift=rg.uniform(.15,.6,len(P_)),ns=3,bend=.8,jt=.55)
 ey=src_[src_.index('# 眼球'):src_.index("eye('EyeReal'")].replace("site/","site2/"); exec(ey); eye('EyeBold',lin((168,146,140)),lin(CF['eyes']['iris']),lin(CF['eyes']['iris_light']),lin((12,6,14)),.012)
-sc.export('v3/bold.glb'); print({k:len(g.faces) for k,g in sc.geometry.items()})
+[setattr(g.visual.material,'name','Tufts_') for k,g in sc.geometry.items() if k=='HairTufts']; sc.export('v3/bold.glb'); print({k:len(g.faces) for k,g in sc.geometry.items()})
 Image.open('site2/Bold_col.webp').resize((1000,1000)).save('v3/bold.jpg')
