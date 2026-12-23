@@ -94,6 +94,19 @@ if bold:   # 邊光遮罩（存在第二組 UV）：背脊、股溝那一帶不�
     for n in ('Body', 'Shorts'):
         m = bpy.data.objects[n].data; r = attr(m, 'rest').astype(float); k = ss(-.045, -.02, r[:, 0]) * ss(.135, .10, r[:, 0]) * ss(.0, .03, r[:, 1]) * (ss(.84, .875, r[:, 2]) * ss(1.50, 1.44, r[:, 2]))
         l = np.empty(len(m.loops), np.int32); m.loops.foreach_get('vertex_index', l); u = m.uv_layers.new(name='rimkill'); u.data.foreach_set('uv', np.c_[k, np.zeros(len(k))][l].astype(np.float32).ravel()); m.uv_layers.active_index = 0
+# 打直修正：模型以彎手架式綁定，手腳伸直時改用沒彎過的原始形狀
+for n in ('Body',):
+    o = bpy.data.objects[n]; m = o.data; r = attr(m, 'rest').astype(float); p = getco(m); gi_ = {g.index: g.name for g in o.vertex_groups}; Pi = {k: np.linalg.inv(v) for k, v in P.items()}; M = np.zeros((len(r), 4, 4))
+    for i, v in enumerate(m.vertices):
+        t = 0
+        for g in v.groups:
+            if gi_[g.group] in Pi: M[i] += Pi[gi_[g.group]] * g.weight; t += g.weight
+        M[i] = M[i] / t if t > 0 else np.eye(4)
+    q = np.linalg.solve(M[:, :3, :3], (r - M[:, :3, 3])[..., None])[..., 0]; d = q - p; L = np.linalg.norm(d, axis=1); d *= np.minimum(1, .06 / np.maximum(L, 1e-9))[:, None]
+    A_ = np.array(J['l-shoulder']); B_ = np.array(J['l-elbow']); H_ = np.array(J['l-hand']); x = np.abs(r[:, 0]); rr = np.c_[x, r[:, 1:]]; ta = (rr - A_) @ (B_ - A_) / ((B_ - A_) @ (B_ - A_)); tf = (rr - B_) @ (H_ - B_) / ((H_ - B_) @ (H_ - B_)); arm_ = ss(.25, .55, ta) * ss(.80, .55, tf) * (x > .24); leg_ = ss(.80, .66, r[:, 2]) * ss(.16, .28, r[:, 2]) * (x < .4)
+    o.shape_key_add(name='Basis'); print('打直修正最大位移', L[arm_ > .5].max().round(3), '超過6cm', int((L[arm_ > .5] > .06).sum()))
+    for nm, w in (('armL', arm_ * (r[:, 0] > 0)), ('armR', arm_ * (r[:, 0] < 0)), ('legL', leg_ * (r[:, 0] > 0)), ('legR', leg_ * (r[:, 0] < 0))):
+        k = o.shape_key_add(name=nm); k.data.foreach_set('co', (p + d * w[:, None]).astype(np.float32).ravel()); k.value = 0
 FR, LEN, N = 30, 3.2, 24
 for o in sc.objects:
     if o.type != 'MESH': continue
