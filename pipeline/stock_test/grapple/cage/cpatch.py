@@ -17,6 +17,11 @@ f=r(f,"const { gm, n, marks, th, c, hit, snd, name, zoom } = D;","const { gm, n,
 f=r(f,"snd, name, zoom, f };","snd, name, zoom, wall, pin, f };")
 i=f.index("const poseAll = T"); 
 f=f[:i]+open('cfx.js').read()+f[i:]
-f=r(f,"if (FX[TK]) FX[TK](T); F.forEach(f => f.fin()); };","if (FX[TK]) FX[TK](T); if (D.wall) { clearArms(); F.forEach(inCage); } F.forEach(f => f.fin()); };")
+f=r(f,"if (FX[TK]) FX[TK](T); F.forEach(f => f.fin()); };","GRP[0] = {}; GRP[1] = {}; if (FX[TK]) FX[TK](T); if (D.wall) { clearArms(); F.forEach(inCage); elbows(n); } F.forEach(f => f.fin()); };")
 f=r(f,"const solve = k => { TK = k;","const solve = k => { if (!SHP) shape(); TK = k;")
-f=r(f,'window.__dev = { stat,','window.__dev = { trunk, onTrunk, deep, stat,'); open('cgrap.js','w').write(g); open('cfix_dev.js','w').write(f)
+f=r(f,'window.__dev = { stat, solve,','window.__dev = { trunk, onTrunk, deep, stat, solve: k => { delete ELB[k]; solve(k); window.MAT = null; poseAll(0); if (D.wall) calmElbows(); },'); # 平滑旋轉會讓手腕位置跑掉（上臂滾轉翻面時最明顯）：平滑後再用手腕、手肘的位置校正一次
+f=r(f,"poseAll(n / 60); mx.push(","poseAll(n / 60); if (D.wall) F.forEach((x, i) => SDS.forEach((s, j) => { (HP[i * 2 + j] ||= []).push(...at(x, s + 'Hand').toArray()); (EP[i * 2 + j] ||= []).push(...at(x, s + 'ForeArm').toArray()); })); mx.push(")
+f=r(f,"const f = F.map(() => ({ q: [], p: [] })), mx = [];","const f = F.map(() => ({ q: [], p: [] })), mx = [], HP = [], EP = [];")
+f=r(f,"x.p = [...gs(Float32Array.from(x.p), 3, 1.2)].map(v => +v.toFixed(4)); });","""x.p = [...gs(Float32Array.from(x.p), 3, 1.2)].map(v => +v.toFixed(4)); });
+  if (D.wall) { const hp = HP.map(a => gs(Float32Array.from(a), 3, 1.5)), ep = EP.map(a => gs(Float32Array.from(a), 3, 3)), m = U.length * 4; for (let n = 0; n < D.n; n++) F.forEach((x, i) => { U.forEach((b, u) => x.B[b.replace('mixamorig', '')].quaternion.fromArray(f[i].q, n * m + u * 4).normalize()); x.B.Hips.position.fromArray(f[i].p, n * 3); x.w.updateMatrixWorld(true); x.upd(); SDS.forEach((s, j) => { const v = a => V(a[n * 3], a[n * 3 + 1], a[n * 3 + 2]); grab(x, s, 1, v(hp[i * 2 + j]), v(ep[i * 2 + j])); }); U.forEach((b, u) => { if (!/Arm|Hand/.test(b)) return; const q = x.B[b.replace('mixamorig', '')].quaternion.toArray(), k = n * m + u * 4; let d = 0; if (n) for (let c = 0; c < 4; c++) d += q[c] * f[i].q[k - m + c]; for (let c = 0; c < 4; c++) f[i].q[k + c] = Math.round(q[c] * (d < 0 ? -1 : 1) * 1e4); }); }); }""")
+open('cgrap.js','w').write(g); open('cfix_dev.js','w').write(f)
