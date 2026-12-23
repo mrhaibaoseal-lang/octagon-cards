@@ -12,8 +12,15 @@
 ## 流程（工作資料夾是 /tmp/w；還原：把備份的 src、strike、site 放回去，clips/*.pkl 放到 dl/m/）
 1. 找片段：`kick.py`、`q2.py` 找踢腿與倒地，`sh2.py` 畫骨架縮圖先篩。`strike_exp.py` 還需要 `duel/` 的 `sm.py`、`safe.py`、`moves.py`，備份的 src 裡都有。
 2. `strike_exp.py`：命中前加速、蓄力稍沉、結尾慢停 → `strike.json`。
-3. `bash all.sh`：`build.py` 打包 → `bake.cjs`（`solve.js`）→ `calm.cjs` 撫平手臂 → 檢查。`KS=mid` 只檢查一招。
+3. `bash all.sh`：`build.py` 打包 → `bake.cjs`（`solve.js`）→ `calm.cjs` 撫平手臂 → 檢查。`KS=mid` 只檢查一招（仍會全部重建）。
 4. `shot.cjs` 抽格（`CU=人,骨,寬` 近拍），`ui.cjs` 檢查手機直橫式和按鈕。
+
+## 加新招（2026-12-23 起的標準）
+- 還原：備份的 `src`、`strike`、`site` 放到 /tmp/w；五招片段在 `clips/`，要找新片段就把 `dl/clips_all.tgz`（已下載的 1,111 段）解到 /tmp/w/dl。已實測從備份重建，輸出與試看頁完全一樣。
+- 要改的地方：`strike_exp.py` 的 `TAKES`、`build.py` 的 `NM`（按鈕）、`bake.cjs` 和 `all.sh` 的招名清單。
+- 先篩素材再動手，修兩輪不過就換片段。每次修完全部重跑，不只看修的那招；修頭會影響脖子，壓腳會影響腳滑。
+- 交件前：`all.sh`（含 near、chk、foot、jerk、twm）、`mpen.cjs`、`gaze.cjs`、`neck.cjs`、`ui.cjs`，再用 `shot.cjs` 近拍脖子、髖部、手肘和打中那一格。
+- 各串在自己的資料夾做、開自己的試看頁，不要蓋掉已認可的這頁和備份。
 
 ## 學到的
 - 踢中時分三件事：腳先對準頭側／肋骨高度，再貼到表面，最後逐格推開穿模。重複 7 輪才收斂。
