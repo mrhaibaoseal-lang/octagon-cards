@@ -33,10 +33,10 @@ def guard(rig, t=None):
     P.up(); H = P.b[PRE + 'Hips']; m = H.matrix.copy(); m.translation += Vector((-.015 + .008 * f(1), .02 + .005 * f(1, .2), -.085 + .0075 * f(2))); H.matrix = m
     P.rot('Hips', Z, -34)
     side = Matrix.Rotation(math.radians(-34), 3, 'Z') @ X
-    P.rot('Hips', side, 7 + .6 * f(1, .1))
-    P.rot('Spine', side, 5); P.rot('Spine1', side, 6); P.rot('Spine2', side, 6 - 1.1 * f(1, .35)); P.rot('Spine1', Z, 4); P.rot('Spine2', Z, 6)
-    P.rot('LeftShoulder', Z, -10); P.rot('LeftShoulder', Y, -9 - 1.3 * f(1, .35)); P.rot('RightShoulder', Z, 12); P.rot('RightShoulder', Y, 7 + 1.3 * f(1, .35))
-    P.rot('Neck', Z, 12); P.rot('Head', Z, 11); P.rot('Neck', X, -5); P.rot('Head', X, -7 + .7 * f(1, .5)); P.rot('Head', Z, .9 * f(1, .8))
+    P.rot('Hips', side, 4 + .6 * f(1, .1))
+    P.rot('Spine', side, 2); P.rot('Spine1', side, 2); P.rot('Spine2', side, 2 - 1.1 * f(1, .35)); P.rot('Spine1', Z, 4); P.rot('Spine2', Z, 6)
+    P.rot('LeftShoulder', Z, -6); P.rot('LeftShoulder', Y, 5 - 1.3 * f(1, .35)); P.rot('RightShoulder', Z, 6); P.rot('RightShoulder', Y, -5 + 1.3 * f(1, .35))
+    P.rot('Neck', Z, 12); P.rot('Head', Z, 11); P.rot('Neck', X, -5); P.rot('Head', X, 0 + .7 * f(1, .5)); P.rot('Head', Z, .9 * f(1, .8))
     fw = Vector((0, -1, 0))
     for s_, ft, yaw, pole in (('Left', (.125, -.235, .083), -14, (.25, -1.5, .5)), ('Right', (-.175, .235, .112), -52, (-.9, -1.2, .5))):
         A, B = P.rest(s_ + 'UpLeg'), P.rest(s_ + 'Leg'); P.ik(s_ + 'UpLeg', s_ + 'Leg', s_ + 'Foot', ft, pole, fw.cross(B - A))
@@ -44,7 +44,7 @@ def guard(rig, t=None):
         R = Matrix.Rotation(math.radians(yaw - base), 3, 'Z'); P.setrot(s_ + 'Foot', R)
         if s_ == 'Right':
             ax = R @ X; P.rot('RightFoot', ax, 13); P.rot('RightToeBase', ax, -13)
-    for s_, hd, pole, d1, pn, tw in (('Left', (.150, -.475, 1.300), (.34, -.30, .5), (-.12, -.62, .78), (-.80, .22, -.10), 25), ('Right', (-.200, -.330, 1.225), (-.40, -.12, .5), (.16, -.60, .80), (.86, .15, -.05), 25)):
+    for s_, hd, pole, d1, pn, tw in (('Left', (.150, -.440, 1.375), (.34, -.30, .5), (-.12, -.62, .78), (-.80, .22, -.10), 25), ('Right', (-.165, -.290, 1.330), (-.40, -.12, .5), (.16, -.60, .80), (.86, .15, -.05), 25)):
         hd = Vector(hd) + (Vector((.006 * f(1, .1), .010 * f(2, .3), .009 * f(2, .12))) if s_ == 'Left' else Vector((.004 * f(1, .3), .006 * f(2, .55), .007 * f(2, .2))))
         P.ik(s_ + 'Arm', s_ + 'ForeArm', s_ + 'Hand', hd, pole, None, tw if s_ == 'Left' else -tw)
         W0 = P.rest(s_ + 'Hand'); I, M, K, Th = (P.rest(s_ + 'Hand' + q + '1') for q in ('Index', 'Middle', 'Pinky', 'Thumb'))
@@ -58,6 +58,13 @@ def guard(rig, t=None):
         for q, tgt in (('1', dn * .80 + pal * .55 + acr * .05), ('2', dn * .55 + pal * .35 + acr * .60), ('3', acr * .92 + dn * .10 - pal * .02)):
             tail = P.h(th + str(int(q) + 1)) if q != '3' else P.b[PRE + th + '3'].tail.copy()
             cur = N(tail - P.h(th + q)); tgt = N(tgt); P.rot(th + q, N(cur.cross(tgt)), math.degrees(cur.angle(tgt)))
+    P.up(); return P
+
+def stand(rig):
+    P = Poser(rig)
+    for p in P.b: p.matrix_basis.identity()
+    P.up()
+    for s_, x in (('Left', 1), ('Right', -1)): P.ik(s_ + 'Arm', s_ + 'ForeArm', s_ + 'Hand', (.33 * x, -.10, .93), (.6 * x, .6, 1.2), None, 0)
     P.up(); return P
 
 if __name__ == '__main__':

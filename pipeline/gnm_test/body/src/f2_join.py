@@ -2,18 +2,19 @@
 from boot import *
 import json, bmesh, trimesh
 from s2_sculpt import ss, smooth
-from s3_pose import guard
+from s3_pose import guard, stand
 from s6_bake import attr, edges, keepfaces, fvals, fituv
 from mathutils.bvhtree import BVHTree
-T_ = W + '/../'; PRE = 'mixamorig:'; KIND = sys.argv[1]; bold = KIND == 'bold'; SC = np.array([.98, .98, .929]); HS = 1.10 if bold else 1.05
+T_ = W + '/../'; PRE = 'mixamorig:'; KIND = sys.argv[1]; bold = KIND == 'bold'; SC = np.array([.935, .935, .929]); HS = 1.08 if bold else 1.05
 bpy.ops.wm.open_mainfile(filepath=OUT + '/s5.blend'); sc = bpy.context.scene; body = bpy.data.objects['Body']; rig = bpy.data.objects['Rig']; me = body.data; J = json.load(open(OUT + '/marks.json'))['joints']
-guard(rig); P = {b.name: np.array(b.matrix @ rig.data.bones[b.name].matrix_local.inverted()) for b in rig.pose.bones}
+(stand if '--stand' in sys.argv else guard)(rig); P = {b.name: np.array(b.matrix @ rig.data.bones[b.name].matrix_local.inverted()) for b in rig.pose.bones}
 R = attr(me, 'rest').astype(float); post = getco(me); E, dg = edges(me)
 bv = BVHTree.FromPolygons([Vector(x) for x in post], [p.vertices[:] for p in me.polygons]); from scipy.spatial import cKDTree
 gi = {g.index: g.name for g in body.vertex_groups}; WB = [{gi[g.group]: g.weight for g in v.groups if gi[g.group].startswith(PRE)} for v in me.vertices]; tree = cKDTree(R)
+CUT = 1.588
 Q = lambda r: r[:, 2] - .35 * (r[:, 1] + .06)
 # 頭：GNM (x,y,z) → Blender (x,-z,y)，先抵消最後的壓扁
-hv = np.load(f'{T_}/v3/{KIND}_v.npz'); eyeG = np.array([0, .305, .0966]); eyeB = np.array([0, -.150, 1.688])
+hv = np.load(f'{T_}/v3/{KIND}_v.npz'); eyeG = np.array([0, .305, .0966]); eyeB = np.array([0, -.134, 1.738])
 def rest(v): d = (v - eyeG) * HS; return np.c_[d[:, 0], -d[:, 2], d[:, 1]] / SC + eyeB
 def pose(r, ws):
     o = np.zeros_like(r); h = np.c_[r, np.ones(len(r))]
@@ -21,16 +22,12 @@ def pose(r, ws):
         w = np.array([x.get(n, 0.) for x in ws]); o += (h @ P[n].T)[:, :3] * w[:, None]
     return o
 def weights(r):
-    q = Q(r); a = ss(1.545, 1.60, q); _, i = tree.query(r); out = []
+    q = Q(r); a = ss(1.530, 1.605, q); _, i = tree.query(r); out = []
     for k in range(len(r)):
         w = dict(WB[i[k]]); s = sum(w.values()) or 1; w = {n: x / s * (1 - a[k]) for n, x in w.items()}; w[PRE + 'Head'] = w.get(PRE + 'Head', 0) + a[k]; out.append({n: x for n, x in w.items() if x > .002})
     return out
 def mk(name, r, F, uv, ws, snap=True):
     p = pose(r, ws)
-    if snap:
-        w = ss(1.515, 1.565, Q(r))
-        for i in np.nonzero(w < 1)[0]:
-            q, n, _, _ = bv.find_nearest(Vector(p[i])); p[i] = np.array(q + n * .0006) * (1 - w[i]) + p[i] * w[i]
     m = bpy.data.meshes.new(name); m.from_pydata(p.tolist(), [], F.tolist()); l = m.uv_layers.new(name='UVMap'); l.data.foreach_set('uv', uv.reshape(-1).astype(np.float32)); o = bpy.data.objects.new(name, m); sc.collection.objects.link(o)
     a = m.attributes.new('rest', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', r.astype(np.float32).ravel())
     for i, x in enumerate(ws):
@@ -42,17 +39,23 @@ for n in ('Skin', 'Eye_L', 'Eye_R') + (('Tufts',) if bold else ()):
     x = g[n]; V = np.asarray(x.vertices, float); F = np.asarray(x.faces); U = np.asarray(x.visual.uv, float)
     if n == 'Skin':   # 依座標合併，UV 存在角上
         k = np.round(V * 1e6).astype(np.int64); _, fi, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); V2 = V[fi]; F2 = inv[F]; ok = (F2[:, 0] != F2[:, 1]) & (F2[:, 1] != F2[:, 2]) & (F2[:, 0] != F2[:, 2]); F, F2 = F[ok], F2[ok]; r = rest(V2)
-        q = Q(r); keep = q[F2].max(1) > 1.512; F, F2 = F[keep], F2[keep]; us, iv = np.unique(F2, return_inverse=True); o = mk('Head', r[us], iv.reshape(-1, 3), U[F], weights(r[us]))
+        q = Q(r); keep = q[F2].max(1) > CUT - .008; F, F2 = F[keep], F2[keep]; us, iv = np.unique(F2, return_inverse=True); o = mk('Head', r[us], iv.reshape(-1, 3), U[F], weights(r[us]))
     else: r = rest(V); o = mk(n, r, F, U[F], [{PRE + 'Head': 1.}] * len(r), False)
     parts.append(o)
 print('下巴 Q', Q(rest(np.array([[0, .1838, .1268]]))), '頭頂 z', rest(hv['v']).max(0)[2])
 # 身體：切掉頭，藏住短褲與手套裡的皮膚
 fr = fvals(me, R); X = fr.copy(); X[:, 0] = np.abs(X[:, 0]); El, Ha = np.array(J['l-elbow']), np.array(J['l-hand']); tt = (X - El) @ (Ha - El) / ((Ha - El) @ (Ha - El))
 palm = np.array([w.get(PRE + 'LeftHand', 0) + w.get(PRE + 'RightHand', 0) for w in WB]); fp = np.array([palm[list(p.vertices)].min() for p in me.polygons]); fz = fr[:, 2]; arm = X[:, 0] > .26
-hb = parts[0]; hv_ = BVHTree.FromPolygons([v.co for v in hb.data.vertices], [p.vertices[:] for p in hb.data.polygons]); fc = fvals(me, post); inside = np.zeros(len(fc), bool)
-for i in np.nonzero((Q(fr) > 1.52) & (X[:, 0] < .11))[0]:
-    q, n, _, d = hv_.find_nearest(Vector(fc[i])); inside[i] = (Vector(fc[i]) - q).dot(n) < -.006
-hide = ((fz > .635) & (fz < 1.012) & ~arm) | ((tt > .82) & (tt < 1.02) & arm & (X[:, 0] > .4)) | (fp > .85) | ((Q(fr) > 1.60) & (X[:, 0] < .13)) | inside
+hb = parts[0]; hv_ = BVHTree.FromPolygons([v.co for v in hb.data.vertices], [p.vertices[:] for p in hb.data.polygons]); qb = Q(R); zone = (qb > 1.515) & (np.abs(R[:, 0]) < .125) & (qb < 1.64); disp = np.zeros_like(post); w = ss(1.520, CUT - .016, qb)
+for i in np.nonzero(zone & (w > 0))[0]:   # 身體的脖子順著頭的脖子長上去
+    q, n, _, d = hv_.find_nearest(Vector(post[i]))
+    if d < .06: disp[i] = (np.array(q) - np.array(n) * .0004 - post[i]) * w[i]
+z = (zone * ss(CUT - .012, CUT - .022, qb))[:, None]
+for _ in range(60):
+    s_ = np.zeros_like(disp); np.add.at(s_, E[:, 0], disp[E[:, 1]]); np.add.at(s_, E[:, 1], disp[E[:, 0]]); disp += .5 * z * (s_ / np.maximum(dg, 1)[:, None] - disp)
+post += disp
+setco(me, post)
+hide = ((fz > .635) & (fz < 1.012) & ~arm) | ((tt > .82) & (tt < 1.02) & arm & (X[:, 0] > .4)) | (fp > .85) | ((Q(fr) > CUT + .016) & (X[:, 0] < .13))
 keepfaces(body, ~hide); names = ['Body', 'Shorts', 'GloveL', 'GloveR']
 for n in names: fituv(bpy.data.objects[n])
 def dump(o):
@@ -77,9 +80,12 @@ for o in list(sc.objects):
 if '--shot' in sys.argv:
     for o in sc.objects:
         if o.type == 'MESH': o.data.materials.clear(); o.data.materials.append(mat('c' + o.name, {'Body': (.42, .27, .2), 'Head': (.42, .27, .2), 'Shorts': (.3, .03, .03)}.get(o.name, (.05, .05, .055)), .5))
-    fs = []
-    for i, a in enumerate((0, -35, 60, 180)): fs.append(f'{OUT}/a{i}.png'); shot(fs[-1], a, (0, 0, .92), 4.3, 75, res=(560, 860), spp=6)
-    fs.append(f'{OUT}/a5.png'); shot(fs[-1], -20, (0, -.12, 1.52), 1.3, 75, res=(700, 860), spp=8); sheet(fs, f'{OUT}/f2_{KIND}.jpg')
+    fs = []; tag = 's' if '--stand' in sys.argv else 'g'
+    for o in sc.objects:
+        if o.type == 'MESH': o.scale = SC
+    for i, (a, t, d) in enumerate(((-15, (0, 0, .85), 4.1), (90, (0, 0, .85), 4.1), (0, (0, -.05, 1.45), 1.5), (90, (0, -.05, 1.45), 1.5)) if tag == 's' else ((-64, (0, 0, .85), 4.1), (64, (0, 0, .85), 4.1), (0, (0, 0, .85), 4.1), (180, (0, 0, .85), 4.1), (-64, (0, -.05, 1.45), 1.2), (150, (0, -.05, 1.45), 1.2))): fs.append(f'{OUT}/{tag}{i}.png'); shot(fs[-1], a, t, d, 75, res=(560, 860), spp=6)
+    sheet(fs, f'{OUT}/f2_{tag}.jpg')
+if '--stop' in sys.argv: sys.exit()
 FR, LEN, N = 30, 3.2, 24
 for o in sc.objects:
     if o.type != 'MESH': continue

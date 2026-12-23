@@ -17,6 +17,7 @@ def build():
     for z, up in ((WAIST, True), (HEM, False)):
         g = bm.verts[:] + bm.edges[:] + bm.faces[:]; bmesh.ops.bisect_plane(bm, geom=g, plane_co=(0, 0, z), plane_no=(0, 0, 1), clear_outer=up, clear_inner=not up)
     # 去掉垂到這個高度的手
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if abs(v.co.x) > .30], context='VERTS')
     bm.verts.ensure_lookup_table(); seen = set(); best = []
     for v in bm.verts:
         if v in seen: continue

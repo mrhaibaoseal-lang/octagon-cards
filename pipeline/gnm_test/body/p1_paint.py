@@ -34,7 +34,7 @@ C[:,0]+=np.clip(cav*2600,-9,5)*(1 if n=='Body' else .8)
 # 光：籠子中央上方；左右兩位各算一次
 from bw_light import light
 if KIND=='y2k':
-    ao,_=light(n,D,'L',np.array([0,0,1.])); aoT=at(ao); lit=(.50+.42*ss(-.5,.9,nT[:,2]*.75-nT[:,1]*.45))*(.45+.55*ss(.1,.9,aoT)); a=np.clip(lab2rgb(C[None])[0],0,1)*lit[:,None]*1.18; a=np.clip((a-.5)*1.12+.5,0,1); g_=a.mean(1,keepdims=True); k_=ss(.30,.12,g_)*(1 if n!='Shorts' else 0); a=a*(1-k_)+k_*(g_*np.array([1.12,.98,.86])*.8+np.array([.105,.088,.074])); o=256 if n=='Body' else 128
+    ao,_=light(n,D,'L',np.array([0,0,1.])); aoT=at(ao); aoT=np.maximum(aoT,.82*ss(1.47,1.52,r[:,2]-.35*(r[:,1]+.06))*(np.abs(r[:,0])<.2)) if n=='Body' else aoT; lit=(.50+.42*ss(-.5,.9,nT[:,2]*.75-nT[:,1]*.45))*(.45+.55*ss(.1,.9,aoT)); a=np.clip(lab2rgb(C[None])[0],0,1)*lit[:,None]*1.18; a=np.clip((a-.5)*1.12+.5,0,1); g_=a.mean(1,keepdims=True); k_=ss(.30,.12,g_)*(1 if n!='Shorts' else 0); a=a*(1-k_)+k_*(g_*np.array([1.12,.98,.86])*.8+np.array([.105,.088,.074])); o=256 if n=='Body' else 128
     im=Image.fromarray((np.clip(grid(a),0,1)*255).astype(np.uint8)).resize((o,o),Image.Resampling.BOX).quantize(128,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).convert('RGB'); im.save(f'site3/y_{n}{"" if n=="Body" else SIDE}.webp',lossless=True); sys.exit()
 yaw,KEY,COOL=__import__('bw_light').setup(SIDE); ao,sh=light(n,D,SIDE,KEY); aoT,shT=at(ao),at(sh)
 K=420 if n=='Body' else 110; fe=np.c_[r*24,nT*1.2]; s=rg.choice(len(r),min(len(r),40000),False); cen,_=kmeans2(fe[s],K,iter=10,minit='++',seed=3); wob=np.stack([fbm(r+7*k,60,3) for k in range(3)],1)*.004; _,cl=KD(cen).query(np.c_[(r+wob)*24,nT*1.2],workers=2); cn=cen[cl][:,3:]; cn/=np.linalg.norm(cn,axis=1,keepdims=True).clip(1e-9)
