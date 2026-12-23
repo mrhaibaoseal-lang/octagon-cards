@@ -47,6 +47,11 @@ for k,T in S['takes'].items():
         if k=='block':      # 抬膝擋的那條腿鏡像後在另一側，擋不到這一踢：改成兩腳踩穩、手臂硬擋
             g=f[1]; g['fa']=g['fa']*0; b=g['foot']; i0=0
             for j in(0,1): b[:,j,1]=np.minimum(b[:,j,1],.02)
+        # 有些片段停在踏步踏到一半：最後半秒把還抬著的腳放下來，不要單腳懸著停住
+        n=T['n']; u=np.clip((np.arange(n)-(n-32))/20,0,1); u=(1-u*u*(3-2*u))[:,None]
+        for i,x in enumerate(f):
+            if 'fall' in T and T['fall']>0 and i==1: continue
+            x['fa']=x['fa']*u; x['foot'][...,1]=np.where(x['foot'][...,1]>0,x['foot'][...,1]*u,x['foot'][...,1])
         H=[{**h,'l':swap(h['l']) if h['w']==w else h['l']} for h in T['hits']]
         out['takes'][f'{k}_{r}']={**T,'hits':H,'f':[pack(x) for x in f],'who':['m','t'] if w==0 else ['t','m'],'ks':ks,**({'orb':.55} if (k,r)==('ko','t') else {}),   # 鏡像後他往遠側倒，會被站著的人擋住：鏡頭轉過去看
             'hj':0 if w==0 else 1}

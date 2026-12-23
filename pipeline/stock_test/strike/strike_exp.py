@@ -46,8 +46,10 @@ if __name__=='__main__':
             a0=int(c['a']*60); F=[]
             for j,(ball,cl,Fw,pit) in enumerate(fe):
                 yaw=np.unwrap(np.arctan2(Fw[:,0],Fw[:,2])); oth=gf(A[:,1-j]*(1-A[:,j]),3); base=gf(py,45)
-                if k!='ko': 
-                    d0=np.median(py[a0:a0+12]); yaw=yaw+.72*oth*np.clip(py-d0,-1.9,1.9)
+                # 骨盆轉超過腳 35 度，腳就跟著轉（轉前腳掌）；不然大腿會被絞成麻花，髖部縮成一點
+                y0=yaw+0; st=slice(a0,a0+12); dl=(py-np.median(py[st]))-(y0-np.median(y0[st])); ex=gf(dl-np.clip(dl,-.6,.6),2.5)
+                if 'fall' in c and c['fall'][1]==w_: ex*=1-np.clip((np.arange(len(X))/60-c['fall'][0]+.3)/.3,0,1)
+                yaw=y0+ex
                 b=(lin(ball)-cc)@Y.T; yy=lin(yaw)+ang; F.append(np.stack([b[:,0],lin(cl),b[:,2],yy,np.radians(lin(pit))],1))
             F=np.stack(F,1); fa=lin(A)
             # 沒有真的抬腳時，腳底離地壓低；兩腳都離地就整個人往下放

@@ -27,11 +27,11 @@ if n=='Body':
 elif n=='Shorts' and PAT=='white_mountain': C,LINE,CRISP=white_mountain_shorts(r,ss(.3,.7,at(D['zone'])[:,0]),fbm,SH); skin=np.zeros(len(r))
 elif n=='Shorts':
     RED=SIDE=='L'; c0,c1,c2=(L_(188,22,28),L_(104,10,20),L_(236,172,54)) if RED else (L_(24,74,176),L_(12,30,92),L_(232,196,110)); z=r[:,2]; C=np.tile(c0,(len(r),1)).astype(float); Ck=L_(20,18,22)
-    pan=ss(.012,-.002,A-.085+.35*np.maximum(0,z-.86))*(rn[:,1]<.1)+ss(.55,.75,-np.sign(r[:,0])*rn[:,0]); pan=np.clip(pan,0,1); C+=(c1-C)*pan[:,None]; wv=ss(.75,.95,np.sin(z*520+5*np.sin(r[:,0]*60)+4*np.sin(r[:,1]*50))); C[:,0]-=9*wv*(1-.4*pan)
+    pan=ss(.55,.75,-np.sign(r[:,0])*rn[:,0]); pan=np.clip(pan,0,1); C+=(c1-C)*pan[:,None]; wv=ss(.75,.95,np.sin(z*520+5*np.sin(r[:,0]*60)+4*np.sin(r[:,1]*50))); C[:,0]-=9*wv*(1-.4*pan)
     ang=np.arctan2(r[:,1]+.0,A-.09); s=ss(.18,.42,ang/np.pi*1+.5)
     for k in range(5): u=(z-.99+k*.030)+.55*(A-.10); C+=(c2-C)*(ss(.0060,.0040,np.abs(u))*ss(.085,.10,A)*(z>.86)*(rn[:,1]<.5))[:,None]                     # 金色斜槓
     for k,(z0,am) in enumerate(((.80,.03),(.73,-.035),(.665,.025))): u=z-z0-am*np.sin(ang*3+k)-.05*np.cos(ang*2); C+=(c2-C)*(ss(.0036,.0020,np.abs(u))*(rn[:,0]*np.sign(r[:,0])>-.3))[:,None]; lf=np.abs(u)-.012*np.abs(np.sin(ang*15+k)); C+=(c2-C)*(.9*ss(.0026,.0012,np.abs(lf))*(rn[:,0]*np.sign(r[:,0])>-.1))[:,None]
-    C+=(Ck-C)*ss(.995,.999,z)[:,None]; gp=ss(.082,.078,A)*ss(.968-.2*0,.972,z-.0+.25*np.maximum(0,A-.045)*-1)*(rn[:,1]<-.1); C+=(c0*[1.05,1,1]-C)*gp[:,None]; ed_=ss(.90,1,np.sin(z*900))*ss(1.0,1.003,z)*(1-gp); C[:,0]+=8*ed_
+    C+=(Ck-C)*ss(.995,.999,z)[:,None]; ed_=ss(.90,1,np.sin(z*900))*ss(1.0,1.003,z); C[:,0]+=8*ed_
     C+=(c0-C)*ss(.622,.618,z)[:,None]; skin=np.zeros(len(r))
 else:
     zone=at(D['zone']); C=np.tile(L_(30,29,34),(len(r),1)).astype(float); C[:,0]+=4*fbm(r,90,2); st=zone[:,1]; tc=L_(186,24,30) if SIDE=='L' else L_(30,82,186); Wr=np.array(J['l-hand']); El=np.array(J['l-elbow']); ax=(Wr-El)/np.linalg.norm(Wr-El); u=(np.c_[A,r[:,1:]]-Wr)@ax; C+=(tc-C)*(ss(-.034,-.031,u)*ss(-.022,-.025,u)*st)[:,None]; C[:,0]+=5*zone[:,0]; skin=np.zeros(len(r))
