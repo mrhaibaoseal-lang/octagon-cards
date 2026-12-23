@@ -5,9 +5,9 @@ from bl_ext.user_default.mpfb.services.humanservice import HumanService as H
 from bl_ext.user_default.mpfb.services.targetservice import TargetService as T
 TD = W + '/ext/user_default/mpfb/data/targets/'
 HEIGHT = 1.83
-b = H.create_human(scale=.1, macro_detail_dict={
+b = H.create_human(scale=.1, macro_detail_dict={**{
     "gender": 1., "age": .5, "muscle": .86, "weight": .50, "proportions": .80, "height": .5, "cupsize": .5, "firmness": .5,
-    "race": {"asian": .05, "caucasian": .85, "african": .10}})
+    "race": {"asian": .05, "caucasian": .85, "african": .10}}, **CFG.get("macro", {})})
 LR = lambda t, w: {t % 'l': w, t % 'r': w}
 tg = {
  'torso/torso-muscle-pectoral-incr': .15, 'torso/measure-shoulder-dist-decr': .15, 'torso/measure-hips-circ-decr': .45, 'legs/measure-thigh-circ-decr': .4, 'legs/measure-calf-circ-decr': .2, 'torso/torso-muscle-dorsi-incr': .4, 'stomach/stomach-tone-incr': .8, 'torso/torso-scale-depth-incr': .1, 'neck/measure-neck-circ-incr': .5,
@@ -23,6 +23,7 @@ tg = {
  'mouth/mouth-scale-horiz-incr': .3, 'mouth/mouth-angles-down': .25, 'mouth/mouth-laugh-lines-in': .1, 'mouth/mouth-lowerlip-volume-incr': .15, 'mouth/mouth-upperlip-volume-incr': .1,
  **LR('ears/%s-ear-wing-decr', .3), **LR('ears/%s-ear-scale-decr', .2), **LR('ears/%s-ear-flap-incr', .3),
 }
+tg.update(CFG.get('targets', {}))
 for t, w in tg.items(): T.load_target(b, TD + t + '.target.gz', weight=w)
 bpy.context.view_layer.objects.active = b; b.select_set(True)
 bpy.ops.object.shape_key_remove(all=True, apply_mix=True)

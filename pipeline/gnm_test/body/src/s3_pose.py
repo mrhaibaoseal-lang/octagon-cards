@@ -63,7 +63,18 @@ def guard(rig, t=None):
         for q, tgt in (('1', dn * .80 + pal * .55 + acr * .05), ('2', dn * .55 + pal * .35 + acr * .60), ('3', acr * .92 + dn * .10 - pal * .02)):
             tail = P.h(th + str(int(q) + 1)) if q != '3' else P.b[PRE + th + '3'].tail.copy()
             cur = N(tail - P.h(th + q)); tgt = N(tgt); P.rot(th + q, N(cur.cross(tgt)), math.degrees(cur.angle(tgt)))
+    if CFG.get('stance') == 'southpaw': mirror(rig)
     P.up(); return P
+
+def mirror(rig):
+    """左架：把目前姿勢左右對調（只換姿勢，模型、褲子上的字不會反過來）。"""
+    b, r = rig.pose.bones, rig.data.bones; bpy.context.view_layer.update(); M = Matrix.Diagonal((-1, 1, 1, 1))
+    sw = lambda n: n.replace('Left', '#').replace('Right', 'Left').replace('#', 'Right')
+    D = {p.name: p.matrix @ r[p.name].matrix_local.inverted() for p in b}; st = [p for p in b if not p.parent]
+    while st:
+        p = st.pop(0); m = M @ D[sw(p.name)] @ M @ r[p.name].matrix_local
+        if p.parent: m.translation = (p.parent.matrix @ r[p.parent.name].matrix_local.inverted()) @ r[p.name].head_local
+        p.matrix = m; bpy.context.view_layer.update(); st += list(p.children)
 
 def stand(rig):
     P = Poser(rig)
