@@ -1,0 +1,2 @@
+// 視線：臉的俯仰角，和「看向對手的臉」差幾度（正＝看太低）
+require('./dev.cjs')(async g=>{for(const k of process.argv.slice(2))console.log(k,await g.evaluate(k=>{const G=__g,D=G.MO.takes[k],o=[];for(let n=0;n<D.n;n+=8){G.set(k,n/60,0);o.push((n/60).toFixed(2)+':'+[0,1].map(i=>{const f=G.F[i],a=G.at(f,'Head'),b=G.at(G.F[1-i],'Head').sub(a).normalize(),e=f.B.Head.matrixWorld.elements,l=Math.hypot(e[8],e[9],e[10]),z=e[9]/l;const p=Math.asin(z)*57.3,q=Math.asin(b.y)*57.3;return p.toFixed(0)+'('+(q-p).toFixed(0)+')'}).join('/'))}return o.join(' ')},k))});

@@ -39,6 +39,8 @@ if __name__=='__main__':
             J=(lin(X)-cc)@Y.T
             # 骨盆朝向變化：支撐腳跟著轉
             hv=E['D'][w][1]; pv=X[:,1]-X[:,2]; py=np.unwrap(np.arctan2(-pv[:,2],pv[:,0]))   # 骨盆側軸的 yaw
+            # 每個人的地面高度錄得不準（差可到 10 公分）：以腳踝最低的高度當地面，骨盆一起扣掉；站太高的再壓低，腳才踩得實
+            an_=X[:,[7,8],1]; off=np.percentile(an_[int(c['a']*60)-120:int(c['fall'][0]*60-6 if 'fall' in c and c['fall'][1]==w_ else c['b']*60+60)],12)-.085; HK=lambda h,air:(lambda z:np.where(z>.93,.93+(z-.93)*(.3+.4*air),z))(h-off)
             fe=E['feet'](w); an=X[:,[7,8],1]; st=np.percentile(an,8,axis=0); A=np.clip((an-st-.05)/.13,0,1); A=A*A*(3-2*A); A=gf(A,1.6,axis=0)
             if 'fall' in c and c['fall'][1]==w_: u=np.clip((np.arange(len(X))/60-c['fall'][0])/.22,0,1); A=np.maximum(A,(u*u*(3-2*u))[:,None])
             a0=int(c['a']*60); F=[]
@@ -47,7 +49,16 @@ if __name__=='__main__':
                 if k!='ko': 
                     d0=np.median(py[a0:a0+12]); yaw=yaw+.72*oth*np.clip(py-d0,-1.9,1.9)
                 b=(lin(ball)-cc)@Y.T; yy=lin(yaw)+ang; F.append(np.stack([b[:,0],lin(cl),b[:,2],yy,np.radians(lin(pit))],1))
-            F=np.stack(F,1); fa=lin(A); R['f'].append(dict(q=G.round(4).ravel().tolist(),p=J[:,0].round(4).ravel().tolist(),foot=F.round(4).ravel().tolist(),fa=fa.round(3).ravel().tolist()))
+            F=np.stack(F,1); fa=lin(A)
+            # 沒有真的抬腳時，腳底離地壓低；兩腳都離地就整個人往下放
+            sp=np.stack([np.r_[0,np.linalg.norm(np.diff(gf(F[:,j][:,[0,2]],1.5,axis=0),axis=0),axis=1)]*60 for j in(0,1)],1); mv=gf(np.clip((sp-.25)/.6,0,1),2,axis=0)   # 在移動的腳照樣抬，不然會貼地滑
+            z=np.clip(F[...,1]/.10,0,1); F[...,1]*=.25+.75*np.maximum(z*z*(3-2*z),mv)
+            low=gf(F[...,1].min(1),1.5); F[...,1]-=low[:,None]; F[...,1]=np.maximum(F[...,1],.034*mv)
+            y=HK(J[:,0,1],np.clip(fa.max(1)*1.5-.5,0,1))
+            if 'fall' in c and c['fall'][1]==w_:      # 倒下的過程漸漸換回錄到的高度，落地由 solve.js 貼墊子
+                ft=np.interp(c['fall'][0],s,T); u=np.clip((np.arange(n)/60-ft)/.3,0,1); u=u*u*(3-2*u); y=np.where(J[:,0,1]-off>.93,y,J[:,0,1]-off*(1-u))
+            J[:,0,1]=gf(y,1.5)
+            print(k,'紅藍'[w_],'地面差cm',round(off*100,1),'骨盆',J[:,0,1].min().round(2),J[:,0,1].max().round(2));  R['f'].append(dict(q=G.round(4).ravel().tolist(),p=J[:,0].round(4).ravel().tolist(),foot=F.round(4).ravel().tolist(),fa=fa.round(3).ravel().tolist()))
             print(k,'紅藍'[w_],'離地腿最大',fa.max(0).round(2),'骨盆高',J[:,0,1].min().round(2),'骨盆轉',np.degrees(np.ptp(lin(py))).round())
         for t,w,l,p,lv,bl in c['hits']: R['hits'].append(dict(t=round(float(np.interp(t,s,T)),3),w=w,l=l,p=p,lv=lv,bl=bl))
         if 'fall' in c: R['fall']=round(float(np.interp(c['fall'][0],s,T)),3)
