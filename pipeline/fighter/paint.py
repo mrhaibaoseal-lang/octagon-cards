@@ -3,7 +3,7 @@ import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); im
 import re,sys
 src_=open(os.path.join(cfg.HERE,'tex_base.py')).read(); pre=src_[:src_.index('# 手繪：')]
 pre=pre.replace("B=np.load('base.npz')","B=dict(np.load('base.npz')); K_=np.load('cari.npz'); LM0=B['lm'].copy(); V1=B['v'].copy(); B['v']=K_['vb'].copy(); B['lm']=K_['lmb'].copy()")
-pre=pre.replace("c=np.array([q[0],.3051,.0975])","c=B['v'][B['left_eye' if sg>0 else 'right_eye']>.5].mean(0)").replace("(.15*ss(.0","(.21*ss(.0").replace("site/","v3/")
+pre=pre.replace("c=np.array([q[0],.3051,.0975])","c=B['v'][B['left_eye' if sg>0 else 'right_eye']>.5].mean(0)").replace("(.15*ss(.0",f"({.21*CF['head']['lid']}*ss(.0").replace("site/","v3/")
 # 貼圖上的分區照原本的臉算，光影才用誇張後的臉
 pre=pre.replace("p=(v[tri]*W[...,None]).sum(1);","pn=(v[tri]*W[...,None]).sum(1); p=(V1[tri]*W[...,None]).sum(1); lmC=lm; lm=LM0; ").replace("P=grid(p);","P=grid(pn);",1)
 pre=pre.replace("D['d'][:,None]","(D['d']-.6*D['db'])[:,None]+D['off']"); exec(pre)
@@ -31,6 +31,7 @@ val=np.clip(nn@KEY,-.3,1); val=val*(.55+.45*ss(.25,.75,shT+.16*fbm(p,150,2))); v
 def ramp(t,st):
     x=np.linspace(0,1,len(st)); L_=rgb2lab(np.array(st)[None]/255.)[0]; return np.stack([np.interp(t,x,L_[:,c]) for c in range(3)],1)
 skn=ramp(val,[(44,26,58),(92,40,68),(158,70,68),(214,122,80),(246,180,116),(255,226,172)]); hrr=ramp(val,CF['hair']['ramp'])
+skn=skn+np.array(CF['head']['skin'])*[1,1,1]*(.35+.65*np.clip(val,0,1))[:,None]   # 膚色：整體偏移 Lab，暗部少動
 base=lab2rgb(C[None])[0]; Gd3=Gd[ys,xs]; fine=(Gd[...,0]-GF(Gd[...,0],26))[ys,xs]; hz=np.clip(np.maximum(hair,brow),0,1); dk=ss(56,30,Gd3[:,0]); hw=(ss(.25,.7,hz)*np.maximum(dk,.0))[:,None]
 sc_=np.load('beard.npz')['scalp']*(y_crown:=ss(.335,.385,cfg.canon(p1,np.load('base_fit.npz'))[:,1])*.6+.4); hw=hw*(1-CF['hair']['scalp_show']*sc_)[:,None]   # scalp shows through, most on the crown
 face=skn.copy(); lipm=M['lip'].astype(float)[:,None]; face+=lipm*np.array([-7,15,-3]); red=np.exp(-((X-lm[30])**2).sum(1)/.013**2)+.8*np.exp(-((X-[.045,lm[30,1]-.002,.075])**2).sum(1)/.02**2)+1.0*M['ear']; face[:,1]+=9*np.clip(red,0,1); face[:,0]-=2*np.clip(red,0,1)
@@ -80,6 +81,6 @@ if CF['beard']['tufts']:      # 下巴鬍子邊緣的短毛束，讓輪廓不是
 if CF['hair']['tufts'][0]:    # 頭頂的短毛束（捲髮、碎髮）：[數量, 長度, 粗細]，往前梳、亂向
     n_,l_,r_=CF['hair']['tufts']; P_,N1,d,U=scatter(grid(scd*ss(.7,.95,scd)),n_,ok&(cen[:,1]>LMZ[24,1]+.02)); F0=np.c_[-.3*P_[:,0]*10,-.35*np.ones(len(P_)),np.ones(len(P_))]
     hs_('HairTufts',P_,N1,U,F0,l_*rg.uniform(.6,1.3,len(P_)),r_*rg.uniform(.7,1.3,len(P_)),flat=.5,lift=rg.uniform(.15,.6,len(P_)),ns=3,bend=.8,jt=.55)
-ey=src_[src_.index('# 眼球'):src_.index("eye('EyeReal'")].replace("site/","site2/"); exec(ey); eye('EyeBold',lin((168,146,140)),lin(CF['eyes']['iris']),lin(CF['eyes']['iris_light']),lin((12,6,14)),.012)
+ey=src_[src_.index('# 眼球'):src_.index("eye('EyeReal'")].replace("site/","site2/"); exec(ey); eye('EyeBold',lin(CF['eyes']['white']),lin(CF['eyes']['iris']),lin(CF['eyes']['iris_light']),lin((12,6,14)),.012)
 [setattr(g.visual.material,'name','Tufts_') for k,g in sc.geometry.items() if k=='HairTufts']; sc.export('v3/bold.glb'); print({k:len(g.faces) for k,g in sc.geometry.items()})
 Image.open('site2/Bold_col.webp').resize((1000,1000)).save('v3/bold.jpg')

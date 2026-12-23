@@ -19,7 +19,7 @@ p0=(v0[tri]*W[...,None]).sum(1); p=cfg.canon(p0,BF);
 rg=np.random.default_rng(2); LAT=rg.random((64,64,64))
 from scipy.ndimage import map_coordinates
 vn=lambda f:map_coordinates(LAT,(p0*f).T%64,order=1,mode='grid-wrap')*2-1
-th,h,dens,fade=scalp(p,.0022); y=p[:,1]
+th,h,dens,fade=scalp(p,HC['line_soft']); y=p[:,1]
 ear=np.clip(M['ear'],0,1)
 zone=((y>.292)|(th>94))&(ear<.5); burn=(th>68)&(th<=94)&(y<=.292)&(y>.255)&(ear<.5)
 hair=M['hair'].astype(float).copy(); old=hair.copy()
@@ -61,10 +61,11 @@ C+=(csk-C)*old_[:,None]
 # the beard is NOT painted into the colour: only its density is saved, e1 draws it hair by hair
 bs,ms=beard(p,.0085); bs=np.clip(bs*(1+.25*vn(330)+.15*vn(900)),0,1)*(1-lip); ms=np.clip(ms,0,1)*(1-lip)
 gap=np.exp(-((x-.017)/.007)**2-((y-.2155)/.006)**2)*(z>.09); bs=bs*(1-BC['lip_gap']*gap)
+if BC['off_ear']: bs=bs*(1-ss(.1,.4,ear))
 np.savez('beard.npz',scalp=np.where(zone|burn,h*dens,0).astype(np.float32)*(1-ss(.2,.6,ear)),bm=bs.astype(np.float32),must=ms.astype(np.float32))
 hair=np.where(low&(th<70),0,hair)
-for mx,my,mr,ms_ in CF['head']['marks']:         # 痣、疤：[左右 x, 高度 y, 半徑, 深度 L]，pick.py 讀出來的座標
-    C[:,0]-=ms_*ss(mr*1.25,mr*.7,np.hypot(p[:,0]-mx,y-my))*(z>.03)
+for mx,my,mr,ms_,*e in CF['head']['marks']:      # 痣、疤：[左右 x, 高度 y, 半徑, 變深多少 L（負的＝變淺）]，線條再加終點 [x2, y2]；座標用 pick.py 讀
+    a_=np.array([mx,my]); b_=np.array(e or a_); q_=p[:,:2]-a_; t_=np.clip(q_@(b_-a_)/max((b_-a_)@(b_-a_),1e-12),0,1); r_=np.linalg.norm(q_-t_[:,None]*(b_-a_),axis=1); C[:,0]-=ms_*ss(mr*1.25,mr*.7,r_)*(z>.03)
 M['hair']=hair; A['C']=C
 np.savez('mask.npz',**M); np.savez('v2/alb.npz',**A)
 thv,hv,dv,fv=scalp(v,.007)
@@ -77,6 +78,12 @@ if HC['bump'][0]:                                 # 捲髮、碎髮：頭髮表�
 D['d']=bv*(BC['thick']+BC['chin_thick']*chin)+.0003*mv+thick*hv*(1-ears); D['db']=0*D['db']
 # 鬍子外形：side 往兩側撐寬下巴、drop 往下長、forward 往前；0＝只沿皮膚長厚
 xv,yv,zv=v[:,0],v[:,1],v[:,2]; low_=ss(.222,.196,yv)*bv*ss(.02,.06,zv); sx=np.tanh(xv/.012)
-off=np.stack([sx*BC['side']*low_*ss(.004,.022,np.abs(xv))*ss(.066,.045,np.abs(xv)),-BC['drop']*ss(.206,.180,yv)*bv*ss(.05,.09,zv)*ss(.060,.040,np.abs(xv)),BC['forward']*low_*ss(.050,.025,np.abs(xv))],1); D['off']=off
+off=np.stack([sx*BC['side']*low_*ss(.004,.022,np.abs(xv))*ss(.066,.045,np.abs(xv)),-BC['drop']*ss(.206,.180,yv)*bv*ss(.05,.09,zv)*ss(.060,.040,np.abs(xv)),BC['forward']*low_*ss(.050,.025,np.abs(xv))],1); 
+if CF['head']['ear'][0]!=1 or CF['head']['ear'][1]:   # 耳朵：[放大倍率, 菜花耳腫塊高度（公尺）]，越靠外緣越明顯
+    es,el=CF['head']['ear']; n4=lambda f:map_coordinates(LAT,(v0*f).T%64,order=1,mode='grid-wrap')*2-1
+    for sg in (-1,1):
+        e=(ears>.5)&(np.sign(v0[:,0])==sg); ax=np.abs(v0[e,0]); t=ss(np.percentile(ax,8),np.percentile(ax,85),np.abs(v0[:,0]))*e; c0=v0[e].mean(0)
+        off+=(t*(es-1))[:,None]*(v0-c0)+np.c_[sg*(.5+.5*n4(130))*el*t,.4*el*n4(170)*t,.6*el*n4(150)*t]
+D['off']=off
 np.savez('v2/disp.npz',**D)
 g=np.zeros((2048,2048,3)); g[ys,xs]=np.clip(lab2rgb(C[None])[0],0,1); Image.fromarray((g*255).astype(np.uint8)).resize((1200,1200)).save('alb.jpg')

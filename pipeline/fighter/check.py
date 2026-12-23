@@ -1,6 +1,7 @@
 # 交圖前檢查：同一個鏡頭下跟照片比。python check.py [前綴]，先跑 render.js … cam。有 ✗ 就不能交
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cfg; CF = cfg.load()
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter as GF, binary_opening as BO, label
@@ -24,9 +25,10 @@ for k in (0, 1):
     lp = rgb2lab(np.where(mp[..., None], a[..., :3], 128) / 255.)[..., 0]
     r = np.asarray(Image.open(f'{pre}c{k}.png').convert('RGB')).astype(float); mr = np.abs(r - bg).sum(2) > 14; mr = BO(mr, iterations=1)
     lr = rgb2lab(r / 255.)[..., 0]; q = proj(k); brow = int(q[[19, 24], 1].mean()); chin = int(q[8, 1]); face = np.ptp(q[[0, 16], 0])
-    tp, tr = np.where(mp.any(1))[0][0], np.where(mr.any(1))[0][0]; rule(f'照片{k} 頭頂高度差', (tr - tp) / face * 100, 4, '% 臉寬')
+    tp, tr = np.where(mp.any(1))[0][0], np.where(mr.any(1))[0][0]; hk = k in CF['check']['hair_photos']      # 髮型跟這次要做的不同的照片只列參考
+    rule(f'照片{k} 頭頂高度差', (tr - tp) / face * 100, 4 if hk else None, '% 臉寬')
     rows = np.arange(max(tp, tr) + int(.12 * face), brow - 4); d = edges(mr, rows) - edges(mp, rows)
-    rule(f'照片{k} 眉上頭寬差（髮量）', np.nanmean(d[:, 1] - d[:, 0]) / face * 100, 6, '% 臉寬')
+    rule(f'照片{k} 眉上頭寬差（髮量）', np.nanmean(d[:, 1] - d[:, 0]) / face * 100, 6 if hk else None, '% 臉寬')
     if k == 0:
         # 只看打亮的那半臉（畫面左側），陰影側的暗色不是鬍子。臉頰膚色與下巴鬍子的中間值＝毛髮界線
         mo = q[48:68]; cx = q[33, 0]; pt = lambda L, c, r=8: np.median(L[int(c[1])-r:int(c[1])+r, int(c[0])-r:int(c[0])+r]); ck = q[[2, 31]].mean(0)
@@ -36,13 +38,15 @@ for k in (0, 1):
         def cover(m, y0, y1, x0, x1): return m[int(y0):int(y1), int(x0):int(x1)].mean() * 100
         box = (q[33, 1] + 14, mo[:, 1].min() - 6, mo[:, 0].min() + 8, cx); rule('人中鬍子濃度差', cover(dr, *box) - cover(dp, *box), 15, '個百分點')
         box = (mo[:, 1].mean(), chin, q[5, 0], cx); rule('下半臉鬍子濃度差', cover(dr, *box) - cover(dp, *box), 15, '個百分點')   # 抓得到太滿、下巴太尖；抓不到太稀
+        con = []
         def line(L):                                  # 額頭膚色與頭頂髮色的中間值＝髮線
             c = int(q[27, 0]); ys = []; top = tp + int(.10 * face); L = GF(L, 2)
             for x in range(c - int(.18 * face), c + int(.18 * face), 3):
-                col = L[top:brow - 14, x]; mid = (np.percentile(col[-25:], 50) + np.percentile(col[:12], 50)) / 2
+                col = L[top:brow - 14, x]; hi_, lo_ = np.percentile(col[-25:], 50), np.percentile(col[:12], 50); mid = (hi_ + lo_) / 2; con.append(hi_ - lo_)
                 ys.append(top + np.where(col < mid)[0].max() if (col < mid).any() else top)
             return np.median(ys)
-        rule('額頭髮線高度差', (line(lr) - line(lp)) / face * 100, 7, '% 臉寬')
+        dl = (line(lr) - line(lp)) / face * 100; n_ = len(con) // 2
+        rule('額頭髮線高度差', dl, 7 if min(np.median(con[:n_]), np.median(con[n_:])) > 20 else None, '% 臉寬')      # 光頭、髮根跟膚色太接近時量不準，改看 close.jpg 疊圖
 e0, e1 = lm3[36:42], lm3[[45, 44, 43, 42, 47, 46]] * [-1, 1, 1]
 rule('兩眼高低差', (e0[:, 1].mean() - e1[:, 1].mean()) * 1e3, .4, 'mm'); e0, e1 = e0 - e0.mean(0), e1 - e1.mean(0)
 rule('大小眼', np.sqrt(((e0 - e1)[:, :2] ** 2).sum(1).mean()) * 1e3, .2, 'mm')

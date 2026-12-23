@@ -142,6 +142,7 @@
   "thick": 0.0036,
   "chin_thick": 0.0115,
   "side": 0.0,
-  "drop": 0.0
+  "drop": 0.0,
+  "off_ear": false
  }
 }

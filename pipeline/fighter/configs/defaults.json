@@ -5,7 +5,17 @@
  "head": {
   "exaggerate": 1.15,
   "eye_symmetry": 0.85,
-  "marks": []
+  "marks": [],
+  "skin": [
+   0,
+   0,
+   0
+  ],
+  "ear": [
+   1,
+   0
+  ],
+  "lid": 1.0
  },
  "hair": {
   "density": 1.0,
@@ -110,7 +120,8 @@
    0.006,
    0.0009
   ],
-  "back_soft": 0.014
+  "back_soft": 0.014,
+  "line_soft": 0.0022
  },
  "beard": {
   "density": 1.0,
@@ -202,7 +213,8 @@
    1.6,
    0
   ],
-  "soul_bottom": 0.2
+  "soul_bottom": 0.2,
+  "off_ear": true
  },
  "eyes": {
   "iris": [
@@ -214,6 +226,17 @@
    94,
    62,
    34
+  ],
+  "white": [
+   168,
+   146,
+   140
+  ]
+ },
+ "check": {
+  "hair_photos": [
+   0,
+   1
   ]
  }
 }
