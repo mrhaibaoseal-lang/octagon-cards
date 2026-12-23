@@ -3,6 +3,16 @@ import numpy as np
 from s2_sculpt import ss
 from boot import CFG
 PRE = 'mixamorig:'
+def relax(P, w, n, E, deg):
+    """只在 w>0 的地方反覆磨順（稀疏矩陣，比逐點加快很多）。"""
+    import scipy.sparse as sp
+    i = np.nonzero(w > 1e-4)[0]; N_ = len(P); M = sp.coo_matrix((np.ones(2 * len(E)), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(N_, N_)).tocsr()[i]; M = sp.diags(1 / np.maximum(deg[i], 1)) @ M; k = .5 * w[i][:, None]; P = P.copy()
+    j = np.union1d(M.indices, i); M = M[:, j]; Q = P[j]; at = np.searchsorted(j, i)
+    for _ in range(int(n)): Q[at] += k * (M @ Q - Q[at])
+    P[i] = Q[at]; return P
+def hipfill(R):
+    """[前腳, 後腳] 各補幾公尺；中心高度約在髖關節上緣。"""
+    a = np.where((R[:, 0] > 0) != (CFG.get('stance') == 'southpaw'), *CFG['hip_fill']); return a * np.exp(-((R[:, 2] - .965) / .05) ** 2) * ss(.07, .135, np.abs(R[:, 0])) * (np.abs(R[:, 0]) < .30)
 def fix(P, R, t, E, deg, rig):
     P = P.copy(); D = np.zeros_like(P)
     for S, s in (('Left', 1), ('Right', -1)):
@@ -22,12 +32,15 @@ def fix(P, R, t, E, deg, rig):
     z = (np.clip(np.abs(v / np.maximum(n, 1)) - .7, 0, .8) / .8 * (R[:, 2] < 1.50) * (np.abs(R[:, 0]) < .42) * (R[:, 2] > .12))[:, None]     # 皺成一團的地方磨順（手、腳、臉不動）
     for _ in range(12): z = np.maximum(z, nb(z) * .98)
     for _ in range(20): P += .5 * np.minimum(z, 1) * (nb(P) - P)
+    if CFG.get('hip_fill'):   # 髖部外側：腰帶下到大腿之間凹進去的一小段補肉
+        fn = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]); vn = np.zeros_like(P)
+        for k in range(3): np.add.at(vn, t[:, k], fn)
+        P += vn / np.maximum(np.linalg.norm(vn, axis=1), 1e-12)[:, None] * hipfill(R)[:, None]
     if CFG.get('knee_smooth'):   # 膝窩：小腿頂端整塊轉過去會在膝蓋後面凸成台階，只磨後側，彎越多磨越多
         for S, sg in (('Left', 1), ('Right', -1)):
             K0 = np.array(rig.data.bones[PRE + S + 'Leg'].head_local); K, H, F = (np.array(rig.pose.bones[PRE + S + n].head) for n in ('Leg', 'UpLeg', 'Foot'))
             c = (H - K) @ (F - K) / np.linalg.norm(H - K) / np.linalg.norm(F - K); bend = np.clip(np.degrees(np.arccos(-c)) / 45, 0, 1); q = R - K0 - np.array([0, .045, -.045])
-            w = (np.exp(-((q[:, 0] / .07) ** 2 + (q[:, 1] / .055) ** 2 + (q[:, 2] / .11) ** 2)) * ss(-.015, .02, R[:, 1] - K0[1]) * (np.sign(R[:, 0]) == sg) * bend)[:, None]; P0 = P.copy()
-            for _ in range(int(CFG['knee_smooth'])): P += .5 * w * (nb(P) - P)
+            w = (np.exp(-((q[:, 0] / .07) ** 2 + (q[:, 1] / .055) ** 2 + (q[:, 2] / .11) ** 2)) * ss(-.015, .02, R[:, 1] - K0[1]) * (np.sign(R[:, 0]) == sg) * bend); P0 = P; P = relax(P, w, CFG['knee_smooth'], E, deg)
             print('膝窩', S, '彎', round(float(bend * 45)), '最多移動 cm', round(float(np.linalg.norm(P - P0, axis=1).max() * 100), 1))
     # 腋下前後緣：找出摺得最深的地方，周圍一起磨平
     ext = np.zeros(len(P)); e = np.linalg.norm(P[E[:, 0]] - P[E[:, 1]], axis=1) / np.maximum(np.linalg.norm(R[E[:, 0]] - R[E[:, 1]], axis=1), 1e-6); np.maximum.at(ext, E[:, 0], np.abs(np.log2(np.maximum(e, 1e-3)))); np.maximum.at(ext, E[:, 1], np.abs(np.log2(np.maximum(e, 1e-3))))

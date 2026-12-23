@@ -83,12 +83,13 @@ if __name__ == '__main__':
         if o.type == 'MESH':
             for m in list(o.modifiers): o.modifiers.remove(m)
             setco(o.data, P[o.name])
-    from flex import fix
+    from flex import fix, hipfill, relax
     me_ = body.data; me_.calc_loop_triangles(); t_ = np.empty(len(me_.loop_triangles) * 3, np.int32); me_.loop_triangles.foreach_get('vertices', t_); R_ = np.empty(len(me_.vertices) * 3, np.float32); me_.attributes['rest'].data.foreach_get('vector', R_)
     E_, d_ = edges(me_); setco(me_, fix(getco(me_), R_.reshape(-1, 3).astype(float), t_.reshape(-1, 3), E_, d_, rig))
     E, d = edges(s.data); c = getco(s.data); R = np.empty(len(c) * 3, np.float32); s.data.attributes['rest'].data.foreach_get('vector', R); R = R.reshape(-1, 3); z = R[:, 2]
     c = c + (smooth(c, E, d, 14) - c) * (ss(WAIST, WAIST - .05, z) * ss(HEM, HEM + .02, z))[:, None]
-    wb = ((R[:, 1] > np.median(R[:, 1])) * np.exp(-(R[:, 0] / .075) ** 4) * (ss(.79, .84, z) if LOOSE else ss(.855, .895, z)) * ss(WAIST - .004, WAIST - .03, z))[:, None]
+    if CFG.get('hip_fill'): setco(s.data, c); c = c + getno(s.data) * hipfill(R)[:, None]
+    wb = ((R[:, 1] > np.median(R[:, 1])) * np.exp(-(R[:, 0] / .075) ** 4) * (ss(.79, .84, z) if LOOSE else ss(.79, .84, z) if CFG.get('hip_blend') else ss(.855, .895, z)) * ss(WAIST - .004, WAIST - .03, z))[:, None]
     if LOOSE: wb = np.maximum(wb, (np.exp(-(R[:, 0] / .07) ** 4) * ss(.77, .81, z) * ss(.95, .90, z))[:, None])   # 褲襠前後一起磨成一整片布，不貼出胯部形狀
     for _ in range(140): c = c + (smooth(c, E, d, 1) - c) * wb   # 後側中線的稜磨平
     bv = BVHTree.FromPolygons([v.co for v in body.data.vertices], [p.vertices[:] for p in body.data.polygons])
@@ -96,6 +97,13 @@ if __name__ == '__main__':
     for i in range(len(c)):
         q, nn, _, dist = bv.find_nearest(Vector(c[i])); e = (Vector(c[i]) - q).dot(nn)
         if e < .0035: c[i] = np.array(q + nn * .0035)
+    if CFG.get('hip_blend') and not LOOSE:   # 貼身褲的胯下後側：被身體推出來的碎皺磨掉，再確認沒有陷進皮膚
+        w_ = (R[:, 1] > np.median(R[:, 1])) * np.exp(-(R[:, 0] / .06) ** 4) * ss(.76, .82, z) * ss(.94, .88, z)
+        for n_ in (150, 12, 6):
+            c = relax(c, w_, n_, E, d)
+            for i in range(len(c)):
+                q, nn, _, dist = bv.find_nearest(Vector(c[i])); e = (Vector(c[i]) - q).dot(nn)
+                if e < .0025: c[i] = np.array(q + nn * .0025)
     if LOOSE:   # 讓布真的垂一下：腰帶釘住，褲管受重力與身體碰撞，長出自然的褶
         setco(s.data, c); pin = s.vertex_groups.new(name='pin'); pw = ss(.93, .99, z)
         for i in range(len(c)): pin.add([i], float(max(pw[i], .02)), 'REPLACE')
