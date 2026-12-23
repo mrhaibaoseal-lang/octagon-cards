@@ -42,7 +42,7 @@ def guard(rig, t=None):
     P.rot('LeftShoulder', Z, -12); P.rot('LeftShoulder', Y, -5 - 1.3 * f(1, .35)); P.rot('RightShoulder', Z, 9); P.rot('RightShoulder', Y, -5 + 1.3 * f(1, .35))
     P.rot('Neck', Z, 15); P.rot('Head', Z, 14); P.rot('Neck', X, 2); P.rot('Head', X, -9 + .7 * f(1, .5)); P.rot('Head', Z, .9 * f(1, .8))
     fw = Vector((0, -1, 0))
-    for s_, ft, yaw, pole in (('Left', FL_, -20, POLES[0]), ('Right', FR_, G_.get('rear_toe', -62), POLES[1])):
+    for s_, ft, yaw, pole in (('Left', FL_, G_.get('lead_toe', -20), POLES[0]), ('Right', FR_, G_.get('rear_toe', -62), POLES[1])):
         A, B = P.rest(s_ + 'UpLeg'), P.rest(s_ + 'Leg'); P.ik(s_ + 'UpLeg', s_ + 'Leg', s_ + 'Foot', ft, pole, fw.cross(B - A))
         base = 6 if s_ == 'Left' else -6
         R = Matrix.Rotation(math.radians(yaw - base), 3, 'Z'); P.setrot(s_ + 'Foot', R)
