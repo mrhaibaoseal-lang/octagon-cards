@@ -65,6 +65,14 @@ if EY['lash']:                # 睫毛線、雙眼皮摺線、下眼瞼：照五
         CORN=np.maximum(CORN,in_); PINK=np.maximum(PINK,in_*ss(.80,.93,ti))
 CA=CF['head']['calm']; out_[:,1]-=np.clip(out_[:,1]-27,0,None)*CA*(1-lipm[:,0])*(1-M['ear'])   # 臉上的深紅塊收斂，免得像瘀青
 cc=rgb2lab(np.array([[[34,146,176]]])/255.)[0,0]; out_+=(cc*np.array([.92,1,1])+np.c_[(val-.35)*20,0*val,0*val]-out_)*(cool*(.38-.18*hw[:,0]))[:,None]
+PH=CF['head']['photo']; phw=np.zeros(len(p1))
+if PH:                        # 五官用本人照片的細節
+    import photoface; pd_,pw_=photoface.project(tri,W,T,PH['use']); q1=cfg.canon(p1,np.load('base_fit.npz')); th1=np.degrees(np.arctan2(np.abs(q1[:,0]),q1[:,2]-.030))
+    phw=pw_*ss(70,50,th1)*ss(.168,.180,q1[:,1])*ss(.372,.350,q1[:,1])*(1-np.clip(hair*2,0,1))*(1-M['ear'])*(q1[:,2]>.03); phw=np.clip(GF(grid(phw.astype(np.float32)),5)[ys,xs],0,1)
+    clean=ramp(.18+.82*np.clip(GF(grid(val),7)[ys,xs],0,1),[(44,26,58),(92,40,68),(158,70,68),(214,122,80),(246,180,116),(255,226,172)])+np.array(CF['head']['skin'])*.8; cl1=GF(grid(cool),7)[ys,xs][:,None]*.38
+    clean=clean+(cc*np.array([.92,1,1])+np.c_[(val-.35)*20,0*val,0*val]-clean)*cl1*.7; clean[:,1]-=np.clip(clean[:,1]-27,0,None)*.6                                                                   # 陰影別染成紫紅
+    dL=pd_[:,0]; dkh=ss(-9,-26,dL)[:,None]; phc=clean+pd_*np.array([1,PH.get('red',.8),.8])*np.where(dL<0,PH['amount']*(1+(PH['stubble']-1)*ss(.262,.252,q1[:,1])*ss(-34,-22,dL)),1.)[:,None]*(.62+.38*np.clip(val,0,1))[:,None]; phc[:,1:]+=(np.array([6.,7.])-phc[:,1:])*dkh*.8; phc[:,0]=np.clip(phc[:,0],7,95)   # 毛髮的暗處是近黑的棕，不是紅
+    out_=out_+(phc-out_)*phw[:,None]
 rg.random(CF['head']['reroll']); src=grid(out_); src=np.dstack([GF(src[...,c],1.2) for c in range(3)]); l=src[...,0]
 sm=GF(l,4); gy,gx=np.gradient(sm); Jx,Jy,Jq=GF(gx*gx,11),GF(gy*gy,11),GF(gx*gy,11); ang=.5*np.arctan2(2*Jq,Jx-Jy)+np.pi/2; det=GF(np.abs(l-GF(l,8)),5)
 im=Image.fromarray((np.clip(lab2rgb(np.dstack([GF(src[...,c],10) for c in range(3)])),0,1)*255).astype(np.uint8)); dr=ImageDraw.Draw(im)
@@ -74,6 +82,8 @@ if CF['head']['despeckle']:   # 落單的深色筆觸（像刮痕、多一個鼻
     from scipy.ndimage import median_filter, binary_dilation
     a_=np.asarray(im).astype(np.float32); q_=a_[::4,::4]; md=np.stack([median_filter(q_[...,c],15) for c in range(3)],2); md=np.stack([np.asarray(Image.fromarray(md[...,c]).resize((S,S),Image.BILINEAR)) for c in range(3)],2)
     la,lm_=[rgb2lab(np.clip(z,0,255)/255.)[...,0] for z in (a_,md)]; bad=(lm_-la>11)&(sm-la>9)&(GF(grid(np.clip(np.maximum.reduce([lipm[:,0]*1.,hz,M['ear'].astype(float),(aoT<.7)*1.]),0,1).astype(np.float32)),6)<.1); w_=np.clip(GF(binary_dilation(bad,iterations=3).astype(np.float32),1.5),0,1)[...,None]; im=Image.fromarray(np.clip(a_+(md-a_)*w_,0,255).astype(np.uint8)); dr=ImageDraw.Draw(im); print('despeckle',int(bad.sum()))
+if PH:                        # 五官疊回清楚的細節，臉頰和額頭保留筆觸
+    a_=np.asarray(im).astype(np.float32); t_=np.clip(lab2rgb(grid(phc)),0,1)*255; a_=a_+(t_-a_)*np.clip(grid(phw)*(PH['crisp']*(.35+.65*GF(ss(4,12,np.abs(grid(dL))),4))),0,1)[...,None]; im=Image.fromarray(np.clip(a_,0,255).astype(np.uint8)); dr=ImageDraw.Draw(im)
 if CF['head']['lip_shape']:   # 嘴唇照照片比例重畫：[上唇高, 唇峰凹多少, 下唇高, 上唇 RGB, 下唇 RGB, 濃度]；高度以半個嘴寬為單位
     LS=CF['head']['lip_shape']; u_,_,s_1=cfg.mouth(p1,LM0,CF); fr=p1[:,2]>LM0[48,2]-.012
     bow=np.interp(u_,[0,.17,.45,.75,1.],[1-LS[1],1,.80,.50,.05]); low=np.interp(u_,[0,.35,.7,1.],[1,.95,.60,.02])
@@ -84,7 +94,7 @@ if CF['head']['lip_shape']:   # 嘴唇照照片比例重畫：[上唇高, 唇峰
     a_=a_+(np.array([64,24,28])-a_)*np.clip(GF(grid(sw.astype(np.float32)),.8),0,1)[...,None]*.85
     im=Image.fromarray(np.clip(a_,0,255).astype(np.uint8)); dr=ImageDraw.Draw(im)
 # beard: a soft shadow under thousands of thin strokes that follow the growth direction
-Bd=np.load('beard.npz'); bm,ms=Bd['bm'],Bd['must']; MU=max(1,CF['beard']['mustache'])   # 1＝淡鬍渣，5＝濃鬍子
+Bd=np.load('beard.npz'); bm,ms=Bd['bm']*(1-phw),Bd['must']*(1-phw); MU=max(1,CF['beard']['mustache'])   # 1＝淡鬍渣，5＝濃鬍子
 light=grid(np.clip(val,0,1)); coolg=grid(cool)
 base_=np.asarray(im).astype(np.float32)
 under=grid(np.clip(.80*bm**1.5+.025*MU**2*ms,0,1))
@@ -95,7 +105,7 @@ Y_=grid(pn[:,1]); gr,gc=np.gradient(GF(Y_,4))
 def strokes(dens,n,ln,wd,alpha,jit):
     k=np.where(dens>.02)[0]
     if n<1 or not len(k): return
-    pr=dens[k]; k=rg.choice(k,n,p=pr/pr.sum()); y,x=ys[k],xs[k]
+    pr=dens[k].astype(float) if PH else dens[k]; k=rg.choice(k,n,p=pr/pr.sum()); y,x=ys[k],xs[k]
     a=np.arctan2(-gr[y,x],-gc[y,x])+rg.normal(0,jit,n)
     L=ln*rg.uniform(.55,1.35,n)*(.45+.55*dens[k]); t=rg.random(n)
     lt=light[y,x]; cg=coolg[y,x]
@@ -104,8 +114,8 @@ def strokes(dens,n,ln,wd,alpha,jit):
     for x_,y_,a_,L_,c_,q in zip(x,y,a,L,col.astype(int),al):
         dx,dy=np.cos(a_)*L_/2,np.sin(a_)*L_/2; bx,by=-dy*.18,dx*.18
         dr.line([(x_-dx,y_-dy),(x_+bx,y_+by),(x_+dx,y_+dy)],fill=(int(c_[0]),int(c_[1]),int(c_[2]),int(q)),width=wd)
-if BW[1]:                     # 眉毛一根根順著毛流畫：[底色濃度, 筆數倍率, 筆觸顏色 RGB]
-    bg_=GF(grid(brow),3)[ys,xs]*(1-ss(.1,.5,hair))*(1-.45*ss(.030,.048,np.abs(p1[:,0]))); gXr,gXc=np.gradient(GF(grid(np.abs(p1[:,0])),4)); k=np.where(bg_>.12)[0]; n=int(len(k)*.05*BW[1]); k=rg.choice(k,n,p=bg_[k]/bg_[k].sum()); y,x=ys[k],xs[k]
+if BW[1] and not PH:                     # 眉毛一根根順著毛流畫：[底色濃度, 筆數倍率, 筆觸顏色 RGB]
+    bg_=GF(grid(brow),3)[ys,xs]*(1-phw)*(1-ss(.1,.5,hair))*(1-.45*ss(.030,.048,np.abs(p1[:,0]))); gXr,gXc=np.gradient(GF(grid(np.abs(p1[:,0])),4)); k=np.where(bg_>.12)[0]; n=int(len(k)*.05*BW[1]); k=rg.choice(k,n,p=bg_[k]/bg_[k].sum()); y,x=ys[k],xs[k]
     o_=np.clip((np.abs(p1[k,0])-.012)/.04,0,1); u1=np.stack([gXc[y,x],gXr[y,x]],1); u2=np.stack([gc[y,x],gr[y,x]],1); u1/=np.linalg.norm(u1,axis=1,keepdims=True).clip(1e-9); u2/=np.linalg.norm(u2,axis=1,keepdims=True).clip(1e-9)
     d_=u1*(.6+o_)[:,None]+u2*(.7*(1-o_)-.35*o_)[:,None]+rg.normal(0,.16,(n,2)); d_/=np.linalg.norm(d_,axis=1,keepdims=True); L=20*rg.uniform(.6,1.2,n)*(.5+.5*bg_[k]); t=rg.random(n)*(.4+.6*light[y,x]); cg=coolg[y,x]
     for x_,y_,(dx,dy),L_,t_,g_,a_ in zip(x,y,d_,L,t,cg,bg_[k]): c_=np.array(BW[2])*(.45+.9*t_)*(1-.4*g_)+np.array([8,22,34])*g_*t_; dr.line([(x_-dx*L_/2,y_-dy*L_/2),(x_+dx*L_/2,y_+dy*L_/2)],fill=(*c_.astype(int).tolist(),int(95+110*a_)),width=2)

@@ -36,7 +36,7 @@ for k in (0, 1):
             sk = pt(L, ck); return np.clip((sk - GF(L, 2)) / max(sk - 18, 1), 0, 1)
         dp, dr = dark(lp), dark(lr)
         def cover(m, y0, y1, x0, x1): return m[int(y0):int(y1), int(x0):int(x1)].mean() * 100
-        box = (q[33, 1] + 14, mo[:, 1].min() - 6, mo[:, 0].min() + 8, cx); rule('人中鬍子濃度差', cover(dr, *box) - cover(dp, *box), 15, '個百分點')
+        box = (q[33, 1] + 14, mo[:, 1].min() - 6, mo[:, 0].min() + 8, cx); d_ = cover(dr, *box) - cover(dp, *box); rule('人中鬍子濃度差', max(d_, 0) if CF['head']['photo'] else d_, 15, '個百分點')   # 用照片細節時只擋太濃，淡是照片本身的樣子
         box = (mo[:, 1].mean(), chin, q[5, 0], cx); rule('下半臉鬍子濃度差', cover(dr, *box) - cover(dp, *box), 15, '個百分點')   # 抓得到太滿、下巴太尖；抓不到太稀
         con = []
         def line(L):                                  # 額頭膚色與頭頂髮色的中間值＝髮線
@@ -57,7 +57,7 @@ if on:
     rule('頭頂正中央凹陷（正常的頭中間最高）', max(0, shape.dent(K['vb'])), .3 if on else None, 'mm')
     for nm, (md, p90) in shape.table(K['vb']).items():
         sk = '後腦' in nm; rule(f'{nm} 偏大偏小', md * -1, 2.5, 'mm'); rule(f'{nm} 最差的一成', p90, 4 if sk else 6, 'mm')
-rule('上唇鬍和嘴唇沒照照片量（beard.stache、head.lip_shape，1＝漏了）', int(not (CF['beard']['stache'] and CF['head']['lip_shape'])), 0.5 if on else None, '')      # 用預設會變成一條平的橫帶，2026-12-23 使用者挑出來的
+rule('上唇鬍和嘴唇沒照照片量（beard.stache、head.lip_shape，1＝漏了）', int(not (CF['head']['photo'] or (CF['beard']['stache'] and CF['head']['lip_shape']))), 0.5 if on else None, '')      # 用預設會變成一條平的橫帶，2026-12-23 使用者挑出來的
 VL = np.load('v3/lids.npz')['v']; near = (np.minimum(*[np.linalg.norm(K['vb'] - lm3[s].mean(0), axis=1) for s in (slice(36, 42), slice(42, 48))]) < .03)
 rule('上眼皮往下推多少（太多會像腫起來）', np.linalg.norm(VL - K['vb'], axis=1)[near].max() * 1e3, 1.6 if on else None, 'mm')
 dist = lambda l, a, b: np.linalg.norm(l[a] - l[b]) / np.linalg.norm(l[0] - l[16])
