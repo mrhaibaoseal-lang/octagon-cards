@@ -55,7 +55,7 @@ def white_mountain_shorts(r, inner, fbm, cfg):
     C += (gold - C) * (tx * m)[:, None]
     band((side < 0) * fr, grey, .026, .640, 1.05, 1.); band((side < 0) * fr, black, .008, .640, 1.05, 0.)
     # 褲襠到內側褲口的黑色三角
-    g = ss(.002, -.002, A - (.026 + np.clip(.865 - z, 0, 1) * .19)) * ss(.868, .862, z)
+    g = ss(.002, -.002, A - (.006 + np.clip(.82 - z, 0, 1) * .215)) * ss(.868, .862, z)
     C += (black - C) * g[:, None]; line *= 1 - g
     # 黑腰帶，正面往下凹一片
     low = waist - .047 - .030 * np.exp(-(A / .062) ** 4) * (r[:, 1] < 0)

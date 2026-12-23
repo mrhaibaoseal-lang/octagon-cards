@@ -22,7 +22,7 @@ def span(c, z):
             while len(up) > 1 and (up[-1][0] - up[-2][0]) * (y - up[-2][1]) - (up[-1][1] - up[-2][1]) * (x - up[-2][0]) >= 0: up.pop()
             up.append((x, y))
         up = np.array(up); dy[own] = np.maximum(np.interp(c[own, 0], up[:, 0], up[:, 1]) - c[own, 1], 0)
-    dy *= (1 - .10 * np.exp(-(c[:, 0] / .02) ** 2)) * ss(.868, .905, z) * ss(.125, .085, np.abs(c[:, 0])); c[:, 1] += dy; print('股溝最深填', round(dy.max() * 100, 1), 'cm'); return c
+    dy *= (1 - .10 * np.exp(-(c[:, 0] / .02) ** 2)) * (ss(.845, .880, z) if LOOSE else ss(.868, .905, z)) * ss(.125, .085, np.abs(c[:, 0])); c[:, 1] += dy; print('股溝最深填', round(dy.max() * 100, 1), 'cm'); return c
 
 def build():
     bpy.ops.wm.append(filepath=OUT + '/s1.blend', directory=OUT + '/s1.blend/Object/', filename='Body'); s = bpy.data.objects['Body.001']; s.name = 'Shorts'
@@ -50,9 +50,11 @@ def build():
     c = span(c, z); c = c + (smooth(c, E, d, 10) - c) * f[:, None]
     setco(s.data, c); n = getno(s.data)
     fl = .0045 + .002 * ss(.93, HEM, z) ; fl = np.where(z > WAIST - .05, .0045 + (.010 - .0045) * ss(WAIST - .03, WAIST - .055, z), fl)
+    if LOOSE:   # 褲襠放低：真的格鬥褲胯下有一塊鬆的布，不會貼著胯部
+        c[:, 2] -= _S.get('crotch', 0.) * np.exp(-(c[:, 0] / .085) ** 2) * ss(HEM + .02, .80, z) * ss(.96, .86, z)
     if LOOSE:   # 越往褲口越寬，內側留窄才不會兩腿打架；再加幾道往下垂的褶
         t = np.clip((.98 - z) / (.98 - HEM), 0, 1); side = np.sign(c[:, 0]); inn = ss(.2, .8, -n[:, 0] * side); ang = np.arctan2(c[:, 1], np.abs(c[:, 0]) - .12)
-        fl = fl + t * .036 * (1 - .62 * inn) + ss(.80, HEM, z) * .0045 * (1 - .6 * inn) * np.sin(ang * 5 + side * .8 + 7 * z) + ss(WAIST - .05, .93, z) * .004
+        fl = fl + t * _S.get('flare', .036) * (1 - .62 * inn) + ss(.80, HEM, z) * .0045 * (1 - .6 * inn) * np.sin(ang * 5 + side * .8 + 7 * z) + ss(WAIST - .05, .93, z) * .004
     n[:, 2] *= .2; n /= np.linalg.norm(n, axis=1)[:, None]; c = c + n * fl[:, None]
     leg = np.abs(c[:, 0]) < .012; c[:, 0] = np.where((z < .87) & leg, np.sign(c[:, 0]) * .012, c[:, 0]); setco(s.data, c)
     at = s.data.attributes.new('rest', 'FLOAT_VECTOR', 'POINT'); at.data.foreach_set('vector', r0.astype(np.float32).ravel())
@@ -85,7 +87,8 @@ if __name__ == '__main__':
     E_, d_ = edges(me_); setco(me_, fix(getco(me_), R_.reshape(-1, 3).astype(float), t_.reshape(-1, 3), E_, d_, rig))
     E, d = edges(s.data); c = getco(s.data); R = np.empty(len(c) * 3, np.float32); s.data.attributes['rest'].data.foreach_get('vector', R); R = R.reshape(-1, 3); z = R[:, 2]
     c = c + (smooth(c, E, d, 14) - c) * (ss(WAIST, WAIST - .05, z) * ss(HEM, HEM + .02, z))[:, None]
-    wb = ((R[:, 1] > np.median(R[:, 1])) * np.exp(-(R[:, 0] / .075) ** 4) * ss(.855, .895, z) * ss(WAIST - .004, WAIST - .03, z))[:, None]
+    wb = ((R[:, 1] > np.median(R[:, 1])) * np.exp(-(R[:, 0] / .075) ** 4) * (ss(.79, .84, z) if LOOSE else ss(.855, .895, z)) * ss(WAIST - .004, WAIST - .03, z))[:, None]
+    if LOOSE: wb = np.maximum(wb, (np.exp(-(R[:, 0] / .07) ** 4) * ss(.77, .81, z) * ss(.95, .90, z))[:, None])   # 褲襠前後一起磨成一整片布，不貼出胯部形狀
     for _ in range(140): c = c + (smooth(c, E, d, 1) - c) * wb   # 後側中線的稜磨平
     bv = BVHTree.FromPolygons([v.co for v in body.data.vertices], [p.vertices[:] for p in body.data.polygons])
     setco(s.data, c); n = getno(s.data); wr = np.sin(z * 210 + 9 * np.sin(R[:, 0] * 30) + 6 * np.sin(R[:, 1] * 26)) * .0011 * np.exp(-((z - .90) / .06) ** 2); c = c + n * wr[:, None]
@@ -96,7 +99,7 @@ if __name__ == '__main__':
         setco(s.data, c); pin = s.vertex_groups.new(name='pin'); pw = ss(.93, .99, z)
         for i in range(len(c)): pin.add([i], float(max(pw[i], .02)), 'REPLACE')
         co_ = body.modifiers.new('col', 'COLLISION'); body.collision.thickness_outer = .004; body.collision.cloth_friction = 12
-        cl = s.modifiers.new('cloth', 'CLOTH'); q = cl.settings; q.quality = 6; q.mass = .25; q.tension_stiffness = q.compression_stiffness = 25; q.shear_stiffness = 8; q.bending_stiffness = 1.2; q.vertex_group_mass = 'pin'; q.pin_stiffness = 1.; q.air_damping = 3
+        cl = s.modifiers.new('cloth', 'CLOTH'); q = cl.settings; q.quality = 6; q.mass = .25; q.tension_stiffness = q.compression_stiffness = 25; q.shear_stiffness = 8; q.bending_stiffness = _S.get('stiff', 1.2); q.vertex_group_mass = 'pin'; q.pin_stiffness = 1.; q.air_damping = 3
         cl.collision_settings.distance_min = .004; cl.collision_settings.use_self_collision = False; cl.point_cache.frame_start = 1; cl.point_cache.frame_end = 40
         for f in range(1, 31): sc.frame_set(f)
         c2 = evalco(s); print('布料位移 cm', (np.linalg.norm(c2 - c, axis=1).max() * 100).round(1), np.isfinite(c2).all()); s.modifiers.remove(cl); body.modifiers.remove(co_); s.vertex_groups.remove(pin); sc.frame_set(0); c = c2

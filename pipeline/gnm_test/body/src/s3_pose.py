@@ -27,6 +27,7 @@ class Poser:
 
 G_ = CFG.get('guard', {})   # 站姿：髖部位移、前傾、兩腳腳踝位置（以正架描述）
 HIP, TILT, FL_, FR_ = G_.get('hip', [-.015, .085, -.135]), G_.get('tilt', 15), G_.get('lead_foot', [.11, -.300, .083]), G_.get('rear_foot', [-.165, .305, .112])
+YAW, POLES = G_.get('yaw', 48), G_.get('knees', [[.25, -1.5, .5], [-.9, -1.2, .5]])   # 骨盆側轉角度（轉太多兩腿會往旁邊劈開；少轉的部分由脊椎補，肩膀方向不變）、兩膝朝向
 REAR, LEAD = (-.078, .054, -.082), (.095, -.190, -.075)   # 手腕相對下巴尖；拳頭在手腕前上方約 9 公分
 def guard(rig, t=None):
     """t：0～1 待機循環的相位；None = 定格。"""
@@ -34,14 +35,14 @@ def guard(rig, t=None):
     P = Poser(rig); Z = Vector((0, 0, 1)); X = Vector((1, 0, 0)); Y = Vector((0, 1, 0))
     for p in P.b: p.matrix_basis.identity()
     P.up(); H = P.b[PRE + 'Hips']; m = H.matrix.copy(); m.translation += Vector((HIP[0] + .008 * f(1), HIP[1] + .005 * f(1, .2), HIP[2] + .0075 * f(2))); H.matrix = m
-    P.rot('Hips', Z, -48)
-    side = Matrix.Rotation(math.radians(-48), 3, 'Z') @ X
+    P.rot('Hips', Z, -YAW)
+    side = Matrix.Rotation(math.radians(-YAW), 3, 'Z') @ X
     P.rot('Hips', side, TILT + .6 * f(1, .1))
-    P.rot('Spine', side, 4); P.rot('Spine1', side, 4); P.rot('Spine2', side, 3 - 1.1 * f(1, .35)); P.rot('Spine1', Z, 4); P.rot('Spine2', Z, 6)
+    P.rot('Spine', side, 4); P.rot('Spine1', side, 4); P.rot('Spine2', side, 3 - 1.1 * f(1, .35)); tw_ = (YAW - 48) / 3; P.rot('Spine', Z, tw_); P.rot('Spine1', Z, 4 + tw_); P.rot('Spine2', Z, 6 + tw_)
     P.rot('LeftShoulder', Z, -12); P.rot('LeftShoulder', Y, -5 - 1.3 * f(1, .35)); P.rot('RightShoulder', Z, 9); P.rot('RightShoulder', Y, -5 + 1.3 * f(1, .35))
     P.rot('Neck', Z, 15); P.rot('Head', Z, 14); P.rot('Neck', X, 2); P.rot('Head', X, -9 + .7 * f(1, .5)); P.rot('Head', Z, .9 * f(1, .8))
     fw = Vector((0, -1, 0))
-    for s_, ft, yaw, pole in (('Left', FL_, -20, (.25, -1.5, .5)), ('Right', FR_, -62, (-.9, -1.2, .5))):
+    for s_, ft, yaw, pole in (('Left', FL_, -20, POLES[0]), ('Right', FR_, G_.get('rear_toe', -62), POLES[1])):
         A, B = P.rest(s_ + 'UpLeg'), P.rest(s_ + 'Leg'); P.ik(s_ + 'UpLeg', s_ + 'Leg', s_ + 'Foot', ft, pole, fw.cross(B - A))
         base = 6 if s_ == 'Left' else -6
         R = Matrix.Rotation(math.radians(yaw - base), 3, 'Z'); P.setrot(s_ + 'Foot', R)
