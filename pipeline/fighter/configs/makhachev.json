@@ -46,9 +46,14 @@
  ],
  "hair": {
   "back_soft": 0,
-  "facet_soft": 0
+  "facet_soft": 0,
+  "side_soft": 0
  },
  "beard": {
   "off_ear": false
+ },
+ "head": {
+  "despeckle": false,
+  "mouth_back": 0
  }
 }

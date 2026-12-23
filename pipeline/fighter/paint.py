@@ -37,20 +37,24 @@ base=lab2rgb(C[None])[0]; Gd3=Gd[ys,xs]; fine=(Gd[...,0]-GF(Gd[...,0],26))[ys,xs
 BW=CF['head']['brow']; hw=hw*(1-(1-BW[0])*ss(.1,.5,brow)*(1-ss(.1,.5,hair)))[:,None]   # 眉毛底色透一點皮膚，外側再用一根根筆觸補
 sc_=np.load('beard.npz')['scalp']*(y_crown:=ss(.335,.385,cfg.canon(p1,np.load('base_fit.npz'))[:,1])*.6+.4); hw=hw*(1-CF['hair']['scalp_show']*sc_)[:,None]   # scalp shows through, most on the crown
 face=skn.copy(); lipm=M['lip'].astype(float)[:,None]; LP=CF['head']['lips']
-if LP:                        # 嘴唇：[上唇畫滿多少, 明度, 紅, 黃, 唇縫淡化, 下唇畫滿多少]；沒寫就用舊畫法
+if LP:                        # 嘴唇：[上唇畫滿多少, 明度, 紅, 黃, 唇縫淡化, 下唇畫滿多少, 上唇提亮]；沒寫就用舊畫法
     from skimage.measure import points_in_poly
-    q_=LM0[48:60,:2]; c_=q_.mean(0); q_=c_+(q_-c_)*np.where((q_-c_)[:,1:]>0,[[.98,LP[0]]],[[.98,LP[5] if len(LP)>5 else .96]]); g_=grid((points_in_poly(p1[:,:2],q_)&(p1[:,2]>LM0[48:60,2].mean()-.03)).astype(np.float32)); lipm=GF(g_,3)[ys,xs][:,None]; fine=fine*(1-LP[4]*lipm[:,0])
+    q_=LM0[48:60,:2]; c_=q_.mean(0); q_=c_+(q_-c_)*np.where((q_-c_)[:,1:]>0,[[.98,LP[0]]],[[.98,LP[5] if len(LP)>5 else .96]]); g_=grid((points_in_poly(p1[:,:2],q_)&(p1[:,2]>LM0[48:60,2].mean()-.03)).astype(np.float32)); lipm=GF(g_,3)[ys,xs][:,None]; fine=fine*(1-LP[4]*lipm[:,0]); up_=ss(-.0008,.0012,p1[:,1]-LM0[[60,64],1].mean()-np.interp(np.abs(p1[:,0]),[0,abs(LM0[60,0])],[LM0[62,1]-LM0[[60,64],1].mean(),0])); face+=((LP[6] if len(LP)>6 else 0)*lipm[:,0]*up_)[:,None]*np.array([1,.1,.9])
     face+=lipm*np.array(LP[1:4])*np.array([1,1,1])
 else: face+=lipm*np.array([-7,15,-3])
 red=np.exp(-((X-lm[30])**2).sum(1)/.013**2)+.8*np.exp(-((X-[.045,lm[30,1]-.002,.075])**2).sum(1)/.02**2)+1.0*M['ear']; face[:,1]+=9*np.clip(red,0,1); face[:,0]-=2*np.clip(red,0,1)
 face[:,0]+=np.clip(fine,-26,9)*1.05*(1-nk); face[:,1]+=np.clip(-fine,0,16)*.35*(1-nk); out_=face*(1-hw)+hrr*hw; out_[:,0]+=hw[:,0]*np.clip(fine,-10,34)*1.15
 stub=(ss(.15,.6,hz)*(1-hw[:,0]))[:,None]; out_+=(np.array([0,-6,-14.])-np.array([9,0,0]))*stub*.8
 cc=rgb2lab(np.array([[[34,146,176]]])/255.)[0,0]; out_+=(cc*np.array([.92,1,1])+np.c_[(val-.35)*20,0*val,0*val]-out_)*(cool*(.38-.18*hw[:,0]))[:,None]
-src=grid(out_); src=np.dstack([GF(src[...,c],1.2) for c in range(3)]); l=src[...,0]
+rg.random(CF['head']['reroll']); src=grid(out_); src=np.dstack([GF(src[...,c],1.2) for c in range(3)]); l=src[...,0]
 sm=GF(l,4); gy,gx=np.gradient(sm); Jx,Jy,Jq=GF(gx*gx,11),GF(gy*gy,11),GF(gx*gy,11); ang=.5*np.arctan2(2*Jq,Jx-Jy)+np.pi/2; det=GF(np.abs(l-GF(l,8)),5)
 im=Image.fromarray((np.clip(lab2rgb(np.dstack([GF(src[...,c],10) for c in range(3)])),0,1)*255).astype(np.uint8)); dr=ImageDraw.Draw(im)
 i=src_.index('def layer('); j=src_.index('layer(16000'); exec(src_[i:j])
 layer(9000,95,30,0,2.6); layer(26000,58,17,.8,2.2); layer(52000,32,8.5,2.2,1.6); layer(80000,18,4.4,3.6,1.); layer(80000,10,2.6,5.,.7)
+if CF['head']['despeckle']:   # 落單的深色筆觸（像刮痕、多一個鼻孔）：底圖那裡不暗、周圍也不暗，就用周圍的顏色蓋掉
+    from scipy.ndimage import median_filter, binary_dilation
+    a_=np.asarray(im).astype(np.float32); q_=a_[::4,::4]; md=np.stack([median_filter(q_[...,c],15) for c in range(3)],2); md=np.stack([np.asarray(Image.fromarray(md[...,c]).resize((S,S),Image.BILINEAR)) for c in range(3)],2)
+    la,lm_=[rgb2lab(np.clip(z,0,255)/255.)[...,0] for z in (a_,md)]; bad=(lm_-la>11)&(sm-la>9)&(GF(grid(np.clip(np.maximum.reduce([lipm[:,0]*1.,hz,M['ear'].astype(float),(aoT<.7)*1.]),0,1).astype(np.float32)),6)<.1); w_=np.clip(GF(binary_dilation(bad,iterations=3).astype(np.float32),1.5),0,1)[...,None]; im=Image.fromarray(np.clip(a_+(md-a_)*w_,0,255).astype(np.uint8)); dr=ImageDraw.Draw(im); print('despeckle',int(bad.sum()))
 # beard: a soft shadow under thousands of thin strokes that follow the growth direction
 Bd=np.load('beard.npz'); bm,ms=Bd['bm'],Bd['must']; MU=max(1,CF['beard']['mustache'])   # 1＝淡鬍渣，5＝濃鬍子
 light=grid(np.clip(val,0,1)); coolg=grid(cool)

@@ -25,7 +25,10 @@
     18
    ]
   ],
-  "lips": null
+  "lips": null,
+  "reroll": 0,
+  "despeckle": true,
+  "mouth_back": 0.004
  },
  "hair": {
   "density": 1.0,
@@ -132,7 +135,8 @@
   ],
   "back_soft": 0.014,
   "line_soft": 0.0022,
-  "facet_soft": 0.85
+  "facet_soft": 0.85,
+  "side_soft": 0.004
  },
  "beard": {
   "density": 1.0,

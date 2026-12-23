@@ -10,7 +10,7 @@ tri,W,ys,xs=u['tri'],u['W'],u['ys'],u['xs']; ss=lambda a,b,x:(lambda t:t*t*(3-2*
 TH,YL=HC['line_deg'],HC['line_y']
 def scalp(p,soft):
     th=np.degrees(np.arctan2(np.abs(p[:,0]),p[:,2]-.030)); y=p[:,1]
-    line=np.interp(th,TH,YL); line=line+HC['line_rough']*(.6*vn(170)+.4*vn(520)) if HC['line_rough'] and len(p)==len(p0) else line; sf=soft+.006*ss(110,140,th); h=ss(line-sf,line+sf,y)
+    line=np.interp(th,TH,YL); line=line+HC['line_rough']*(.6*vn(170)+.4*vn(520)) if HC['line_rough'] and len(p)==len(p0) else line; sf=soft+.006*ss(110,140,th)+HC['side_soft']*ss(38,58,th)*(1-ss(110,140,th)); h=ss(line-sf,line+sf,y)
     lo,hi=[np.interp(th,TH,q) if isinstance(q,list) else q for q in HC['fade_y']]; fade=ss(lo,hi,y)                       # 1 = full length, 0 = bottom of the fade
     dens=HC['fade_min']+(1-HC['fade_min'])*fade; side=ss(35,60,th); dens=1-(1-dens)*side
     dens=np.maximum(dens,HC['sideburn']*ss(52,66,th)*(1-ss(90,100,th)))   # sideburn runs unbroken into the beard
@@ -94,6 +94,7 @@ if CF['head']['ear'][0]!=1 or CF['head']['ear'][1]:   # 耳朵：[放大倍率, 
         for _ in range(150): q=q+(nb@q-q)*.6*w_
         out_x=np.sign(v0[:,0])*(q-v0)[:,0]; fill=np.clip(out_x,0,.014)*ef            # 只往外填，不把耳廓削掉
         lump=np.clip(n4(210),0,1)*el*1.5*ears; off[:,0]+=np.sign(v0[:,0])*(fill+lump); off[:,2]+=.5*lump
+if CF['head']['mouth_back']: off[:,2]-=CF['head']['mouth_back']*np.clip(BF['mouth_sock'],0,1)*ss(.0,.010,lm[60:68,2].mean()+.006-zv+.004)   # 口腔內壁往後推，免得從下唇穿出來變成一條黑線
 D['off']=off
 np.savez('v2/disp.npz',**D)
 g=np.zeros((2048,2048,3)); g[ys,xs]=np.clip(lab2rgb(C[None])[0],0,1); Image.fromarray((g*255).astype(np.uint8)).resize((1200,1200)).save('alb.jpg')

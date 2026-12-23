@@ -104,7 +104,8 @@
    ]
   ],
   "back_soft": 0,
-  "facet_soft": 0
+  "facet_soft": 0,
+  "side_soft": 0
  },
  "beard": {
   "soul_patch": 1.0,
@@ -145,5 +146,9 @@
   "side": 0.0,
   "drop": 0.0,
   "off_ear": false
+ },
+ "head": {
+  "despeckle": false,
+  "mouth_back": 0
  }
 }
