@@ -4,6 +4,7 @@
 
 - `macro`／`targets`：MPFB 體型；`definition`：肌肉線條深淺；`scale`：寬、厚、高的倍率（高 1.83 × 倍率＝身高）；`head_scale`：頭的大小。
 - `stance: southpaw`：左架。只把姿勢左右對調（`s3_pose.mirror`），模型與褲子上的字不會反。
+- `guard`：站姿（髖部位移、前傾、腳踝位置）。**蹲太低時大腿會像腫起來**（使用者 2026-12-23 指出），不是大腿太粗：前膝彎約 35～40 度、後膝約 50 度就好。用 `legs.py` 拿掉褲子量粗細和膝蓋角度。
 - `shorts`：`style: loose` 是及膝寬鬆褲，會跑布料模擬；`pattern` 對應 `../body/paint_extra.py` 的圖案。內層 UV 縮到貼圖角落，畫成暗色。
 - `ink: false` 沒刺青；`hair`：胸口、肚子、前臂、小腿的體毛濃度；`hair_lift`、`scalp_show`：全身光線下頭髮的亮度與透出頭皮的程度。
 - 重建 `build.sh`；比身材 `standcmp.py`（站直灰模和官網照同框）；檢視頁 `viewer/`（要拆招試玩頁的 `app.js` 前 129 行，見 `sync.sh`）。

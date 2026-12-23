@@ -1,5 +1,6 @@
 {
   "stance": "southpaw",
+  "guard": {"hip": [-0.010, 0.045, -0.062], "tilt": 11, "lead_foot": [0.10, -0.245, 0.083], "rear_foot": [-0.15, 0.265, 0.108]},
   "macro": {"muscle": 0.76, "weight": 0.53, "proportions": 0.72},
   "targets": {"torso/measure-shoulder-dist-decr": 0.40, "torso/torso-muscle-pectoral-incr": 0.0, "torso/torso-muscle-dorsi-incr": 0.25, "stomach/stomach-tone-incr": 0.4,
     "arms/l-upperarm-muscle-incr": 0.5, "arms/r-upperarm-muscle-incr": 0.5, "arms/l-upperarm-shoulder-muscle-incr": 0.3, "arms/r-upperarm-shoulder-muscle-incr": 0.3,
