@@ -1,0 +1,6 @@
+// 手肘：彎的方向（相對上臂正常的折軸，0=正常、180=反折）與前臂自轉。PG=r
+require('./dev.cjs')(async g=>{for(const k of process.argv.slice(2)){const r=await g.evaluate(k=>{const G=__g,F=G.F,o=[];const V=G.at(F[0],'Hips').constructor,Q=F[0].B.Hips.quaternion.constructor;
+G.set(k,0,0);const N=G.F[0].B.LeftForeArm;for(let t=0;t<2.6;t+=.05){G.set(k,t,0);F.forEach((f,i)=>['Left','Right'].forEach(s=>{const q=f.B[s+'ForeArm'].quaternion.clone(),h=f.B[s+'Hand'].position.clone().normalize();
+const d=h.clone().applyQuaternion(q),u=f.B[s+'ForeArm'].position.clone().normalize();const bend=d.angleTo(u)*57.3,ax=u.clone().cross(d).normalize();
+const p=h.dot(new V(q.x,q.y,q.z)),tw=2*Math.atan2(p,q.w)*57.3;o.push([(i?'藍':'紅')+s[0],+t.toFixed(2),Math.round(bend),ax.toArray().map(v=>+v.toFixed(1)),Math.round(((tw+540)%360)-180)])}))}return o},k);
+const by={};for(const x of r)(by[x[0]]=by[x[0]]||[]).push(x);for(const n in by){const b=by[n],m=[0,0,0];b.forEach(x=>x[2]>40&&x[3].forEach((v,i)=>m[i]+=v));const l=Math.hypot(...m)||1;console.log(k,n,'平均軸',m.map(v=>(v/l).toFixed(2)).join(),'｜',b.filter((x,i)=>i%2==0).map(x=>x[1]+':'+x[2]+'°偏'+Math.round(Math.acos(Math.max(-1,Math.min(1,x[3].reduce((a,v,i)=>a+v*m[i]/l,0))))*57.3)+'扭'+x[4]).join(' '))}}});
