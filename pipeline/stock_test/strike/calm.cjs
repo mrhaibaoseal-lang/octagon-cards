@@ -1,5 +1,5 @@
 // 最後一道：逐格消掉手臂抽動。讀 site/takes.json（已排好快慢）→ 手、手肘、轉向、手指用會自動加強的平滑，超過加速度或速度上限的地方才加重 → 寫回
-const fs=require('fs');process.env.PG='r';require('./dev.cjs')(async g=>{const r=await g.evaluate(()=>{const G=__g,F=G.F,MO=G.MO,V=(x=0,y=0,z=0)=>new (G.at(F[0],'Hips').constructor)(x,y,z),QC=F[0].B.Hips.quaternion.constructor,Q=()=>new QC(),U=MO.bones,rep=[];
+const fs=require('fs');process.env.PG=process.env.PG||'r';require('./dev.cjs')(async g=>{const r=await g.evaluate(()=>{const G=__g,F=G.F,MO=G.MO,V=(x=0,y=0,z=0)=>new (G.at(F[0],'Hips').constructor)(x,y,z),QC=F[0].B.Hips.quaternion.constructor,Q=()=>new QC(),U=MO.bones,rep=[];
  const gs=(a,m,s)=>{const n=a.length/m,o=new Float64Array(a.length),r=Math.ceil(s*3),W=[];let S=0;for(let k=-r;k<=r;k++){const w=Math.exp(-k*k/2/s/s);W.push([k,w]);S+=w}for(let i=0;i<n;i++)for(let c=0;c<m;c++){let v=0;for(const [k,w] of W)v+=a[Math.max(0,Math.min(n-1,i+k))*m+c]*w;o[i*m+c]=v/S}return o};
  const LV=[.8,1.5,2.5,4,6,8.5,12,16,22];
  const calm=(a,m,acc,spd,unit)=>{const n=a.length/m;if(unit==1)for(let i=1;i<n;i++){let d=0;for(let c=0;c<m;c++)d+=a[i*m+c]*a[i*m-m+c];if(d<0)for(let c=0;c<m;c++)a[i*m+c]*=-1}const S=LV.map(s=>gs(a,m,s)),L=new Float64Array(n);let o;const mk=()=>{const l=gs(L,1,3);o=new Float64Array(a.length);for(let i=0;i<n;i++){const x=Math.min(LV.length-1.001,l[i]),k=x|0,z=x-k;let N=0;for(let c=0;c<m;c++){o[i*m+c]=S[k][i*m+c]*(1-z)+S[k+1][i*m+c]*z;N+=o[i*m+c]**2}if(unit){N=Math.sqrt(N);for(let c=0;c<m;c++)o[i*m+c]/=N}}};mk();
@@ -14,4 +14,4 @@ const fs=require('fs');process.env.PG='r';require('./dev.cjs')(async g=>{const r
     const fit=(b,child,q,from,to)=>{const ax=child.position.clone().normalize().applyQuaternion(q),d=to.clone().sub(from).normalize();f.setq(b,Q().setFromUnitVectors(ax,d).multiply(q))};fit(A,B,Z(0),a,e);fit(B,D,Z(1),e,h);f.setq(D,Z(2));
     for(const b of ['Arm','ForeArm','Hand']){const u=U.indexOf('mixamorig'+t.s+b),q=f.B[t.s+b].quaternion.toArray(),z=n*m+u*4;let d=0;if(n)for(let c=0;c<4;c++)d+=q[c]*out[i][z-m+c];for(let c=0;c<4;c++)out[i][z+c]=Math.round(q[c]*(d<0?-1:1)*1e5)}}})}
   T.f.forEach((x,i)=>{for(let j=0;j<out[i].length;j+=4){const u=U[(j%m)>>2];if(/(Left|Right)(Arm|ForeArm|Hand)$/.test(u))for(let c=0;c<4;c++)out[i][j+c]=out[i][j+c]/10}x.q=out[i].map(v=>+v.toFixed(1));})}
- return JSON.stringify(MO)});fs.writeFileSync('/tmp/w/site/takes.json',r);console.log('calm',r.length)});
+ return JSON.stringify(MO)});fs.writeFileSync('/tmp/w/site/'+(process.env.OUT||'takes.json'),r);console.log('calm',r.length)});
