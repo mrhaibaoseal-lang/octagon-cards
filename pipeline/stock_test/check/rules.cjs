@@ -91,7 +91,7 @@ module.exports = [
   { id: '兩腳離地', judge(T) {
     const out = [];
     for (const [p, who] of people(T)) {
-      const r = longest(runs(T.n, n => apart(T, n) && Math.min(p.joints[n][10][1], p.joints[n][11][1]) > .05));
+      const r = longest(runs(T.n, n => apart(T, n) && !(T.jump && who == '紅' && sec(n) > T.jump[0] - .12 && sec(n) < T.jump[1] + .1) && Math.min(p.joints[n][10][1], p.joints[n][11][1]) > .05));
       if (r && r[1] - r[0] >= 4) out.push({ bad: r[1] - r[0] >= 8, who: who + '方', t: sec(r[0]), text: `兩腳都沒踩到地（${span(r)}）` });
     }
     return out;
