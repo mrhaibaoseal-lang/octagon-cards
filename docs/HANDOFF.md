@@ -2,12 +2,12 @@
 
 > 格式見 `AGENTS.md` §1：最新在最上方，每筆約 5 行，只留 3 筆。舊方向的紀錄在 `docs/archive/HANDOFF_LEGACY.md` 與 `HANDOFF_ARCHIVE.md`。
 
-## 2026-12-23 · Claude Opus 5.6（Makhachev 套進對打動作，等使用者看）
+## 2026-12-23 · Claude Opus 5.6（Makhachev 套進對打動作：使用者先接受）
 - 站立五招換成 Makhachev 對 Topuria，兩人各出手一版；左架用鏡像，實測可行。試看頁 https://claude.ai/artifact/GtHiCYfNpiik6n6WPFfa62 ，遊戲本體沒動。
 - 腳本、做法、教訓：`pipeline/stock_test/matchup/README.md`；備份：專案檔案 `gameplay/對打試作/`。
 - 驗證：60fps 穿模與抽動、手臂累積扭轉、視線、脖子、貼地都量過；獨立挑錯三輪。殘留 2～5 公分的手腳擦過（一兩格）；沒在真 iPhone 上跑、聲音沒聽過。
-- 使用者看過說脖子有問題：Makhachev 抬頭時喉嚨折出一圈皮，已用 `matchup/neckblend.js` 抹順。之後又說脖子還有銜接縫：頭和身體改成漸層融合（`matchup/neckfade.js`，兩人都套），試看頁已更新，等使用者再看。
-- 下一步（Opus）：照使用者回饋修；通過後把纏鬥、地面動作也套到他身上。
+- 使用者看過說脖子有問題：Makhachev 抬頭時喉嚨折出一圈皮，已用 `matchup/neckblend.js` 抹順。之後又說脖子還有銜接縫：頭和身體改成漸層融合（`matchup/neckfade.js`，兩人都套）。使用者 2026-12-23 看過說「有好一點 先這樣吧」：先接受，之後做近景時脖子要再加強。
+- 下一步（Opus）：把纏鬥、地面動作也套到他身上，並把脖子融合套到站立、纏鬥、地面試看頁。
 
 ## 2026-12-23 · Claude Opus 5.6（站立打擊：低踢、中踢、高踢、格擋、被擊倒）
 - 做了五段站立動作的試看頁，全部是真人對打的連續片段；遊戲本體沒動。腳本與做法在 `pipeline/stock_test/strike/README.md`。
