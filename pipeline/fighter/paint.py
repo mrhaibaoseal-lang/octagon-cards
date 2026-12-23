@@ -6,7 +6,7 @@ pre=pre.replace("B=np.load('base.npz')","B=dict(np.load('base.npz')); K_=np.load
 pre=pre.replace("c=np.array([q[0],.3051,.0975])","c=B['v'][B['left_eye' if sg>0 else 'right_eye']>.5].mean(0)").replace("(.15*ss(.0","(.21*ss(.0").replace("site/","v3/")
 # 貼圖上的分區照原本的臉算，光影才用誇張後的臉
 pre=pre.replace("p=(v[tri]*W[...,None]).sum(1);","pn=(v[tri]*W[...,None]).sum(1); p=(V1[tri]*W[...,None]).sum(1); lmC=lm; lm=LM0; ").replace("P=grid(p);","P=grid(pn);",1)
-pre=pre.replace("D['d'][:,None]","(D['d']-.6*D['db'])[:,None]"); exec(pre)
+pre=pre.replace("D['d'][:,None]","(D['d']-.6*D['db'])[:,None]+D['off']"); exec(pre)
 p1=p; p=pn
 from scipy.cluster.vq import kmeans2
 from scipy.spatial import cKDTree as KD
@@ -74,6 +74,9 @@ rest=src_[src_.index("key=np.round(uv*1e5)"):src_.index("ok=out&(cen[:,1]>.12)")
 Hm,Bm=grid(hair),grid(brow); dark=ss(52,30,grid(C[:,0])); LMZ=lmC; cen=v[T].mean(1); ok=out&(cen[:,1]>.12)
 P_,N1,d,U=scatter(ss(.6,.9,Hm)*dark,9000,ok); b=(P_[:,1]<LMZ[57,1]-.002)&((N1[:,1]<-.05)|(rg.random(len(P_))<.22)); P_,N1,U=P_[b],N1[b],U[b]; ch=ss(lc[1],LMZ[8,1]+.01,P_[:,1]); hs_=lambda nm,P,N,U,F,L,R,**k:(lambda q:add(nm,q[0],q[1],q[2],np.repeat(U,len(q[0])//len(P),0)))(strands(P,N,F,L,R,**k))
 
+if CF['beard']['tufts']:      # 下巴鬍子邊緣的短毛束，讓輪廓不是一條乾淨的線
+    P_,N1,d,U=scatter(grid(bm),CF['beard']['tufts'],out&(cen[:,1]<LMZ[8,1]+.022)&(cen[:,2]>.03)&(cen[:,1]>.12)); F0=np.c_[P_[:,0]*3,-np.ones(len(P_)),np.full(len(P_),.25)]
+    hs_('Tufts',P_,N1,U,F0,rg.uniform(.004,.009,len(P_)),rg.uniform(.0005,.0009,len(P_)),flat=.4,lift=.25,ns=3,bend=.7)
 ey=src_[src_.index('# 眼球'):src_.index("eye('EyeReal'")].replace("site/","site2/"); exec(ey); eye('EyeBold',lin((168,146,140)),lin(CF['eyes']['iris']),lin(CF['eyes']['iris_light']),lin((12,6,14)),.012)
 sc.export('v3/bold.glb'); print({k:len(g.faces) for k,g in sc.geometry.items()})
 Image.open('site2/Bold_col.webp').resize((1000,1000)).save('v3/bold.jpg')

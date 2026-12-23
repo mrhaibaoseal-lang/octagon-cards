@@ -35,7 +35,7 @@ for k in (0, 1):
         dp, dr = dark(lp), dark(lr)
         def cover(m, y0, y1, x0, x1): return m[int(y0):int(y1), int(x0):int(x1)].mean() * 100
         box = (q[33, 1] + 14, mo[:, 1].min() - 6, mo[:, 0].min() + 8, cx); rule('人中鬍子濃度差', cover(dr, *box) - cover(dp, *box), 15, '個百分點')
-        box = (mo[:, 1].mean(), chin, q[5, 0], cx); rule('下半臉鬍子濃度差', cover(dr, *box) - cover(dp, *box), None, '個百分點')   # 手繪陰影也會變暗，量不準，交給看圖的人判斷
+        box = (mo[:, 1].mean(), chin, q[5, 0], cx); rule('下半臉鬍子濃度差', cover(dr, *box) - cover(dp, *box), 15, '個百分點')   # 抓得到太滿、下巴太尖；抓不到太稀
         def line(L):                                  # 額頭膚色與頭頂髮色的中間值＝髮線
             c = int(q[27, 0]); ys = []; top = tp + int(.10 * face); L = GF(L, 2)
             for x in range(c - int(.18 * face), c + int(.18 * face), 3):

@@ -44,7 +44,7 @@ def beard(p,soft):
     top=np.interp(th,BT,BY); bot=np.interp(th,BT,BB); bot=bot+BC['edge_rough']*(.5*vn(200)+.5*vn(600)) if BC['edge_rough'] and len(p)==len(p0) else bot
     top=top+.0022*vn(260)[:len(y)] if len(y)==len(p) else top
     b=ss(top+soft,top-soft,y)*ss(bot-soft,bot+soft,y)*ss(94,86,th)*ss(.035,.060,z+.03*ss(30,60,th))
-    hw_=np.interp(y,[.208,.216,.226],[.024,.015,.004]); soul=ss(hw_+.004,hw_-.002,x)*ss(.2265,.2230,y)*ss(.200,.205,y)*(z>.09); b=np.maximum(b,soul*BC['soul_patch'])*BC['density']
+    hw_=np.interp(y,[.208,.216,.226],[.024,.015,.004])*BC['soul_width']; soul=ss(hw_+.004,hw_-.002,x)*ss(.2265,.2230,y)*ss(.200,.205,y)*(z>.09); b=np.maximum(b,soul*BC['soul_patch'])*BC['density']
     must=ss(.2375,.2400,y)*ss(.2495,.2465,y)*ss(.031,.022,x)*ss(.095,.110,z)
     corner=ss(.0235,.028,x)*ss(.038,.033,x)*ss(.2440,.2390,y)*ss(.215,.222,y)*ss(.080,.095,z); must=np.maximum(must,1.6*corner)*min(1,BC['mustache'])
     return b,must
@@ -66,5 +66,9 @@ thv,hv,dv,fv=scalp(v,.007)
 thick=(HC['thick'][0]+HC['thick'][1]*fv)*dv; thick=np.where((thv<50)&(v[:,1]>.355),np.maximum(thick,HC['front_thick']),thick)
 bv,mv=beard(v,.006); lm=cfg.canon(BF['lm'],BF)
 chin=np.exp(-((v-lm[8]-[0,.002,-.004])**2).sum(1)/.024**2)
-D['d']=bv*(BC['thick']+BC['chin_thick']*chin)+.0003*mv+thick*hv*(1-ears); D['db']=0*D['db']; np.savez('v2/disp.npz',**D)
+D['d']=bv*(BC['thick']+BC['chin_thick']*chin)+.0003*mv+thick*hv*(1-ears); D['db']=0*D['db']
+# 鬍子外形：side 往兩側撐寬下巴、drop 往下長、forward 往前；0＝只沿皮膚長厚
+xv,yv,zv=v[:,0],v[:,1],v[:,2]; low_=ss(.222,.196,yv)*bv*ss(.02,.06,zv); sx=np.tanh(xv/.012)
+off=np.stack([sx*BC['side']*low_*ss(.004,.022,np.abs(xv))*ss(.066,.045,np.abs(xv)),-BC['drop']*ss(.206,.180,yv)*bv*ss(.05,.09,zv)*ss(.060,.040,np.abs(xv)),BC['forward']*low_*ss(.050,.025,np.abs(xv))],1); D['off']=off
+np.savez('v2/disp.npz',**D)
 g=np.zeros((2048,2048,3)); g[ys,xs]=np.clip(lab2rgb(C[None])[0],0,1); Image.fromarray((g*255).astype(np.uint8)).resize((1200,1200)).save('alb.jpg')
