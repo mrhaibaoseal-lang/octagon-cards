@@ -1,0 +1,11 @@
+{
+  "stance": "orthodox",
+  "guard": {"hip": [0.0, 0.03, -0.088], "tilt": 3, "crunch": 3, "yaw": 22, "lead_foot": [0.10, -0.325, 0.083], "rear_foot": [-0.145, 0.27, 0.122], "lead_toe": -16, "rear_toe": -48, "knees": [[-0.15, -1.5, 0.5], [-0.65, -1.3, 0.5]]},
+  "hip_blend": [45, 12],
+  "knee_smooth": 750,
+  "hip_fill": [0.020, 0.006],
+  "scale": [0.912, 0.925, 0.929],
+  "head_scale": 0.984,
+  "shorts": {"waist": 1.045, "hem": 0.600},
+  "ink": true
+}

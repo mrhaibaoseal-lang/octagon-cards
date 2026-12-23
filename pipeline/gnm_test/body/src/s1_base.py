@@ -5,9 +5,9 @@ from bl_ext.user_default.mpfb.services.humanservice import HumanService as H
 from bl_ext.user_default.mpfb.services.targetservice import TargetService as T
 TD = W + '/ext/user_default/mpfb/data/targets/'
 HEIGHT = 1.83
-b = H.create_human(scale=.1, macro_detail_dict={
+b = H.create_human(scale=.1, macro_detail_dict={**{
     "gender": 1., "age": .5, "muscle": .86, "weight": .50, "proportions": .80, "height": .5, "cupsize": .5, "firmness": .5,
-    "race": {"asian": .05, "caucasian": .85, "african": .10}})
+    "race": {"asian": .05, "caucasian": .85, "african": .10}}, **CFG.get("macro", {})})
 LR = lambda t, w: {t % 'l': w, t % 'r': w}
 tg = {
  'torso/torso-muscle-pectoral-incr': .15, 'torso/measure-shoulder-dist-decr': .15, 'torso/measure-hips-circ-decr': .45, 'legs/measure-thigh-circ-decr': .4, 'legs/measure-calf-circ-decr': .2, 'torso/torso-muscle-dorsi-incr': .4, 'stomach/stomach-tone-incr': .8, 'torso/torso-scale-depth-incr': .1, 'neck/measure-neck-circ-incr': .5,
@@ -23,6 +23,7 @@ tg = {
  'mouth/mouth-scale-horiz-incr': .3, 'mouth/mouth-angles-down': .25, 'mouth/mouth-laugh-lines-in': .1, 'mouth/mouth-lowerlip-volume-incr': .15, 'mouth/mouth-upperlip-volume-incr': .1,
  **LR('ears/%s-ear-wing-decr', .3), **LR('ears/%s-ear-scale-decr', .2), **LR('ears/%s-ear-flap-incr', .3),
 }
+tg.update(CFG.get('targets', {}))
 for t, w in tg.items(): T.load_target(b, TD + t + '.target.gz', weight=w)
 bpy.context.view_layer.objects.active = b; b.select_set(True)
 bpy.ops.object.shape_key_remove(all=True, apply_mix=True)
@@ -59,6 +60,19 @@ for m in list(b.modifiers):
 for n in list(gi):
     if n.startswith(('joint-', 'helper-', 'Joint', 'Helper')): b.vertex_groups.remove(b.vertex_groups[n])
 print('body verts', len(b.data.vertices), eyes, [x.name for x in rig.data.bones][:70])
+if CFG.get('hip_blend'):   # 骨盆與大腿的權重抹開：原本只在鼠蹊一條線上切換，大腿一抬就在髖部外側折出台階
+    n_hip, n_knee = CFG['hip_blend']; me = b.data; c_ = getco(me); E_ = np.array([e.vertices[:] for e in me.edges]); dg_ = np.bincount(E_.ravel(), minlength=len(c_)).astype(float); WM = np.zeros((len(c_), len(b.vertex_groups)))
+    for v in me.vertices:
+        for g in v.groups: WM[v.index, g.group] = g.weight
+    in_ = np.abs(c_[:, 0]) < .30; zh = ss_(.72, .82, c_[:, 2]) * ss_(1.36, 1.20, c_[:, 2]) * in_; zk = ss_(.40, .46, c_[:, 2]) * ss_(.64, .58, c_[:, 2]) * in_
+    for z_, n_ in ((zh, n_hip), (zk, n_knee)):
+        for _ in range(n_):
+            q_ = np.zeros_like(WM); np.add.at(q_, E_[:, 0], WM[E_[:, 1]]); np.add.at(q_, E_[:, 1], WM[E_[:, 0]]); WM += .5 * z_[:, None] * (q_ / dg_[:, None] - WM)
+    WM /= np.maximum(WM.sum(1), 1e-9)[:, None]
+    for i in np.nonzero(zh + zk > 0)[0]:
+        for k_ in range(WM.shape[1]):
+            if WM[i, k_] > .003: b.vertex_groups[k_].add([int(i)], float(WM[i, k_]), 'REPLACE')
+            else: b.vertex_groups[k_].remove([int(i)])
 bpy.ops.wm.save_as_mainfile(filepath=OUT + '/s1.blend')
 if '--shot' in sys.argv:
     b.data.materials.clear(); b.data.materials.append(mat('clay', (.55, .42, .35), .5))
