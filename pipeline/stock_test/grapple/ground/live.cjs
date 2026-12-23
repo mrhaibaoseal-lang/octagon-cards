@@ -1,0 +1,4 @@
+// 真的讓頁面自己播（不是跳到某一秒），用假時鐘每格 1/60 秒：列出播完一輪花多久、哪裡卡住。node live.cjs [段名…]
+process.env.DEVJS='';require('./devr.cjs')(async g=>{const K=process.argv.slice(2);
+const r=await g.evaluate(async K=>{window.HOLD_=0;const G=__g,bar=document.getElementById('bar'),out=[];const src=(await(await fetch('/rapp.js')).text());return {has:/HOLD_/.test(src),keys:Object.keys(G.MO.takes)}},K);
+const ks=K.length?K:r.keys;for(const k of ks){const o=await g.evaluate(async k=>{const G=__g,t=G.MO.takes[k],L=(t.n-1)/60+1.1;const b=document.querySelector(`[data-t="${k}"]`);window.STEP_=1;window.HOLD_=0;b.click();let n=0,p=-1,st={},wrap=0,max=0,back=0;while(n<60*12){window.TICK_(1/60);n++;const v=window.NOW_();if(v<p-.5){wrap=1;break}if(v<p-1e-6)back++;if(v-p<.012&&p>=0){const h=p.toFixed(1);st[h]=(st[h]||0)+1}p=v}return k+' 原長'+L.toFixed(2)+' 實播'+(n/60).toFixed(2)+(wrap?'':' ✗ 播不完')+(back?' ✗ 倒退'+back+'格':'')+' 慢下來(秒:格)'+JSON.stringify(st)},k);console.log(o)}});
