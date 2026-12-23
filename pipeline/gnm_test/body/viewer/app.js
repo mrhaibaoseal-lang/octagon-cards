@@ -13,9 +13,10 @@ const strokes = (g, w, h, n, ang, L, W, col, a = .3) => { for (let i = 0; i < n;
 /* 材質 */
 const N = '\nvN=normalize((vec4(transformedNormal,0.)*viewMatrix).xyz);vP=(modelMatrix*vec4(transformed,1.)).xyz;';
 const bold = (o, s, hair) => { const m = new THREE.MeshBasicMaterial({ ...o, side: 2 }); m.onBeforeCompile = q => {
-  q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN,vP;').replace('#include <project_vertex>', '#include <project_vertex>' + N);
-  q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN,vP;').replace('#include <opaque_fragment>', `vec3 n=normalize(vN),e=normalize(cameraPosition-vP);float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11)),f=1.-abs(dot(n,e))+.10*(lum-.2);
+  q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN,vP;varying float vK;\n#ifndef USE_UV1\nattribute vec2 uv1;\n#endif').replace('#include <project_vertex>', '#include <project_vertex>' + N + 'vK=uv1.x;');
+  q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN,vP;varying float vK;').replace('#include <opaque_fragment>', `vec3 n=normalize(vN),e=normalize(cameraPosition-vP);float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11)),f=1.-abs(dot(n,e))+.10*(lum-.2);
   float r=smoothstep(.62,.68,f)*smoothstep(.0,.2,dot(n,normalize(vec3(${-.85 * s},.35,-.45)))),k=smoothstep(.76,.82,f)*smoothstep(.1,.35,dot(n,normalize(vec3(${.8 * s},.2,-.5))));
+  r*=1.-clamp(vK,0.,1.);k*=1.-clamp(vK,0.,1.);
   outgoingLight=mix(outgoingLight,vec3(.10,.62,.72),r*${hair ? '.5' : '.85'});outgoingLight=mix(outgoingLight,vec3(.85,.20,.32),k*${hair ? '.4' : '.65'});
   #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'b' + s + !!hair; return m; };
 const y2k = (o, s, gloss) => { const m = new THREE.MeshBasicMaterial({ ...o, side: 2 }); m.onBeforeCompile = q => {

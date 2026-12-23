@@ -45,17 +45,17 @@ def guard(rig, t=None):
         R = Matrix.Rotation(math.radians(yaw - base), 3, 'Z'); P.setrot(s_ + 'Foot', R)
         if s_ == 'Right':
             ax = R @ X; P.rot('RightFoot', ax, 13); P.rot('RightToeBase', ax, -13)
-    for s_, hd, pole, d1, pn, tw in (('Left', (.105, -.490, 1.285), (.24, -.22, .3), (-.12, -.62, .78), (-.70, .70, .0), 25), ('Right', (-.070, -.325, 1.265), (-.26, -.16, .3), (.16, -.60, .80), (.70, .70, .0), 25)):
+    for s_, hd, pole, d1, pn, tw in (('Left', (.105, -.490, 1.285), (.24, -.22, .3), (-.12, -.62, .78), (-.70, .70, .0), -14), ('Right', (-.070, -.325, 1.265), (-.26, -.16, .3), (.16, -.60, .80), (.70, .70, .0), -20)):
         # 兩手都跟著下巴走：後手貼著下巴右側護臉，前手在下巴高度往前探
         if 1:
             P.up(); chin = P.b[PRE + 'Head'].matrix @ P.r[PRE + 'Head'].matrix_local.inverted() @ Vector((0, -.165, 1.575)); hd = chin + Vector(REAR if s_ == 'Right' else LEAD)
         hd = Vector(hd) + (Vector((.006 * f(1, .1), .010 * f(2, .3), .009 * f(2, .12))) if s_ == 'Left' else Vector((.004 * f(1, .3), .006 * f(2, .55), .007 * f(2, .2))))
         P.ik(s_ + 'Arm', s_ + 'ForeArm', s_ + 'Hand', hd, pole, None, tw if s_ == 'Left' else -tw)
-        d1 = N(P.h(s_ + 'Hand') - P.h(s_ + 'ForeArm')) + Vector((0, 0, .12))   # 手腕打直：拳頭順著前臂
+        d1 = N(P.h(s_ + 'Hand') - P.h(s_ + 'ForeArm')) + Vector((0, 0, .04))   # 手腕打直：拳頭順著前臂
         W0 = P.rest(s_ + 'Hand'); I, M, K, Th = (P.rest(s_ + 'Hand' + q + '1') for q in ('Index', 'Middle', 'Pinky', 'Thumb'))
         d0 = N(M - W0); p0 = N((I - K).cross(d0)); p0 = p0 if p0.dot(P.rest(s_ + 'HandThumb3') - I) > 0 else -p0
         RH = frame(Vector(d1), Vector(pn)) @ frame(d0, p0).transposed(); P.setrot(s_ + 'Hand', RH)
-        for q, c in (('Index', (68, 88, 48)), ('Middle', (72, 92, 50)), ('Ring', (76, 92, 50)), ('Pinky', (80, 90, 50))):
+        for q, c in (('Index', (78, 98, 58)), ('Middle', (82, 100, 60)), ('Ring', (85, 100, 60)), ('Pinky', (88, 98, 58))):
             fn = f'{s_}Hand{q}'; dd = N(P.rest(fn + '2') - P.rest(fn + '1')); ax = N(RH @ N(dd.cross(p0)))
             for i, a in enumerate(c): P.rot(fn + str(i + 1), ax, a)
         # 拇指壓在食指、中指前面

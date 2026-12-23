@@ -11,7 +11,7 @@ b = H.create_human(scale=.1, macro_detail_dict={
 LR = lambda t, w: {t % 'l': w, t % 'r': w}
 tg = {
  'torso/torso-muscle-pectoral-incr': .15, 'torso/measure-shoulder-dist-decr': .15, 'torso/measure-hips-circ-decr': .45, 'legs/measure-thigh-circ-decr': .4, 'legs/measure-calf-circ-decr': .2, 'torso/torso-muscle-dorsi-incr': .4, 'stomach/stomach-tone-incr': .8, 'torso/torso-scale-depth-incr': .1, 'neck/measure-neck-circ-incr': .5,
- **LR('arms/%s-upperarm-muscle-incr', .6), **LR('arms/%s-upperarm-shoulder-muscle-incr', .55), **LR('arms/%s-lowerarm-muscle-incr', .2), **LR('hands/%s-hand-scale-incr', .35),
+ **LR('arms/%s-upperarm-muscle-incr', .6), **LR('arms/%s-upperarm-shoulder-muscle-incr', .55), **LR('arms/%s-lowerarm-muscle-incr', .2), **LR('hands/%s-hand-scale-incr', .2), **LR('hands/%s-hand-fingers-diameter-incr', .6), **LR('hands/%s-hand-fingers-length-decr', .35),
  # 臉
  'head/head-oval': .35, 'head/head-square': .1, 'head/head-fat-decr': .35, 'head/head-age-incr': .1, 'head/head-back-scale-depth-incr': .2,
  'chin/chin-bones-incr': .4, 'chin/chin-width-incr': .3, 'chin/chin-prominent-incr': .35, 'chin/chin-height-incr': .15, 'chin/chin-cleft-incr': .3,

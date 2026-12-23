@@ -11,6 +11,19 @@ def evalco(o):
 def edges(me):
     E = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', E); E = E.reshape(-1, 2); return E, np.bincount(E.ravel(), minlength=len(me.vertices)).astype(float)
 
+def span(c, z):
+    """布料繃過兩邊臀部：每個高度取後側外輪廓的凸包，把股溝拉平，只留淺淺的凹。"""
+    c = c.copy(); y0 = np.median(c[:, 1]); back = c[:, 1] > y0; dy = np.zeros(len(c))
+    for h in np.arange(HEM, WAIST + .004, .004):
+        q = np.nonzero(back & (np.abs(z - h) < .007) & (np.abs(c[:, 0]) < .19))[0]; own = q[np.abs(z[q] - h) <= .002001]
+        if len(q) < 8 or not len(own): continue
+        up = []
+        for x, y in c[q][np.argsort(c[q, 0])][:, :2]:
+            while len(up) > 1 and (up[-1][0] - up[-2][0]) * (y - up[-2][1]) - (up[-1][1] - up[-2][1]) * (x - up[-2][0]) >= 0: up.pop()
+            up.append((x, y))
+        up = np.array(up); dy[own] = np.maximum(np.interp(c[own, 0], up[:, 0], up[:, 1]) - c[own, 1], 0)
+    dy *= (1 - .10 * np.exp(-(c[:, 0] / .02) ** 2)) * ss(.868, .905, z) * ss(.125, .085, np.abs(c[:, 0])); c[:, 1] += dy; print('股溝最深填', round(dy.max() * 100, 1), 'cm'); return c
+
 def build():
     bpy.ops.wm.append(filepath=OUT + '/s1.blend', directory=OUT + '/s1.blend/Object/', filename='Body'); s = bpy.data.objects['Body.001']; s.name = 'Shorts'
     bm = bmesh.new(); bm.from_mesh(s.data)
@@ -34,6 +47,7 @@ def build():
     bpy.context.view_layer.objects.active = s; m = s.modifiers.new('s', 'SUBSURF'); m.levels = 2; bpy.ops.object.modifier_apply(modifier='s')
     c = getco(s.data); E, d = edges(s.data); z = c[:, 2]; r0 = c.copy()
     rim = np.bincount(E.ravel(), minlength=len(c)); c2 = smooth(c, E, d, 60); f = ss(WAIST, WAIST - .03, z) * ss(HEM, HEM + .03, z); c = c + (c2 - c) * f[:, None]
+    c = span(c, z); c = c + (smooth(c, E, d, 10) - c) * f[:, None]
     setco(s.data, c); n = getno(s.data)
     fl = .0045 + .002 * ss(.93, HEM, z) ; fl = np.where(z > WAIST - .05, .0045 + (.010 - .0045) * ss(WAIST - .03, WAIST - .055, z), fl)
     n[:, 2] *= .2; n /= np.linalg.norm(n, axis=1)[:, None]; c = c + n * fl[:, None]
@@ -61,6 +75,8 @@ if __name__ == '__main__':
     E_, d_ = edges(me_); setco(me_, fix(getco(me_), R_.reshape(-1, 3).astype(float), t_.reshape(-1, 3), E_, d_, rig))
     E, d = edges(s.data); c = getco(s.data); R = np.empty(len(c) * 3, np.float32); s.data.attributes['rest'].data.foreach_get('vector', R); R = R.reshape(-1, 3); z = R[:, 2]
     c = c + (smooth(c, E, d, 14) - c) * (ss(WAIST, WAIST - .05, z) * ss(HEM, HEM + .02, z))[:, None]
+    wb = ((R[:, 1] > np.median(R[:, 1])) * np.exp(-(R[:, 0] / .075) ** 4) * ss(.855, .895, z) * ss(WAIST - .004, WAIST - .03, z))[:, None]
+    for _ in range(140): c = c + (smooth(c, E, d, 1) - c) * wb   # 後側中線的稜磨平
     bv = BVHTree.FromPolygons([v.co for v in body.data.vertices], [p.vertices[:] for p in body.data.polygons])
     setco(s.data, c); n = getno(s.data); wr = np.sin(z * 210 + 9 * np.sin(R[:, 0] * 30) + 6 * np.sin(R[:, 1] * 26)) * .0011 * np.exp(-((z - .90) / .06) ** 2); c = c + n * wr[:, None]
     for i in range(len(c)):

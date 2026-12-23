@@ -69,18 +69,18 @@ def gloves(M):
         th_ = np.zeros(len(c)); th_ += .0026
         pd = np.stack([v, u - ku_i], 1); wv = max(kv) - min(kv); lo, hi = min(kv) - .010, max(kv) + .010
         sd = sdpoly(pd, rounded([(lo, -.050), (hi, -.056), (hi, .040), (lo, .034)], 2))
-        tt = np.clip(sd / .012, 0, 1); padh = .0115 * np.sqrt(1 - (1 - tt) ** 2) * dor
+        tt = np.clip(sd / .020, 0, 1); padh = .0105 * np.sqrt(1 - (1 - tt) ** 2) * dor
         for a, b in ((0, 1), (1, 2), (2, 3)):                                                       # 指縫
-            mid = (kv[a] + kv[b]) / 2; padh -= .0045 * np.exp(-((v - mid) / .0028) ** 2) * dor * (sd > 0) * ss(-.03, -.012, pd[:, 1])
-        padh -= .0040 * np.exp(-((pd[:, 1] - .010) / .0026) ** 2) * dor * (sd > 0) + .0030 * np.exp(-((pd[:, 1] + .024) / .0024) ** 2) * dor * (sd > 0)
+            mid = (kv[a] + kv[b]) / 2; padh -= .0016 * np.exp(-((v - mid) / .0030) ** 2) * dor * (sd > 0) * ss(-.03, -.012, pd[:, 1])
+        padh -= .0014 * np.exp(-((pd[:, 1] - .010) / .0030) ** 2) * dor * (sd > 0) + .0010 * np.exp(-((pd[:, 1] + .024) / .0024) ** 2) * dor * (sd > 0)
         th_ += padh
         A = (c - Wr) @ ((Wr - El) / np.linalg.norm(Wr - El))                                        # 沿前臂：<0 是袖口
-        st = ss(-.050, -.047, A) * ss(-.008, -.011, A); th_ += .0042 * st + .0010 * ss(-.012, -.02, A)
-        ang = np.arctan2((c - Wr) @ ac, (c - Wr) @ pn); th_ += .0018 * st * ss(.15, .19, ang) * ss(1.5, 1.46, ang)       # 魔鬼氈的搭片
+        st = ss(-.050, -.047, A) * ss(-.008, -.011, A); th_ += .0020 * st + .0010 * ss(-.012, -.02, A); th_ += .0045 * np.exp(-((A - .004) / .016) ** 2)
+        ang = np.arctan2((c - Wr) @ ac, (c - Wr) @ pn); th_ += .0010 * st * ss(.15, .19, ang) * ss(1.5, 1.46, ang)       # 魔鬼氈的搭片
         # 平滑厚度前的皮膚凹凸（指甲、掌紋不要透出來）
         E = np.empty(len(g.data.edges) * 2, np.int32); g.data.edges.foreach_get('vertices', E); E = E.reshape(-1, 2); dg = np.bincount(E.ravel(), minlength=len(c)).astype(float)
         from s2_sculpt import smooth as SM
-        c2 = SM(c, E, dg, 8); rim = np.zeros(len(c), bool); cnt = {}
+        kn = np.exp(-(np.maximum(np.abs(A - .012) - .022, 0) / .012) ** 2)[:, None]; pdw = ss(0, .010, sd)[:, None] * dor[:, None]; c2 = SM(c, E, dg, 8); c3 = SM(c, E, dg, 60); c2 = c2 + (c3 - c2) * np.maximum(kn * .7, pdw * .8); rim = np.zeros(len(c), bool); cnt = {}
         for p in g.data.polygons:
             for e in p.edge_keys: cnt[e] = cnt.get(e, 0) + 1
         be = [e for e, k in cnt.items() if k == 1]

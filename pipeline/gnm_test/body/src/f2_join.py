@@ -57,7 +57,7 @@ post += disp
 import json as _j   # 手套蓋住的手腕往內縮，不讓皮膚從護腕和手套之間穿出來
 for S_ in ('Left', 'Right'):
     A_ = np.array(rig.data.bones['mixamorig:' + S_ + 'ForeArm'].head_local); B_ = np.array(rig.data.bones['mixamorig:' + S_ + 'Hand'].head_local); R_ = attr(me, 'rest').astype(float); L_ = np.linalg.norm(B_ - A_); u_ = (B_ - A_) / L_; t_ = (R_ - A_) @ u_ / L_
-    far = np.linalg.norm(R_ - B_, axis=1) < .10; w_ = ss(.86, .92, t_) * ss(1.34, 1.24, t_) * far; setco(me, post); post -= getno(me) * (w_ * .005)[:, None]
+    far = np.linalg.norm(R_ - B_, axis=1) < .10; w_ = ss(.86, .92, t_) * ss(1.34, 1.24, t_) * far; setco(me, post); post -= getno(me) * (w_ * .0025)[:, None]
 setco(me, post)
 hide = ((fz > .635) & (fz < 1.012) & ~arm) | ((tt > .82) & (tt < 1.10) & arm & (X[:, 0] > .4)) | (fp > .85) | ((Q(fr) > CUT + .016) & (X[:, 0] < .13))
 keepfaces(body, ~hide); names = ['Body', 'Shorts', 'GloveL', 'GloveR']
@@ -87,9 +87,13 @@ if '--shot' in sys.argv:
     fs = []; tag = 's' if '--stand' in sys.argv else 'g'
     for o in sc.objects:
         if o.type == 'MESH': o.scale = SC
-    for i, (a, t, d) in enumerate(((-15, (0, 0, .85), 4.1), (90, (0, 0, .85), 4.1), (0, (0, -.05, 1.45), 1.5), (90, (0, -.05, 1.45), 1.5)) if tag == 's' else ((-64, (0, 0, .85), 4.1), (64, (0, 0, .85), 4.1), (38, (0, -.1, 1.1), 2.9), (180, (0, 0, .85), 4.1), (-64, (-.03, -.3, 1.36), .85), (0, (0, -.1, 1.25), 1.9))): fs.append(f'{OUT}/{tag}{i}.png'); shot(fs[-1], a, t, d, 75, res=(560, 860), spp=6)
+    for i, (a, t, d) in enumerate(((-15, (0, 0, .85), 4.1), (90, (0, 0, .85), 4.1), (0, (0, -.05, 1.45), 1.5), (90, (0, -.05, 1.45), 1.5)) if tag == 's' else ((-64, (0, 0, .85), 4.1), (64, (0, 0, .85), 4.1), (38, (0, -.1, 1.1), 2.9), (180, (0, 0, .85), 4.1), (150, (0, .0, .95), 2.0), (110, (0, .0, 1.0), 2.4))): fs.append(f'{OUT}/{tag}{i}.png'); shot(fs[-1], a, t, d, 75, res=(560, 860), spp=6)
     sheet(fs, f'{OUT}/f2_{tag}.jpg')
 if '--stop' in sys.argv: sys.exit()
+if bold:   # 邊光遮罩（存在第二組 UV）：背脊、股溝那一帶不是外輪廓，不畫邊光
+    for n in ('Body', 'Shorts'):
+        m = bpy.data.objects[n].data; r = attr(m, 'rest').astype(float); k = ss(-.045, -.02, r[:, 0]) * ss(.135, .10, r[:, 0]) * ss(.0, .03, r[:, 1]) * (ss(.84, .875, r[:, 2]) * ss(1.50, 1.44, r[:, 2]))
+        l = np.empty(len(m.loops), np.int32); m.loops.foreach_get('vertex_index', l); u = m.uv_layers.new(name='rimkill'); u.data.foreach_set('uv', np.c_[k, np.zeros(len(k))][l].astype(np.float32).ravel()); m.uv_layers.active_index = 0
 FR, LEN, N = 30, 3.2, 24
 for o in sc.objects:
     if o.type != 'MESH': continue
