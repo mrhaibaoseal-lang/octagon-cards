@@ -1,3 +1,3 @@
 # 重建＋全部檢查
 cd /tmp/w/strike; python3 build.py; node bake.cjs | sed 's/"第[1-6]輪[^"]*",//g'; node calm.cjs
-for k in ${KS:-low mid high block ko}; do (PG=r node near.cjs $k; PG=r node chk.cjs $k | grep 腳; PG=r node jerk.cjs $k | grep -v '無\|==') > /tmp/w/a_$k & [ $k = mid ] && wait; done; wait; cat /tmp/w/a_*
+for k in ${KS:-low mid high block ko}; do (PG=r node near.cjs $k; PG=r node chk.cjs $k | grep 腳; PG=r node foot.cjs $k | grep -v 0.00 | awk "NR%2" >/tmp/w/ft_$k; PG=r node jerk.cjs $k | grep -v '無\|==') > /tmp/w/a_$k & [ $k = mid ] && wait; done; wait; cat /tmp/w/a_*
