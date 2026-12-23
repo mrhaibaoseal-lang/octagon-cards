@@ -1,0 +1,2 @@
+const fs=require('fs');const k=process.argv[2];require('./dev.cjs')(async g=>{const t=Date.now();const r=await g.evaluate(k=>{const a=__dev.stat(k);__dev.solve(k);return [a,__dev.stat(k),__g.MO.takes[k].lock]},k);console.log(k,JSON.stringify(r[0],null,1),JSON.stringify(r[1],null,1),JSON.stringify(r[2]),(Date.now()-t)/1000,'秒');
+ fs.writeFileSync('ad_'+k+'.json',await g.evaluate(k=>JSON.stringify(Object.fromEntries(Object.entries(__dev.AD[k]).map(([a,v])=>[a,v.map(x=>[...x])]))),k))});

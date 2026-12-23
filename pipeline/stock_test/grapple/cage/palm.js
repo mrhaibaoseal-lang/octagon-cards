@@ -1,0 +1,18 @@
+/* 手掌貼住對方：掌心朝向皮膚、手指彎到碰到為止。GW＝抓住的程度，cap＝抓的是哪根肢體 */
+const GW = [{}, {}], FQ = [{}, {}];
+const seg = (a, b, r) => p => { const u = b.clone().sub(a), t = cl(p.clone().sub(a).dot(u) / u.lengthSq()), n = p.clone().sub(a.clone().addScaledVector(u, t)), l = n.length(); return [l - r, n.divideScalar(l || 1)]; };
+const surf = (P, vi) => { const v = F[vi]; if (P.cap) return P.cap(); if (P.sk) { const K = trunk(v); return p => { const [o, d] = deep(vi, K, p, 0); return [-o, d]; }; } return null; };
+const palms = () => F.forEach((f, i) => { initHand(f); for (const s of SDS) { const G = GW[i][s] || { w: 0, g: .15 }, h = f.hd[s], B = f.B[s + 'Hand'], S = G.w > .01 && G.P ? surf(G.P, 1 - i) : null, out = [G.g, G.g, G.g, G.g, G.g];
+  if (S) { const w = G.w, L = d => f.local(at(f, s + 'Hand').add(d)).sub(f.local(at(f, s + 'Hand'))).normalize(), q0 = f.rq(B); for (let it = 0; it < 3; it++) { const W = at(f, s + 'Hand'), fa = W.clone().sub(at(f, s + 'ForeArm')).normalize(), [, e0] = S(W.clone().addScaledVector(fa, .05)), e = e0.clone(), d = fa.clone().addScaledVector(e, -fa.dot(e)); if (d.length() < .15) d.addScaledVector(V(0, 1, 0).addScaledVector(e, -e.y), .3); d.normalize(); d.lerp(fa, .12).normalize(); const nn = e.clone().negate(); nn.addScaledVector(d, -nn.dot(d)).normalize();
+      const dl = L(d), nl = L(nn), x = dl.clone().cross(nl), m = (a, b, c) => Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a, b, c)), hx = h.d.clone().cross(h.n), Rt = m(dl, nl, x).multiply(m(h.d, h.n, hx).invert());
+      // 前臂分擔一半以上的轉腕，手腕才不會擰成麻花
+      const fl = L(fa), cur = f.rq(B), dq = Rt.clone().multiply(cur.clone().invert()), tw = 2 * Math.atan2(V(dq.x, dq.y, dq.z).dot(fl), dq.w), tt = Math.atan2(Math.sin(tw), Math.cos(tw)); f.turn(f.B[s + 'ForeArm'], fl, tt * .6 * w); f.setq(B, f.rq(B).slerp(Rt, w));
+      const C = W.clone().addScaledVector(d, .075), o = Math.max(.027 - S(C)[0], .030 - S(W)[0]); const q1 = f.rq(B); grab(f, s, 1, W.addScaledVector(e, cl(o, -.05, .05) * w), at(f, s + 'ForeArm')); f.setq(B, q1); }
+    f.w.updateMatrixWorld(true); f.upd(); [...FG, 'Thumb'].forEach((q, k) => { let g = 1; for (; g > .12; g -= .05) { finger(f, s, q, g); f.B[s + 'Hand' + q + '1'].updateMatrixWorld(true); const a = at(f, s + 'Hand' + q + '3'), t = f.B[s + 'Hand' + q + '3'].localToWorld(h.tip[q].clone()); if (Math.min(S(t)[0], S(a)[0] + .002) < .011) break; } out[k] = out[k] + (Math.min(1, g) - out[k]) * w; }); }
+  FQ[i][s] = out; fingers(f, s, out); f.w.updateMatrixWorld(true); f.upd(); } });
+/* 兩顆頭錯開，耳朵貼耳朵，不是臉對臉疊在一起 */
+let HS = {}; const HL = f => { const h = at(f, 'Head'); return h.addScaledVector(h.clone().sub(at(f, 'Neck')).normalize(), .08); };
+const headGap = () => { const a = HL(F[0]), b = HL(F[1]), u = at(F[1], 'Hips').sub(at(F[0], 'Hips')).setY(0).normalize(), l = V(-u.z, 0, u.x), e = a.clone().sub(b); return { l, s: e.dot(l), r: Math.hypot(e.dot(u), e.y) }; };
+const headSign = () => { let S = 0; for (let n = 0; n < D.n; n += 6) { poseRaw(n / 60); const g = headGap(); S += g.s * Math.exp(-((g.r / .25) ** 2)); } HS[TK] = Math.sign(S) || 1; };
+const tip = (f, m) => { for (const [b, k, L] of [['Spine2', .22, .38], ['Neck', .5, .2], ['Head', .28, .13]]) { const p = at(f, b), r = HL(f).sub(p).normalize(), ax = f.local(p.clone().add(r.cross(m))).sub(f.local(p)); if (ax.length() > 1e-5) f.turn(f.B[b], ax.normalize(), Math.min(.45, m.length() * k / L)); } };
+const headsApart = () => { const sg = HS[TK]; if (!sg || TK == 'rise') return; for (let k = 0; k < 2; k++) { const { l, s, r } = headGap(), want = .20 * (1 - sm(.27, .40, r)), o = want - s * sg; if (o <= 0) return; const m = o * .5; tip(F[0], l.clone().multiplyScalar(sg * m)); tip(F[1], l.clone().multiplyScalar(-sg * m)); } };

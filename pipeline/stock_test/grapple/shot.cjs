@@ -1,0 +1,7 @@
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
+const MT={js:'text/javascript',json:'application/json',html:'text/html',webp:'image/webp',glb:'model/gltf-binary'};
+(async()=>{const [,,out,take,ts,orb='0',W='420',H='330',cols='5']=process.argv;const s=http.createServer((q,r)=>{const p='/tmp/w/site'+q.url.split('?')[0];if(!fs.existsSync(p)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MT[path.extname(p).slice(1)]||'text/plain'});r.end(fs.readFileSync(p))}).listen(0);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const g=await b.newPage({viewport:{width:+W,height:+H}});g.on('console',m=>/GPU stall|GL Driver/.test(m.text())||console.log(m.text()));g.on('pageerror',e=>console.log('ERR',e.message));
+await g.goto(`http://localhost:${s.address().port}/${process.env.PG||'g'}.html#clean`);await g.waitForFunction("window.READY",null,{timeout:25000});
+const T=ts.split(',').map(Number);const r=await g.evaluate(([k,T,o,W,H,c])=>{const O=document.createElement('canvas');O.width=W*c;O.height=H*Math.ceil(T.length/c);const x=O.getContext('2d');x.font='14px sans-serif';T.forEach((t,i)=>{__g.set(k,t,o);x.drawImage(__g.R.domElement,i%c*W,(i/c|0)*H,W,H);x.fillStyle='#fff';x.fillText(t.toFixed(2),i%c*W+6,(i/c|0)*H+16)});return O.toDataURL('image/jpeg',.88)},[take,T,+orb,+W,+H,+cols]);
+fs.writeFileSync(out,Buffer.from(r.split(',')[1],'base64'));await b.close();s.close()})();

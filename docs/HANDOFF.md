@@ -3,20 +3,19 @@
 > 格式見 `AGENTS.md` §1：最新在最上方，每筆約 5 行，只留 3 筆。舊方向的紀錄在 `docs/archive/HANDOFF_LEGACY.md` 與 `HANDOFF_ARCHIVE.md`。
 
 ## 2026-12-23 · Claude Opus 5.6（第一批三位的頭：Holloway、Poirier、Pereira）
-- 使用者看第一版說「三個頭型都有問題、都不夠像、Pereira 眼皮腫」。已改第二版：照照片輪廓修頭型（`shape.py`）、重畫眼睛、鬢角髮線；**等使用者看**，對照圖在 project files `fighters/batch1/heads_vs_photos_v2.jpg`。
-- 驗證：頭型輪廓、眼皮、五官比例改成硬性檢查，三位全過，上一版 Pereira 會被擋下；獨立挑錯 1 次；Makhachev 重建仍完全相同。沒重跑認人測試（太鬆）、沒在真 iPhone 上跑。
-- 使用者接著說「佩雷拉人中的鬍子不像」：三位的上唇鬍和嘴唇都改成照照片量的形狀，放大圖 `fighters/batch1/mustache_vs_photos.jpg`，等他看。
-- 沒修完：Holloway 嘴角略往下、Pereira 眉頭略尖。Pereira 是光頭（比賽造型）。備份在 `fighters/<名字>_work/`。
-- 下一步：使用者認可後，接 main 的 `pipeline/gnm_test/fighters/` 身體（PR 4 已合併），把頭和身體的設定檔合成一份；本檔會跟 main 衝突，合併時處理。
+- 使用者看過三輪：頭型不像、Pereira 眼皮腫、人中鬍子不像、「越改越不像」。最後換作法：臉型不再放大（`exaggerate` 1.0），五官用本人照片的細節（`photoface.py`），不再手畫加重。盲比三位都是新版比較像；還沒給使用者看。
+- 驗證：頭型輪廓、眼皮、五官比例、上唇鬍都是硬性檢查，三位全過；Makhachev 重建完全相同。沒在真 iPhone 上跑。
+- 使用者已定案「2000 年主機風」，手繪版不再往下調。
+- 下一步：照 `pipeline/stock_test/y2k/`（PR 12）把三位換成照片貼圖、低面數，接 `pipeline/gnm_test/fighters/` 的身體，遊戲鏡頭下跟照片並排，三位都過才給使用者看。
 
-## 2026-12-23 · Claude Opus 5.6（量產選手工具：頭）
-- 使用者同意加速計畫：Opus 5.6 製作、出圖前先檢查與認人、一批 3 位一起看；像本人優先於速度。做法見 `pipeline/fighter/README.md`。
-- 驗證：設定檔重建的 Makhachev 跟認可版逐位元相同；故意做壞的 5 種都抓得到；認人測試大圖與小圖都選中本人。
-- Makhachev 的頭髮和鬍子改過，使用者說「超好看」，定案為 `configs/makhachev.json`，也是新選手的預設畫法；成品在 project files `fighters/makhachev_work/v2_hair/`（多一個 `Tufts` 網格＝鬍子邊緣短毛）。
-- 下一步：接上身體（另一工作串在做）的設定，再試做 Holloway、Poirier、Pereira；先確認五官換算在第二張臉上正確。
+## 2026-12-23 · Claude Opus 5.6（接入 GPT 的騎乘砸拳、修好播放卡住）
+- 使用者說 GPT 做的騎乘砸拳「非常好」，已用 `ground/impglb.py` 接進地面試看頁，節奏和姿勢沒改。動畫主要仍由我們做，方向在工作串「規劃 EA UFC 風格動畫方向」。
+- 修好播放器的撞擊停頓：舊寫法會讓重擊停 2～3 秒，第三版砸拳更是永遠卡在最後一拳。交件前必跑 `ground/live.cjs`。地面、籠邊、前四段三個試看頁都已修（只換播放器，動作沒動；舊檔備份在專案檔案 `gameplay/舊版播放器備份/`）。站立頁用另一套播放器，停頓最長 0.155 秒，沒有這個錯。
+- 抱摔、防摔、推開脫離、起身站著時的低頭和長脖子已修（`ground/stand.cjs`），地面八段全部通過 `check.cjs`。
+- 還沒做：籠邊五段手臂慢慢轉圈、腳滑、側壓轉騎乘身體重疊。
 
-## 2026-12-23 · Claude Sonnet（第二位選手 Makhachev：頭定案）
-- 使用者看過上色版說「很像了」，頭就定這版；做法與備份位置見 `pipeline/gnm_test/makhachev/README.md`。
-- 使用者決定：骨架、身體、動畫全部共用；每人只改體型（輕／中／重範本）、膚色、刺青，加上頭和短褲；不做女選手；專屬動作第一版不做。
-- 驗證：同鏡頭疊照片比過、多角度放大看過；還沒接身體、沒在真 iPhone 上跑。Makhachev 左架，打算用鏡像動作（未實測）。
-- 下一步：做身體（`docs/NEW_FIGHTER.md` 步驟 5～7），以 Topuria 的身體為共用基底調體型；★身體灰模或上色先給使用者看。
+## 2026-12-23 · Claude Opus 5.6（動畫改由使用者外包給 GPT）
+- 砸拳第三版也不過（「比之前更糟糕」），使用者決定把動畫外包給 GPT，這邊停止修動畫。試看頁已拿掉砸拳，其他段維持原樣。
+- 交接包在專案檔案 `gameplay/GPT動畫交接/`（規格、選手模型、16 段範例 GLB），不進 repo。範例由 `pipeline/stock_test/grapple/ground/exglb.py` 從 `takes.json` 轉出，60fps、雙人、Mixamo 骨頭名稱。
+- 下一步：GPT 交回 GLB 後，寫反向匯入（GLB → `takes.json`），用交件檢查 `check.cjs` 跑過，再放試看頁。
+- 沒做完：抱摔、防摔、推開脫離的低頭和脖子；籠邊手臂轉圈（新算法套了一半，會快速翻轉，沒放上線）。

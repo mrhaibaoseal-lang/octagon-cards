@@ -45,3 +45,6 @@
 - 下巴鬍子不能是球形或 V 字尖：用 `beard.side`／`drop` 撐出形狀，`chin_thick` 設 0，`bottom_y` 不要畫到脖子上。
 
 照片、模型、貼圖不進 repo。`three` 用 `npm pack three@0.170.0` 取得。
+
+## 五官用照片（2026-12-23）
+使用者嫌 Pereira「太誇張、越改越不像」：原因是臉型放大 1.15 倍，又每輪把眉毛、鬍子、嘴唇手畫加重。新選手一律 `head.exaggerate: 1.0`，並填 `head.photo`（`use`：[照片編號, 權重]；`amount` 暗處濃度；`stubble` 鬍渣；`red` 唇色；`crisp` 清晰度），由 `photoface.py` 把照片細節投到貼圖上。改 `exaggerate` 或 `lid` 後要重跑 `exaggerate.py`、`post.py cari`、`skull.py`、`eyes.py`、`pose.py`。
