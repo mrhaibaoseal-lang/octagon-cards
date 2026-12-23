@@ -5,7 +5,7 @@ import { clone } from './SkeletonUtils.js';
 const $ = i => document.getElementById(i), V = (...a) => new THREE.Vector3(...a), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const R = new THREE.WebGLRenderer({ antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.toneMapping = THREE.NoToneMapping; document.body.prepend(R.domElement);
 const cam = new THREE.PerspectiveCamera(22, 1, .1, 60), C = new OrbitControls(cam, R.domElement); C.enableDamping = true; C.dampingFactor = .08; C.enablePan = false; C.minAzimuthAngle = -.42; C.maxAzimuthAngle = .42; C.minPolarAngle = 1.22; C.maxPolarAngle = 1.58; C.minDistance = 1.2; C.maxDistance = 14;
-const LINES = 448, YAW = 64 * Math.PI / 180, GAP = .60, SC = [.935, .929, .935];
+const LINES = 448, YAW = 64 * Math.PI / 180, GAP = .60, SC = [.912, .929, .925];
 let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 const ctex = (w, h, f, o = {}) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; Object.assign(t, o); return t; };
 const tex = async (n, low) => { const r = await fetch(`./${n}.webp`); if (!r.ok) throw Error(n); const i = await createImageBitmap(await r.blob(), { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new THREE.Texture(i); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; if (low) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } else t.anisotropy = 8; t.needsUpdate = true; return t; };

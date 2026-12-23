@@ -56,6 +56,9 @@ if __name__ == '__main__':
         if o.type == 'MESH':
             for m in list(o.modifiers): o.modifiers.remove(m)
             setco(o.data, P[o.name])
+    from flex import fix
+    me_ = body.data; me_.calc_loop_triangles(); t_ = np.empty(len(me_.loop_triangles) * 3, np.int32); me_.loop_triangles.foreach_get('vertices', t_); R_ = np.empty(len(me_.vertices) * 3, np.float32); me_.attributes['rest'].data.foreach_get('vector', R_)
+    E_, d_ = edges(me_); setco(me_, fix(getco(me_), R_.reshape(-1, 3).astype(float), t_.reshape(-1, 3), E_, d_, rig))
     E, d = edges(s.data); c = getco(s.data); R = np.empty(len(c) * 3, np.float32); s.data.attributes['rest'].data.foreach_get('vector', R); R = R.reshape(-1, 3); z = R[:, 2]
     c = c + (smooth(c, E, d, 14) - c) * (ss(WAIST, WAIST - .05, z) * ss(HEM, HEM + .02, z))[:, None]
     bv = BVHTree.FromPolygons([v.co for v in body.data.vertices], [p.vertices[:] for p in body.data.polygons])

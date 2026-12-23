@@ -5,24 +5,24 @@ from s2_sculpt import ss, smooth
 from s3_pose import guard, stand
 from s6_bake import attr, edges, keepfaces, fvals, fituv
 from mathutils.bvhtree import BVHTree
-T_ = W + '/../'; PRE = 'mixamorig:'; KIND = sys.argv[1]; bold = KIND == 'bold'; SC = np.array([.935, .935, .929]); HS = 1.08 if bold else 1.05
+T_ = W + '/../'; PRE = 'mixamorig:'; KIND = sys.argv[1]; bold = KIND == 'bold'; SC = np.array([.912, .925, .929]); HS = 0.984 if bold else 0.984
 bpy.ops.wm.open_mainfile(filepath=OUT + '/s5.blend'); sc = bpy.context.scene; body = bpy.data.objects['Body']; rig = bpy.data.objects['Rig']; me = body.data; J = json.load(open(OUT + '/marks.json'))['joints']
 (stand if '--stand' in sys.argv else guard)(rig); P = {b.name: np.array(b.matrix @ rig.data.bones[b.name].matrix_local.inverted()) for b in rig.pose.bones}
 R = attr(me, 'rest').astype(float); post = getco(me); E, dg = edges(me)
 bv = BVHTree.FromPolygons([Vector(x) for x in post], [p.vertices[:] for p in me.polygons]); from scipy.spatial import cKDTree
 gi = {g.index: g.name for g in body.vertex_groups}; WB = [{gi[g.group]: g.weight for g in v.groups if gi[g.group].startswith(PRE)} for v in me.vertices]; tree = cKDTree(R)
-CUT = 1.588
+CUT = 1.578
 Q = lambda r: r[:, 2] - .35 * (r[:, 1] + .06)
 # 頭：GNM (x,y,z) → Blender (x,-z,y)，先抵消最後的壓扁
-hv = np.load(f'{T_}/v3/{KIND}_v.npz'); eyeG = np.array([0, .305, .0966]); eyeB = np.array([0, -.134, 1.738])
-def rest(v): d = (v - eyeG) * HS; return np.c_[d[:, 0], -d[:, 2], d[:, 1]] / SC + eyeB
+hv = np.load(f'{T_}/v3/{KIND}_v.npz'); eyeG = np.array([0, .305, .0966]); eyeB = np.array(json.load(open(OUT + '/marks.json'))['eyes']['l'][0]) * [0, 1, 1]
+def rest(v): d = (v - eyeG) * HS; r = np.c_[d[:, 0], -d[:, 2], d[:, 1]] / SC + eyeB; k = ss(1.635, 1.575, r[:, 2] - .35 * (r[:, 1] + .06)) * ss(-.125, -.08, r[:, 1]); r[:, 0] *= 1 + .04 * k; r[:, 1] += .05 * k * (r[:, 1] + .03) / .06 * .3; return r
 def pose(r, ws):
     o = np.zeros_like(r); h = np.c_[r, np.ones(len(r))]
     for n in {k for w in ws for k in w}:
         w = np.array([x.get(n, 0.) for x in ws]); o += (h @ P[n].T)[:, :3] * w[:, None]
     return o
 def weights(r):
-    q = Q(r); a = ss(1.530, 1.605, q); _, i = tree.query(r); out = []
+    q = Q(r); a = ss(1.545, 1.625, q); _, i = tree.query(r); out = []
     for k in range(len(r)):
         w = dict(WB[i[k]]); s = sum(w.values()) or 1; w = {n: x / s * (1 - a[k]) for n, x in w.items()}; w[PRE + 'Head'] = w.get(PRE + 'Head', 0) + a[k]; out.append({n: x for n, x in w.items() if x > .002})
     return out
@@ -46,16 +46,20 @@ print('下巴 Q', Q(rest(np.array([[0, .1838, .1268]]))), '頭頂 z', rest(hv['v
 # 身體：切掉頭，藏住短褲與手套裡的皮膚
 fr = fvals(me, R); X = fr.copy(); X[:, 0] = np.abs(X[:, 0]); El, Ha = np.array(J['l-elbow']), np.array(J['l-hand']); tt = (X - El) @ (Ha - El) / ((Ha - El) @ (Ha - El))
 palm = np.array([w.get(PRE + 'LeftHand', 0) + w.get(PRE + 'RightHand', 0) for w in WB]); fp = np.array([palm[list(p.vertices)].min() for p in me.polygons]); fz = fr[:, 2]; arm = X[:, 0] > .26
-hb = parts[0]; hv_ = BVHTree.FromPolygons([v.co for v in hb.data.vertices], [p.vertices[:] for p in hb.data.polygons]); qb = Q(R); zone = (qb > 1.515) & (np.abs(R[:, 0]) < .125) & (qb < 1.64); disp = np.zeros_like(post); w = ss(1.520, CUT - .016, qb)
+hb = parts[0]; hv_ = BVHTree.FromPolygons([v.co for v in hb.data.vertices], [p.vertices[:] for p in hb.data.polygons]); qb = Q(R); zone = (qb > 1.515) & (np.abs(R[:, 0]) < .125) & (qb < 1.64); disp = np.zeros_like(post); w = ss(1.505, CUT - .016, qb)
 for i in np.nonzero(zone & (w > 0))[0]:   # 身體的脖子順著頭的脖子長上去
     q, n, _, d = hv_.find_nearest(Vector(post[i]))
-    if d < .06: disp[i] = (np.array(q) - np.array(n) * .0004 - post[i]) * w[i]
+    if d < .06: disp[i] = (np.array(q) - np.array(n) * (.0004 + .0035 * float(ss(CUT - .002, CUT + .008, qb[i]))) - post[i]) * w[i]
 z = (zone * ss(CUT - .012, CUT - .022, qb))[:, None]
 for _ in range(60):
     s_ = np.zeros_like(disp); np.add.at(s_, E[:, 0], disp[E[:, 1]]); np.add.at(s_, E[:, 1], disp[E[:, 0]]); disp += .5 * z * (s_ / np.maximum(dg, 1)[:, None] - disp)
 post += disp
+import json as _j   # 手套蓋住的手腕往內縮，不讓皮膚從護腕和手套之間穿出來
+for S_ in ('Left', 'Right'):
+    A_ = np.array(rig.data.bones['mixamorig:' + S_ + 'ForeArm'].head_local); B_ = np.array(rig.data.bones['mixamorig:' + S_ + 'Hand'].head_local); R_ = attr(me, 'rest').astype(float); L_ = np.linalg.norm(B_ - A_); u_ = (B_ - A_) / L_; t_ = (R_ - A_) @ u_ / L_
+    far = np.linalg.norm(R_ - B_, axis=1) < .10; w_ = ss(.86, .92, t_) * ss(1.34, 1.24, t_) * far; setco(me, post); post -= getno(me) * (w_ * .005)[:, None]
 setco(me, post)
-hide = ((fz > .635) & (fz < 1.012) & ~arm) | ((tt > .82) & (tt < 1.02) & arm & (X[:, 0] > .4)) | (fp > .85) | ((Q(fr) > CUT + .016) & (X[:, 0] < .13))
+hide = ((fz > .635) & (fz < 1.012) & ~arm) | ((tt > .82) & (tt < 1.10) & arm & (X[:, 0] > .4)) | (fp > .85) | ((Q(fr) > CUT + .016) & (X[:, 0] < .13))
 keepfaces(body, ~hide); names = ['Body', 'Shorts', 'GloveL', 'GloveR']
 for n in names: fituv(bpy.data.objects[n])
 def dump(o):
@@ -83,7 +87,7 @@ if '--shot' in sys.argv:
     fs = []; tag = 's' if '--stand' in sys.argv else 'g'
     for o in sc.objects:
         if o.type == 'MESH': o.scale = SC
-    for i, (a, t, d) in enumerate(((-15, (0, 0, .85), 4.1), (90, (0, 0, .85), 4.1), (0, (0, -.05, 1.45), 1.5), (90, (0, -.05, 1.45), 1.5)) if tag == 's' else ((-64, (0, 0, .85), 4.1), (64, (0, 0, .85), 4.1), (0, (0, 0, .85), 4.1), (180, (0, 0, .85), 4.1), (-64, (0, -.05, 1.45), 1.2), (150, (0, -.05, 1.45), 1.2))): fs.append(f'{OUT}/{tag}{i}.png'); shot(fs[-1], a, t, d, 75, res=(560, 860), spp=6)
+    for i, (a, t, d) in enumerate(((-15, (0, 0, .85), 4.1), (90, (0, 0, .85), 4.1), (0, (0, -.05, 1.45), 1.5), (90, (0, -.05, 1.45), 1.5)) if tag == 's' else ((-64, (0, 0, .85), 4.1), (64, (0, 0, .85), 4.1), (38, (0, -.1, 1.1), 2.9), (180, (0, 0, .85), 4.1), (35, (.1, -.35, 1.25), .8), (0, (0, -.1, 1.25), 1.9))): fs.append(f'{OUT}/{tag}{i}.png'); shot(fs[-1], a, t, d, 75, res=(560, 860), spp=6)
     sheet(fs, f'{OUT}/f2_{tag}.jpg')
 if '--stop' in sys.argv: sys.exit()
 FR, LEN, N = 30, 3.2, 24

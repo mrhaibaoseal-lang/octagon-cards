@@ -1,5 +1,5 @@
 import bpy, numpy as np
-SC=np.array([.935,.935,.929])
+SC=np.array([.912,.925,.929])
 def setup(side):
     """回傳轉身角度與選手座標裡的主光、冷光方向。鏡頭在 -Y，左邊的選手面向 +X。"""
     s=1 if side=='L' else -1; yaw=np.radians(64)*s; k=np.array([.42*s,-.60,.72]); c=np.array([-.86*s,.42,.16]); R=np.array([[np.cos(yaw),-np.sin(yaw),0],[np.sin(yaw),np.cos(yaw),0],[0,0,1]]); u=lambda v:R.T@(v/np.linalg.norm(v)); return yaw,u(k),u(c)

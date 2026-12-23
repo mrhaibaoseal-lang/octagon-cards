@@ -64,8 +64,8 @@ def warp(co, amp):
             o[:, ax] += a * np.sin(co @ k.T + ph).mean(1)
     face = ss(1.56, 1.62, co[:, 2]); return o * amp * (1 - face)[:, None]
 
-ss_ = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); DROP = .038
-drop = lambda c: DROP * ss_(.045, .15, np.abs(c[:, 0])) * np.maximum(ss_(1.26, 1.42, c[:, 2]), ss_(.22, .27, np.abs(c[:, 0]))) * (c[:, 2] > .95)   # 肩膀整組往下，露出脖子
+ss_ = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); DROP = .0
+drop = lambda c: DROP * ss_(.01, .21, np.abs(c[:, 0])) * np.maximum(ss_(1.26, 1.42, c[:, 2]), ss_(.22, .27, np.abs(c[:, 0]))) * (c[:, 2] > .95)   # 肩膀整組往下，露出脖子
 def muscles(co, no, arm, J):
     J = {k: [v[0], v[1], v[2] + DROP * (k in ('l-shoulder', 'l-elbow', 'l-hand'))] for k, v in J.items()}
     co = co.copy(); co[:, 2] += drop(co); X = co + warp(co, .0045); X[:, 0] = np.abs(X[:, 0]); N = no.copy(); N[:, 0] *= np.sign(co[:, 0] + 1e-9)
@@ -98,7 +98,7 @@ def muscles(co, no, arm, J):
     D += T * rod(X, [(0, -.10, 1.497), (0, -.095, 1.51)], .011, -.006, 0)
     D += T * rod(X, [(.008, -.10, 1.492), (.028, -.088, 1.54), (.05, -.06, 1.60), (.066, -.022, 1.655)], .0125, .0085, .18)
     D += T * rod(X, [(.0, -.098, 1.55), (.0, -.102, 1.575)], .009, .004, 0)                                 # 喉結
-    D += T * rod(X, [(.045, .02, 1.64), (.06, .012, 1.59), (.10, .008, 1.557), (.17, .0, 1.54)], .034, .002, .25)
+    D += T * rod(X, [(.045, .02, 1.64), (.06, .012, 1.59), (.10, .008, 1.557), (.17, .0, 1.54)], .040, .012, .25)
     # ---- 背面 ----
     B = lambda *a, **k: bk * notneck * pad(xz, *a, **k)
     D += B([(-.02, 1.62), (.05, 1.61), (.10, 1.555), (.2, 1.525), (.215, 1.50), (.12, 1.455), (.06, 1.37), (.012, 1.24), (-.02, 1.24)], .0065, .03, .003, .006)
@@ -210,7 +210,7 @@ def main():
     arm = np.clip(arm, 0, 1)
     E = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', E); E = E.reshape(-1, 2); deg = np.bincount(E.ravel(), minlength=len(co)).astype(float)
     D = muscles(co, no, arm, J)
-    D *= float(os.environ.get('DEF', 1.0))
+    D *= float(os.environ.get('DEF', .8))
     D = smooth(D[:, None], E, deg, 14 if LV == 2 else 50)[:, 0]
     F = smooth(facial(co, no)[:, None], E, deg, 2 if LV == 2 else 6)[:, 0]
     co2 = nose(co + no * (D + F)[:, None])

@@ -6,15 +6,12 @@ from bl_ext.user_default.mpfb.services.targetservice import TargetService as T
 TD = W + '/ext/user_default/mpfb/data/targets/'
 HEIGHT = 1.83
 b = H.create_human(scale=.1, macro_detail_dict={
-    "gender": 1., "age": .5, "muscle": .97, "weight": .62, "proportions": .80, "height": .5, "cupsize": .5, "firmness": .5,
+    "gender": 1., "age": .5, "muscle": .86, "weight": .50, "proportions": .80, "height": .5, "cupsize": .5, "firmness": .5,
     "race": {"asian": .05, "caucasian": .85, "african": .10}})
 LR = lambda t, w: {t % 'l': w, t % 'r': w}
 tg = {
- # 身體
- 'torso/torso-muscle-pectoral-incr': .65, 'torso/torso-muscle-dorsi-incr': .35, 'torso/measure-shoulder-dist-decr': .25,
- 'stomach/stomach-tone-incr': 1., 'torso/torso-scale-depth-incr': .28, 'neck/measure-neck-circ-incr': .9,
- **LR('arms/%s-upperarm-muscle-incr', .5), **LR('arms/%s-upperarm-shoulder-muscle-incr', .35), **LR('arms/%s-lowerarm-muscle-incr', .85),
- **LR('legs/%s-upperleg-muscle-incr', .2), **LR('legs/%s-lowerleg-muscle-incr', .45), **LR('hands/%s-hand-scale-incr', .15),
+ 'torso/torso-muscle-pectoral-incr': .15, 'torso/measure-shoulder-dist-decr': .15, 'torso/measure-hips-circ-decr': .45, 'legs/measure-thigh-circ-decr': .4, 'legs/measure-calf-circ-decr': .2, 'torso/torso-muscle-dorsi-incr': .4, 'stomach/stomach-tone-incr': .8, 'torso/torso-scale-depth-incr': .1, 'neck/measure-neck-circ-incr': .5,
+ **LR('arms/%s-upperarm-muscle-incr', .6), **LR('arms/%s-upperarm-shoulder-muscle-incr', .55), **LR('arms/%s-lowerarm-muscle-incr', .2), **LR('hands/%s-hand-scale-incr', .35),
  # 臉
  'head/head-oval': .35, 'head/head-square': .1, 'head/head-fat-decr': .35, 'head/head-age-incr': .1, 'head/head-back-scale-depth-incr': .2,
  'chin/chin-bones-incr': .4, 'chin/chin-width-incr': .3, 'chin/chin-prominent-incr': .35, 'chin/chin-height-incr': .15, 'chin/chin-cleft-incr': .3,
@@ -38,9 +35,9 @@ for v in b.data.vertices:
 body = np.array(mem[gi['body']])
 z0, z1 = co[body, 2].min(), co[body, 2].max(); k = HEIGHT / (z1 - z0)
 co = (co - [0, 0, z0]) * k
-co[:, 0] *= 1 + np.where(np.abs(co[:, 0]) < .24, .055, 0) * np.exp(-((co[:, 2] - 1.12) / .10) ** 2)   # 腰比較厚實
-ss_ = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); DROP = .038
-drop = lambda c: DROP * ss_(.045, .15, np.abs(c[:, 0])) * np.maximum(ss_(1.26, 1.42, c[:, 2]), ss_(.22, .27, np.abs(c[:, 0]))) * (c[:, 2] > .95)   # 肩膀整組往下，露出脖子
+co[:, 0] *= 1 + np.where(np.abs(co[:, 0]) < .24, .03, 0) * np.exp(-((co[:, 2] - 1.12) / .10) ** 2)   # 腰比較厚實
+ss_ = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); DROP = .0
+drop = lambda c: DROP * ss_(.01, .21, np.abs(c[:, 0])) * np.maximum(ss_(1.26, 1.42, c[:, 2]), ss_(.22, .27, np.abs(c[:, 0]))) * (c[:, 2] > .95)   # 肩膀整組往下，露出脖子
 co[:, 2] -= drop(co)
 hz = np.clip((co[:, 2] - 1.52) / .09, 0, 1); hz = hz * hz * (3 - 2 * hz) * .045   # 頭放大 4.5%，配得上厚實的身體
 co = np.array([0, -.03, 1.55]) + (co - [0, -.03, 1.55]) * (1 + hz)[:, None]; setco(b.data, co)
