@@ -25,6 +25,7 @@ class Poser:
         R = frame(T - K, n1) @ frame(C - B, n0).transposed()
         s.setrot(b, Matrix.Rotation(math.radians(twist), 3, N(T - K)) @ R)
 
+REAR, LEAD = (-.078, .054, -.082), (.095, -.190, -.075)   # 手腕相對下巴尖；拳頭在手腕前上方約 9 公分
 def guard(rig, t=None):
     """t：0～1 待機循環的相位；None = 定格。"""
     f = (lambda k, ph=0.: math.sin(2 * math.pi * (k * t + ph))) if t is not None else (lambda k, ph=0.: 0.)
@@ -47,7 +48,7 @@ def guard(rig, t=None):
     for s_, hd, pole, d1, pn, tw in (('Left', (.105, -.490, 1.285), (.24, -.22, .3), (-.12, -.62, .78), (-.70, .70, .0), 25), ('Right', (-.070, -.325, 1.265), (-.26, -.16, .3), (.16, -.60, .80), (.70, .70, .0), 25)):
         # 兩手都跟著下巴走：後手貼著下巴右側護臉，前手在下巴高度往前探
         if 1:
-            P.up(); chin = P.b[PRE + 'Head'].matrix @ P.r[PRE + 'Head'].matrix_local.inverted() @ Vector((0, -.165, 1.575)); hd = chin + Vector((-.058, -.062, -.085) if s_ == 'Right' else (.075, -.235, -.075))
+            P.up(); chin = P.b[PRE + 'Head'].matrix @ P.r[PRE + 'Head'].matrix_local.inverted() @ Vector((0, -.165, 1.575)); hd = chin + Vector(REAR if s_ == 'Right' else LEAD)
         hd = Vector(hd) + (Vector((.006 * f(1, .1), .010 * f(2, .3), .009 * f(2, .12))) if s_ == 'Left' else Vector((.004 * f(1, .3), .006 * f(2, .55), .007 * f(2, .2))))
         P.ik(s_ + 'Arm', s_ + 'ForeArm', s_ + 'Hand', hd, pole, None, tw if s_ == 'Left' else -tw)
         d1 = N(P.h(s_ + 'Hand') - P.h(s_ + 'ForeArm')) + Vector((0, 0, .12))   # 手腕打直：拳頭順著前臂
