@@ -69,7 +69,7 @@ Object.assign(FX, {
   press(T) { const [A, B_] = F, h = .74, P = [1.42, 2.05, 2.62], pw = pulse(T, P, .22), dr = sm(.1, .5, T) * (1 - sm(h, h + .25, T)), pre = P.reduce((s, x) => s + G2(T, x - .16, .09), 0);
     keepFeet(A, () => { push(A, .05 * dr + .035 * pw - .05 * pre, .16 * dr + .10 * pw - .07 * pre); }); slam(B_, T, h, 1.1); for (const p of P) slam(B_, T, p + .05, .35); keepFeet(B_, () => push(B_, .018 * pw, 0));
     const al = SK(A, B_, 'Left'), ar = SK(A, B_, 'Right'), bl = SK(B_, A, 'Left'), br = SK(B_, A, 'Right');
-    hands(A, 'Right', T, [[0, null], [.36, ...ar.waist(135, 1.5, 90), .28]]); hands(A, 'Left', T, [[0, null], [.46, ...al.waist(-78, 1.35, -35), .30]]); hands(B_, 'Left', T, [[0, null], [1.02, ...bl.neck(.03, .02), .24, .09]]); hands(B_, 'Right', T, [[0, null], [1.20, ...br.over(), .26, .09]]); F.forEach(inCage); },
+    hands(A, 'Right', T, [[0, ...ar.waist(135, 1.5, 90)]]); hands(A, 'Left', T, [[0, ...al.waist(-78, 1.35, -35)]]); hands(B_, 'Left', T, [[0, ...bl.neck(.03, .02)]]); hands(B_, 'Right', T, [[0, ...br.over()]]); F.forEach(inCage); },
   // 籠邊頂膝：雙手扣後頸往下拉，膝蓋收回再頂進腹部
   knee(T) { const [A, B_] = F, H = [.56, 1.27, 1.78, 2.24], hit = pulse(T, H.map(x => x - .03), .13), pre = H.reduce((s, x) => s + G2(T, x - .20, .08), 0), st = H.reduce((s, x) => s + G2(T, x, .07), 0), dn = G2(T, 1.53, .10) + .9 * G2(T, 2.01, .10);
     keepFeet(B_, () => { push(B_, .02 * hit, 0); lean(B_, .30 * hit); B_.setHip(B_.pos(B_.B.Hips).add(V(-.05 * hit, .035 * hit, 0))); }); lean(B_, .22 * hit, [['Neck', .6], ['Head', .4]]);
@@ -85,7 +85,7 @@ Object.assign(FX, {
   // 換位脫離：藍方頂一膝、扣住、猛轉，把紅方甩上籠子
   turn(T) { const [A, B_] = F, h = 1.60, k = .50, hk = pulse(T, [k], .14), load = G2(T, .78, .10), go = sm(.85, 1.05, T) * (1 - sm(1.55, 1.75, T)), P = [2.0], pw = pulse(T, P, .22);
     lean(A, .22 * hk); push(A, -.03 * hk, 0); keepFeet(B_, () => { B_.setHip(B_.pos(B_.B.Hips).add(V(0, -.05 * load, 0))); lean(B_, .10 * load + .12 * go + .08 * pw); }); slam(A, T, h, 1.2); slam(A, T, 2.05, .35);
-    hands(A, 'Left', T, [[0, ...SK(A, B_, 'Left').biceps()], [.98, ...SK(A, B_, 'Left').neck(.03, .02), .26, .05]]); hands(A, 'Right', T, [[0, ...SK(A, B_, 'Right').over()]]); hands(B_, 'Right', T, [[0, ...SK(B_, A, 'Right').neck(.03, .03)]]); hands(B_, 'Left', T, [[0, null], [.74, ...SK(B_, A, 'Left').waist(-110, 1.9, -75, 2.1), .22]]); F.forEach(inCage); },
+    hands(A, 'Left', T, [[0, ...SK(A, B_, 'Left').biceps()], [.98, ...SK(A, B_, 'Left').neck(.03, .02), .26, .05]]); hands(A, 'Right', T, [[0, ...SK(A, B_, 'Right').over()], [1.26, ...SK(A, B_, 'Right').waist(95, 1.9, 60, 2.2), .30, .06]]); hands(B_, 'Right', T, [[0, ...SK(B_, A, 'Right').neck(.03, .03)]]); hands(B_, 'Left', T, [[0, null], [.74, ...SK(B_, A, 'Left').waist(-110, 1.9, -75, 2.1), .22]]); F.forEach(inCage); },
   // 靠籠起身：背貼鐵網，腳撐住，一節一節往上滑，最後一口氣站起來
   rise(T) { const [A, B_] = F, P = [.62, 1.12, 1.95], pw = pulse(T, P, .20), pre = P.reduce((s, x) => s + G2(T, x - .15, .08), 0);
     keepFeet(A, () => { lean(A, .06 * pre); push(A, .02 * pre, 0); }); B_.setHip(B_.pos(B_.B.Hips).add(V(0, (.03 * pw - .02 * pre) / sv.y, 0))); lean(B_, -.10 * pw, [['Neck', .6], ['Head', .4]]);
