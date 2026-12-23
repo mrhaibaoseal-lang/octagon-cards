@@ -10,6 +10,7 @@ cen=[lm[36:42].mean(0),lm[42:48].mean(0)]
 def weight(p): return np.clip(1.4*np.exp(-np.minimum(((p-cen[0])**2).sum(1),((p-cen[1])**2).sum(1))/.022**2),0,1)
 S=CF['head']['eye_symmetry']
 sym=.5*(v+v[mi]*[-1,1,1]); w=weight(v)[:,None]*S; vn=v+(sym-v)*w
+np.save('mirror.npy',mi)
 order=[45,44,43,42,47,46]                     # mirror of landmarks 36..41
 l=lm.copy()
 for i,j in zip(range(36,42),order):

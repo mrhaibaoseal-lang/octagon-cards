@@ -5,5 +5,4 @@ I=d['identity'].reshape(-1); E=d['expression'].reshape(6,383); Rr=d['rotations']
 print('id max',np.abs(I).max().round(1),'n>3',(np.abs(I)>3).sum()); print(np.round(T,2)); print(np.round(np.degrees(Rr[:,:2]),0).tolist())
 o={'neutral':g(identity=I)}
 for k in range(6): o[f'c{k}']=g(identity=I,expression=E[k],rotations=Rr[k],translation=T[k])
-print(o['c0'].min(0),o['c0'].max(0)); np.savez('mesh.npz',tri=g.triangles,**o); 
-import trimesh; trimesh.Trimesh(o['neutral'],g.triangles,process=False).export('makhachev_head.glb')
+print(o['c0'].min(0),o['c0'].max(0)); np.savez('mesh.npz',tri=g.triangles,**o)

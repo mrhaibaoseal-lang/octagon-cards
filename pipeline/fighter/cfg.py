@@ -35,3 +35,11 @@ def canon(p, b):
         return x + d
     q[:,1] = warp(q[:,1], m['y'], REF['y']); q[:,2] = warp(q[:,2], m['z'], REF['z'])
     q[:,0] = q[:,0] * (REF['x'][0] / m['x'][0]); return q
+
+
+def mouth(p, lm, CF):
+    """嘴巴座標：u＝離中線多遠（1＝嘴角），q＝高度（0＝唇峰，1＝鼻子底），s＝離唇縫多遠（以半個嘴寬為單位）。照片上量到的比例直接能用"""
+    hw = (lm[54, 0] - lm[48, 0]) / 2; cx = (lm[54, 0] + lm[48, 0]) / 2; seam = (lm[62, 1] + lm[66, 1]) / 2
+    u = np.abs(p[:, 0] - cx) / hw; line = seam + (lm[[48, 54], 1].mean() - seam) * np.clip(u, 0, 1.2) ** 2
+    s = (p[:, 1] - line) / hw; pk = seam + (CF['head']['lip_shape'] or [.3])[0] * hw
+    return u, (p[:, 1] - pk) / (lm[33, 1] - pk), s

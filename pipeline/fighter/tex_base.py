@@ -31,7 +31,7 @@ yb=lm[8,1]; yo=.020*ss(.06,.02,p[:,2]); nk=ss(yb-.004+yo,yb-.016+yo,p[:,1])*(1-s
 flat=np.stack([rm[0]-3+2.5*fbm(p,40,3),rm[1]-2+1.2*fbm(p,55,2),rm[2]-3+1.2*fbm(p,50,2)],1); ink=np.clip((rm[0]-4-C[:,0])/32,0,1)*tat; flat=flat+(np.array([30,3,6])-flat)*(.85*ink)[:,None]
 C=C+(flat-C)*nk[:,None]
 ch_=np.hypot(C[:,1],C[:,2]); lim=np.where((hair>.6)&(C[:,0]<48),7,99); C[:,1:]*=np.minimum(1,lim/np.maximum(ch_,1e-3))[:,None]
-okg=GF(grid(AL['ok']*1.),28)[ys,xs]; hm=np.median(C[(hair>.9)&(p[:,1]>lm[24,1]+.05)&AL['ok']],0); fl=hm+np.stack([7*fbm(p*[1,1,.12],900,2),0*hair,0*hair],1); kk=(ss(.97,.55,okg)*ss(.5,.9,hair)*ss(lm[24,1]+.02,lm[24,1]+.045,p[:,1]))[:,None]; C=C+(fl-C)*kk
+okg=GF(grid(AL['ok']*1.),28)[ys,xs]; hq=(hair>.9)&(p[:,1]>lm[24,1]+.05)&AL['ok']; hm=np.median(C[hq],0) if hq.any() else np.zeros(3); fl=hm+np.stack([7*fbm(p*[1,1,.12],900,2),0*hair,0*hair],1); kk=(ss(.97,.55,okg)*ss(.5,.9,hair)*ss(lm[24,1]+.02,lm[24,1]+.045,p[:,1])*hq.any())[:,None]; C=C+(fl-C)*kk
 C[:,1:]*=(1-.13*(hair<.4))[:,None]
 L=grid(C[:,0]); sk=grid((hair<.1)*(brow<.1)*1.)
 # 去打光：把大範圍明暗拉平一半，留下臉頰凹陷
