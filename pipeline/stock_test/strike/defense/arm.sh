@@ -1,6 +1,6 @@
 #!/bin/bash
 # 手臂扭轉（每一格）：最大角度＋連續累計範圍。累計用相鄰格差展開，慢慢轉一圈也抓得到。bash arm.sh [招名…]
-cd /tmp/w/strike; export PG=r; K="${*:-left right slip check wob}"; for k in $K; do STEP=1 node arm.cjs $k > /tmp/w/arm_$k & done; wait
+cd /tmp/w/strike; export PG=r; K="${*:-left right slip check}"; for k in $K; do STEP=1 node arm.cjs $k > /tmp/w/arm_$k & done; wait
 python3 - $K <<'P'
 import re,sys
 for k in sys.argv[1:]:

@@ -10,7 +10,6 @@ TAKES={
  'right':dict(clip='1596',a=22.80,b=24.30,at=23.5,hits=[]),
  'slip':dict(clip='1564',a=12.05,b=13.50,at=12.6,swap=1,hits=[],miss=[(12.65,0,'LeftHand')],lead=(1,.23)),
  'check':dict(clip='1573',a=3.62,b=5.00,at=4.11,swap=1,hits=[(4.11,0,'RightFoot','shin',1,1)]),
- 'wob':dict(clip='1631',a=38.86,b=40.95,at=39.6,hits=[(39.05,0,'LeftHand','guard',0,1),(39.295,0,'RightHand','guard',1,1),(39.59,0,'RightFoot','body',2,0)],fast=[(40.35,40.95,.72)],sway=(1,39.59),hold=(0,1.70,2.10),hold2=(1,1.75,2.15),ext=.75),
 }
 def warp(c):
     """原片時間 → 成品時間：重擊命中前加速，命中後稍慢再恢復"""

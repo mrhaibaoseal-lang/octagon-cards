@@ -1,7 +1,7 @@
-for k in left right slip check wob; do PG=r node tw.cjs $k > /tmp/w/tw_$k & done; wait
+for k in left right slip check; do PG=r node tw.cjs $k > /tmp/w/tw_$k & done; wait
 python3 - <<'P'
 import re
-for k in 'left right slip check wob'.split():
+for k in 'left right slip check'.split():
     m={}
     for l in open('/tmp/w/tw_'+k):
         t=l.split(' ')[0]
