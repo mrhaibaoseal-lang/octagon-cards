@@ -2,6 +2,14 @@
 
 > 格式見 `AGENTS.md` §1：最新在最上方，每筆約 5 行，只留 3 筆。舊方向的紀錄在 `docs/archive/HANDOFF_LEGACY.md` 與 `HANDOFF_ARCHIVE.md`。
 
+## 2026-12-23 · Claude Opus 5.6（抱摔與地面第一批五段）
+
+- 使用者嫌動畫太慢，改成整批做。先做「能打完一場」的 15 項：站立 5 項在另一個工作串；纏鬥地面 10 項在這裡。
+- 第一批做好，等使用者看：雙腿抱摔、防摔、全防守、側壓轉騎乘、十字固。試看頁 https://claude.ai/artifact/8PP7Lj59UfRoGXcJioxBr7
+- 流程與腳本：`pipeline/stock_test/grapple/ground/README.md`。整批重做約 30 秒、檢查約 50 秒。
+- 已知：騎乘時兩人下半身重疊約 9 公分（多半被擋住）；雙腿抱摔與防摔的衝刺中腳會滑；沒在真 iPhone 上看過。
+- 下一批：推開脫離、砸拳、起身、拍地（十字固已提前做）。
+
 ## 2026-12-23 · Claude Opus 5.6（籠邊纏鬥試作五段）
 - 做了壓上籠邊、籠邊頂膝、籠邊抱摔、換位脫離、靠籠起身的試看頁，籠子固定、鐵網會被壓凹和晃動。
 - 前四段用 Harmony4D 真人雙人動作，靠籠起身用 GrappleMap；扣人的手和撞擊反應是自己加的。做法與已知問題見 `pipeline/stock_test/grapple/cage/README.md`。
