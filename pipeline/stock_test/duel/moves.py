@@ -74,5 +74,12 @@ def pack(Q,P,FT):
     Q=Q.copy()
     for f in range(1,len(Q)): z=(Q[f]*Q[f-1]).sum(1)<0; Q[f][z]*=-1
     return dict(q=Q.round(4).ravel().tolist(),p=P.round(4).ravel().tolist(),foot=FT.round(4).ravel().tolist())
-R2=Ro.from_euler('y',np.pi); Q2=(R2*Ro.from_quat(Q.reshape(-1,4))).as_quat().reshape(Q.shape); FT2=FT.copy(); FT2[...,[0,2]]*=-1; FT2[...,3]+=np.pi
+# 受擊：別段對打裡真的被打到的人（都站正架）
+SRC=open('moves.py').read(); HEAD=SRC[:SRC.index('# 拆成單招')]
+for n,clip,w,t0_,t1_ in (('hL','1822',1,40.90,41.62),('hM','1566',1,6.64,7.36),('hH','1782',1,.86,1.90),('hB','1822',1,22.55,23.42)):
+    m_=two(clip)[0][1]; E_={}; exec(HEAD.replace("i,t0,t1='1800',1.,62.",f"i,t0,t1='{clip}',.1,{len(m_)/60-.2}"),E_); q_,X_=E_['D'][w]; th_=E_['th']; Fe=E_['feet'](w); a_,b_=fi(t0_),fi(t1_); r_=np.arange(a_-PAD,b_+PAD+1); Y=Ro.from_euler('y',th_[a_]+np.pi*w).as_matrix(); c0=(Fe[0][0][a_]+Fe[1][0][a_])/2*[1,0,1]
+    G=np.einsum('ij,nbjk->nbik',Y,Ro.from_quat(q_[r_].reshape(-1,4)).as_matrix().reshape(-1,22,3,3)); Fq.append(Ro.from_matrix(G.reshape(-1,3,3)).as_quat().reshape(-1,22,4)); Fp.append((X_[r_,0]-c0)@Y.T); ft=[]
+    for ball,cl,F,pit in Fe: bb=(ball[r_]-c0)@Y.T; ff=F[r_]@Y.T; ft.append(np.stack([bb[:,0],cl[r_],bb[:,2],np.unwrap(np.arctan2(ff[:,0],ff[:,2])),np.radians(pit[r_])],1))
+    ft=np.stack(ft,1); F0.append(ft); mid=ft[...,[0,2]].mean(1); out_seg[n]=dict(a=k0+PAD,b=k0+PAD+b_-a_,hits=[]); print('受擊',n,'長',round((b_-a_)/60,2),'位移',(mid[-1-PAD]-mid[PAD]).round(2)); k0+=len(r_)
+Q=np.concatenate(Fq); P=np.concatenate(Fp); FT=np.concatenate(F0); R2=Ro.from_euler('y',np.pi); Q2=(R2*Ro.from_quat(Q.reshape(-1,4))).as_quat().reshape(Q.shape); FT2=FT.copy(); FT2[...,[0,2]]*=-1; FT2[...,3]+=np.pi
 json.dump(dict(n=len(Q),bones=N,h0=.976,seg=out_seg,f=[pack(Q,P,FT),pack(Q2,P*[-1,1,-1],FT2)]),open('../../anim2/site/moves.json','w'),separators=(',',':')); print('格數',len(Q))

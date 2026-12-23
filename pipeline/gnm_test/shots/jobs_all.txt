@@ -1,0 +1,17 @@
+p1_paint.py Body bold L
+p2_head.py L
+p1_paint.py Body bold R
+p2_head.py R
+p1_paint.py Body y2k L
+p1_paint.py Shorts bold L
+p1_paint.py GloveL bold L
+p1_paint.py GloveR bold L
+p1_paint.py Shorts y2k L
+p1_paint.py GloveL y2k L
+p1_paint.py GloveR y2k L
+p1_paint.py Shorts bold R
+p1_paint.py GloveL bold R
+p1_paint.py GloveR bold R
+p1_paint.py Shorts y2k R
+p1_paint.py GloveL y2k R
+p1_paint.py GloveR y2k R
