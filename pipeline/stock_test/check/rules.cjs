@@ -61,6 +61,17 @@ module.exports = [
     }
     return out;
   } },
+  { id: '頭歪太多', judge(T) {
+    const out = [];
+    for (const [p, who] of people(T)) {
+      if (!p.pose[0].head) continue; // 舊的量測檔沒有這一項
+      for (const [k, name, warn, bad] of [[0, '往旁邊歪', 38, 55], [1, '整顆折', 52, 68]]) {
+        const m = peak(p.pose.map((q, n) => [q.head[k], n]));
+        if (m[0] > warn) out.push({ bad: m[0] > bad, who: who + '方', t: sec(m[1]), text: `${name} ${m[0].toFixed(0)} 度` });
+      }
+    }
+    return out;
+  } },
   { id: '低頭', judge(T) {
     const out = [];
     for (const [p, who, i] of people(T)) {

@@ -20,6 +20,15 @@ window.measureTake = (take, opt) => {
     return [((2 * Math.atan2(along, d.w) * DEG + 540) % 360) - 180, 2 * Math.acos(Math.min(1, Math.hypot(along, d.w))) * DEG];
   };
 
+  /* 頭相對胸口折了幾度，綁定姿勢為 0：[側歪, 總彎] */
+  const rot = m => { const q = new Quat(); m.decompose(new V3(), q, new V3()); return q; };
+  const bindInv = Object.fromEntries(['Spine2', 'Head'].map(b => [b, rot(bindWorld(b)).invert()]));
+  const headBend = f => {
+    const moved = b => rot(f.B[b].matrixWorld).multiply(bindInv[b]);
+    const up = new V3(0, 1, 0).applyQuaternion(moved('Spine2').invert().multiply(moved('Head')));
+    return [Math.atan2(Math.abs(up.x), Math.hypot(up.y, up.z)) * DEG, Math.acos(clamp(up.y)) * DEG];
+  };
+
   /* 肢體膠囊：[起點, 終點, 半徑] */
   const LIMBS = SIDES.flatMap(s => [[s + 'UpLeg', s + 'Leg', .075], [s + 'Leg', s + 'Foot', .05], [s + 'Foot', s + 'ToeBase', .04], [s + 'Arm', s + 'ForeArm', .05], [s + 'ForeArm', s + 'Hand', .04], [s + 'Hand', s + 'HandMiddle1', .045]]).concat([['Neck', 'Head', .1], ['Hips', 'Spine1', .12], ['Spine1', 'Neck', .14]]);
   const samples = (i, [a, b]) => { const p = at(i, a), q = at(i, b); return [0, .25, .5, .75, 1].map(t => p.clone().lerp(q, t)); };
@@ -54,6 +63,7 @@ window.measureTake = (take, opt) => {
         tilt: Math.acos(clamp(up.y)) * DEG, hip: A('Hips').y,
         look: (Math.asin(clamp(to.y)) - Math.asin(clamp(face[9] / Math.hypot(face[8], face[9], face[10])))) * DEG, // 正＝看太低
         neck: A('Head').sub(A('LeftArm').add(A('RightArm')).multiplyScalar(.5)).dot(nu) * 100,
+        head: headBend(f),
         waist: flat(A('LeftUpLeg').sub(A('RightUpLeg'))).angleTo(flat(A('LeftArm').sub(A('RightArm')))) * DEG,
       });
     });

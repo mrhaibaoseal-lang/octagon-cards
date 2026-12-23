@@ -1,0 +1,12 @@
+// 頭相對胸口的側歪、前後彎、左右轉（以綁定姿勢為 0），逐格。node tilt.cjs <資料夾> [段名…]
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const MT = { js: 'text/javascript', json: 'application/json', html: 'text/html', webp: 'image/webp', glb: 'model/gltf-binary' }, [dir, ...K] = process.argv.slice(2);
+(async () => { const s = http.createServer((q, r) => { const u = q.url.split('?')[0], p = path.join(dir, u == '/' ? 'index.html' : u); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(p).slice(1)] || 'text/plain' }); r.end(fs.readFileSync(p)); }).listen(0);
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), g = await b.newPage({ viewport: { width: 160, height: 120 } });
+  await g.goto(`http://localhost:${s.address().port}/`); await g.waitForFunction('window.READY', null, { timeout: 90000 });
+  const rest = JSON.parse(fs.readFileSync(path.join(dir, 'ours_rest.json')));
+  console.log(await g.evaluate(([rest, K]) => { const G = __g, F = G.F, V = G.at(F[0], 'Hips').constructor, Q = F[0].B.Hips.quaternion.constructor, D = 57.3, out = [];
+    const R = {}; for (const n of ['Spine2', 'Neck', 'Head']) R[n] = new Q().fromArray(rest[n].g).invert();
+    for (const k of K.length ? K : Object.keys(G.MO.takes)) { const N = G.MO.takes[k].n, L = [[], []]; for (let n = 0; n < N; n++) { G.set(k, n / 60, 0); F.forEach((f, i) => { const q = m => f.rq(f.B[m]).clone().multiply(R[m]), c = q('Spine2').invert(), h = c.clone().multiply(q('Head')), up = new V(0, 1, 0).applyQuaternion(h), fw = new V(0, 0, 1).applyQuaternion(h); const tw = 2 * Math.atan2(h.y, h.w) * D; L[i].push([Math.atan2(-up.x, Math.hypot(up.y, up.z)) * D, Math.atan2(up.z, up.y) * D, ((tw + 540) % 360) - 180, Math.acos(Math.min(1, up.y)) * D]); }); }
+      L.forEach((l, i) => { const m = j => { let a = 0; l.forEach((x, n) => { if (Math.abs(x[j]) > Math.abs(l[a][j])) a = n; }); return `${l[a][j].toFixed(0)}@${(a / 60).toFixed(2)}`; }, ov = l.map((x, n) => Math.abs(x[0]) > 35 ? n : -1).filter(x => x >= 0); out.push(`${k} ${'紅藍'[i]} 側歪 ${m(0)} 前後 ${m(1)} 轉 ${m(2)} 總彎 ${m(3)}` + (ov.length ? ` ｜側歪>35度 ${(ov[0] / 60).toFixed(2)}–${(ov.at(-1) / 60).toFixed(2)}（${ov.length}格）` : '')); }); }
+    return out.join('\n'); }, [rest, K])); await b.close(); s.close(); })();
