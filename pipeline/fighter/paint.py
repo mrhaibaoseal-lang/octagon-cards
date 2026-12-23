@@ -26,7 +26,8 @@ sh=smooth(sh,1); at=lambda a:(a[tri]*(W if a.ndim==1 else W[...,None])).sum(1); 
 # 切面：左右對稱分群，邊界用雜訊推歪
 X=p.copy(); X[:,0]=np.abs(X[:,0]); nX=nT.copy(); nX[:,0]*=np.sign(p[:,0]); fe=np.c_[X*38,nX*1.25]; s=rg.choice(len(p),40000,False); cen_,lab_=kmeans2(fe[s],190,iter=12,minit='++',seed=3)
 wob=np.stack([fbm(p+7*k,95,3) for k in range(3)],1)*.0026; _,cl=KD(cen_).query(np.c_[(X+wob)*38,nX*1.25],workers=4); cn=cen_[cl][:,3:]; cn/=np.linalg.norm(cn,axis=1,keepdims=True).clip(1e-9); pn_=cn.copy(); pn_[:,0]*=np.sign(p[:,0])
-nn=.62*pn_+.38*nF; nn/=np.linalg.norm(nn,axis=1,keepdims=True)
+fs_=(.62*(1-CF['hair']['facet_soft']*ss(.12,.4,np.clip(hair,0,1))*ss(.33,.36,cfg.canon(p1,np.load('base_fit.npz'))[:,1])))[:,None]   # 頭髮少用切面：短髮、光頭的頭頂才不會有硬邊
+nn=fs_*pn_+(1-fs_)*nF; nn/=np.linalg.norm(nn,axis=1,keepdims=True)
 val=np.clip(nn@KEY,-.3,1); val=val*(.55+.45*ss(.25,.75,shT+.16*fbm(p,150,2))); val=.12+.80*np.clip(val,0,1)+.14*np.clip(nn[:,1],-1,1)*.5+.10; val*=.62+.38*ss(.15,.85,aoT); cool=ss(.42,.66,nn@COOL)*ss(.25,.6,aoT)
 def ramp(t,st):
     x=np.linspace(0,1,len(st)); L_=rgb2lab(np.array(st)[None]/255.)[0]; return np.stack([np.interp(t,x,L_[:,c]) for c in range(3)],1)

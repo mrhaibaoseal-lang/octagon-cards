@@ -34,6 +34,7 @@ fsk=tone((y>.327)&(y<.340)&(x<.028)&(z>.08)); csk=tone((y>.252)&(y<.272)&(x>.028
 top=ss(.318,.350,y)*(1-ss(92,108,th)); side=ss(30,48,th)*ss(.296,.316,y)*(1-ss(92,108,th))
 dark=ss(C[:,0].mean()*0+rm[0]-6,rm[0]-18,C[:,0])*(y>.318)*(1-brow)*(th<95)
 C+=(fsk-C)*(np.maximum.reduce([top,side,dark])*(1-brow)*(1-ss(.2,.6,ear)))[:,None]
+if HC['back_soft']: skin=skin+(fsk-skin)*ss(.285,.345,y)[:,None]   # 頭皮底色往上接成額頭的顏色，短髮透出頭皮時頭頂才沒有交界線
 back=ss(88,106,th)*(ss(.236-HC['back_soft'],.236+HC['back_soft'],y) if HC['back_soft'] else y>.236)*(zone|burn)*(1-ss(.2,.6,ear)); C+=(skin-C)*back[:,None]
 hc=np.stack([HC['lab'][0]+10*vn(900)+6*vn(330)+3*vn(140),HC['lab'][1]+0*y,HC['lab'][2]+0*y],1)
 a=np.where(zone|burn,h*dens,0)[:,None]*(1-ss(.2,.6,ear))[:,None]

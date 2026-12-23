@@ -45,7 +45,8 @@
   "耳朵外翻"
  ],
  "hair": {
-  "back_soft": 0
+  "back_soft": 0,
+  "facet_soft": 0
  },
  "beard": {
   "off_ear": false

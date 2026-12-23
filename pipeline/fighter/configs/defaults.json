@@ -121,7 +121,8 @@
    0.0009
   ],
   "back_soft": 0.014,
-  "line_soft": 0.0022
+  "line_soft": 0.0022,
+  "facet_soft": 0.85
  },
  "beard": {
   "density": 1.0,

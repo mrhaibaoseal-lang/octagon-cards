@@ -103,7 +103,8 @@
     82
    ]
   ],
-  "back_soft": 0
+  "back_soft": 0,
+  "facet_soft": 0
  },
  "beard": {
   "soul_patch": 1.0,
