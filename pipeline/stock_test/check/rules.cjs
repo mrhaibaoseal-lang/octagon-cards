@@ -133,10 +133,24 @@ module.exports = [
     for (const row of T.skin) for (const [who, part, deep] of row.in) if (deep > 4.5 && part * deep > (worst[who]?.score || 0)) worst[who] = { score: part * deep, part, deep, t: row.t };
     return Object.entries(worst).filter(([, w]) => w.part > .08).map(([who, w]) => ({ bad: /頭/.test(who) ? w.deep > 8.5 && w.part > .5 : w.deep > 10 && w.part > .3, who, t: w.t, text: `有 ${(w.part * 100).toFixed(0)}% 在對方身體裡，最深 ${w.deep.toFixed(0)} 公分` }));
   } },
+  { id: '插進自己', judge(T) {
+    if (!T.skin?.[0]?.self) return null; const worst = {}; // 自己的手插進自己的肚子、胸口、大腿
+    for (const row of T.skin) for (const [who, part, deep] of row.self) if (part > .08 && deep > 2.5) { const w = worst[who] ||= { n: 0, score: 0 }; w.n++; if (part * deep > w.score) Object.assign(w, { score: part * deep, part, deep, t: row.t }); }
+    return Object.entries(worst).map(([who, w]) => ({ bad: w.part > .2 && w.deep > 4, who, t: w.t, text: `有 ${(w.part * 100).toFixed(0)}% 插進自己身體，最深 ${w.deep.toFixed(0)} 公分（${w.n} 個時間點）` }));
+  } },
   { id: '手腳互穿', judge(T) {
     const worst = {}, trunk = /Hips|Spine|Neck/;
     T.limbs.forEach((row, n) => row.forEach(([x, y, o]) => { const a = T.limbNames[x], b = T.limbNames[y]; if (trunk.test(a) || trunk.test(b)) return; const k = `紅${zh(a)}和藍${zh(b)}`; if (o > (worst[k]?.[0] || 6)) worst[k] = [o, n]; }));
     return Object.entries(worst).sort((a, b) => b[1][0] - a[1][0]).slice(0, 2).map(([who, [o, n]]) => ({ bad: false, who, t: sec(n), text: `重疊約 ${o.toFixed(0)} 公分` }));
+  } },
+  { id: '手臂穿過頭', judge(T) {
+    // 兩人都站著時，上臂和對方頭頸重疊超過 6 公分的格數；前臂繞住脖子是正常纏抱，只提醒。躺著的裸絞、三角絞不算
+    const count = {}, both = n => T.people.every(p => p.pose[n].hip > .5);
+    T.limbs.forEach((row, n) => { if (both(n)) row.forEach(([x, y, o]) => {
+      const a = T.limbNames[x], b = T.limbNames[y], arm = b == 'Neck' ? a : a == 'Neck' ? b : ''; if (o <= 6 || !/Arm$/.test(arm)) return;
+      const c = count[`${b == 'Neck' ? '紅' : '藍'}${zh(arm)}`] ||= { n: 0, t: n, max: 0, upper: !/ForeArm/.test(arm) }; c.n++; c.max = Math.max(c.max, o);
+    }); });
+    return Object.entries(count).filter(([, c]) => c.n >= 12).map(([who, c]) => ({ bad: c.upper && c.n >= 24, who, t: sec(c.t), text: `和對方的頭重疊 ${(c.n / 60).toFixed(2)} 秒，最深約 ${c.max.toFixed(0)} 公分` }));
   } },
   { id: '陷進墊子', judge(T) {
     if (!T.skin) return null; const m = peak(T.skin.map(r => [-r.low[0] * 100, r.t, r.low[1]]));

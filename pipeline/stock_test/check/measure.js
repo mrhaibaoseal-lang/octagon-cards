@@ -88,17 +88,18 @@ const measureSkin = (take, step) => {
   const thin = (L, k) => { const s = Math.max(1, Math.floor(L.length / k)); return L.filter((_, i) => i % s == 0); };
   const probes = (re, k) => names.map(L => L.map(N => thin(N.flatMap((b, i) => re.test(b) ? [i] : []), k)));
   const SETS = [['手臂', probes(/Hand|ForeArm/, 60)], ['腿', probes(/Leg$|Foot/, 60)], ['頭', probes(/^Head$/, 60)]];
+  const SELF = ['Left', 'Right'].map(d => [d == 'Left' ? '左手臂' : '右手臂', probes(RegExp(`^${d}(Hand|ForeArm)`), 50)]);
   const tris = meshes.map((L, i) => L.map((x, m) => { const N = names[i][m], I = x.geometry.index ? x.geometry.index.array : N.map((_, q) => q), o = []; for (let j = 0; j < I.length; j += 3) if (/Hips|Spine|LowerBack|Neck|Shoulder|UpLeg/.test(N[I[j]])) o.push(I[j], I[j + 1], I[j + 2]); return o; }));
   const out = [];
   for (let t = 0; t <= (D.n - 1) / 60 + 1e-6; t += step) {
     G.set(take, t, 0);
     const pos = meshes.map(L => L.map(x => { const n = x.geometry.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { x.getVertexPosition(i, p); p.applyMatrix4(x.matrixWorld); a[i * 3] = p.x; a[i * 3 + 1] = p.y; a[i * 3 + 2] = p.z; } return a; }));
-    const row = { t: +t.toFixed(2), in: [], low: [0, ''], out: [-9, ''] };
+    const row = { t: +t.toFixed(2), in: [], self: [], low: [0, ''], out: [-9, ''] };
     pos.forEach((L, i) => L.forEach((a, m) => { for (let q = 0; q < a.length / 3; q++) { const who = '紅藍'[i] + names[i][m][q]; if (a[q * 3 + 1] < row.low[0]) row.low = [a[q * 3 + 1], who]; if (D.wall != null && a[q * 3] - D.wall > row.out[0]) row.out = [a[q * 3] - D.wall, who]; } }));
-    for (const [a, b] of [[0, 1], [1, 0]]) {
+    for (const [a, b] of [[0, 1], [1, 0], [0, 0], [1, 1]]) { // 最後兩組是自己的手插進自己的軀幹、大腿
       const lo = [9, 9, 9], hi = [-9, -9, -9];
       pos[b].forEach((B, q) => { for (const u of tris[b][q]) for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], B[u * 3 + c]); hi[c] = Math.max(hi[c], B[u * 3 + c]); } });
-      for (const [name, set] of SETS) {
+      for (const [name, set] of a == b ? SELF : SETS) {
         let bad = 0, all = 0, deep = 0;
         pos[a].forEach((A, m) => { for (const i of set[a][m]) {
           all++; const x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2];
@@ -111,7 +112,7 @@ const measureSkin = (take, step) => {
           } });
           if (Math.abs(wind) / (2 * Math.PI) > .5) { bad++; deep = Math.max(deep, near); }
         } });
-        row.in.push(['紅藍'[a] + name, all ? bad / all : 0, deep * 100]);
+        (a == b ? row.self : row.in).push(['紅藍'[a] + name, all ? bad / all : 0, deep * 100]);
       }
     }
     out.push(row);
