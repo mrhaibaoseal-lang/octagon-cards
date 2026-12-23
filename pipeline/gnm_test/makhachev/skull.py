@@ -21,4 +21,3 @@ c=dict(np.load('cari_fit.npz'))
 for k in c:
     if k.startswith('v'): c[k]=c[k]+delta
 np.savez('cari.npz',**c)
-np.savez('/tmp/t/sk.npz',tri=g.triangles,a=v-[0,.27,0],b=b['v']-[0,.27,0])
