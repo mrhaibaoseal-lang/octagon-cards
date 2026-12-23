@@ -5,6 +5,10 @@ from mathutils import Vector, Matrix
 W = os.environ.get('OPUS_WORK', '/tmp/opus_fighter')
 OUT = W + '/out'
 os.makedirs(OUT, exist_ok=True)
+# 每位選手一份設定（../../fighters/*.json）；沒指定就是 Topuria 的原始數值
+import json
+CFG = json.load(open(os.environ['FIGHTER'])) if os.environ.get('FIGHTER') else {}
+SC_ = CFG.get('scale', [.912, .925, .929])
 
 def boot():
     bpy.ops.wm.read_factory_settings(use_empty=True)

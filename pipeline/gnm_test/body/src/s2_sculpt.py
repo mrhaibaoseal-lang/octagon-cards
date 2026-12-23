@@ -210,7 +210,8 @@ def main():
     arm = np.clip(arm, 0, 1)
     E = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', E); E = E.reshape(-1, 2); deg = np.bincount(E.ravel(), minlength=len(co)).astype(float)
     D = muscles(co, no, arm, J)
-    D *= float(os.environ.get('DEF', .8))
+    D *= float(os.environ.get('DEF', CFG.get('definition', .8)))
+    if 'leg_definition' in CFG: D *= 1 + (CFG['leg_definition'] / CFG['definition'] - 1) * ss(.98, .86, co[:, 2]) * (np.abs(co[:, 0]) < .30)   # 腿的肌肉線條可以另外調
     D = smooth(D[:, None], E, deg, 14 if LV == 2 else 50)[:, 0]
     F = smooth(facial(co, no)[:, None], E, deg, 2 if LV == 2 else 6)[:, 0]
     co2 = nose(co + no * (D + F)[:, None])

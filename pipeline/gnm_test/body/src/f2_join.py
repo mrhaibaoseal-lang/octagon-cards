@@ -5,7 +5,7 @@ from s2_sculpt import ss, smooth
 from s3_pose import guard, stand
 from s6_bake import attr, edges, keepfaces, fvals, fituv
 from mathutils.bvhtree import BVHTree
-T_ = W + '/../'; PRE = 'mixamorig:'; KIND = sys.argv[1]; bold = KIND == 'bold'; SC = np.array([.912, .925, .929]); HS = 0.984 if bold else 0.984
+T_ = W + '/../'; PRE = 'mixamorig:'; KIND = sys.argv[1]; bold = KIND == 'bold'; SC = np.array(SC_); HS = CFG.get('head_scale', .984)
 bpy.ops.wm.open_mainfile(filepath=OUT + '/s5.blend'); sc = bpy.context.scene; body = bpy.data.objects['Body']; rig = bpy.data.objects['Rig']; me = body.data; J = json.load(open(OUT + '/marks.json'))['joints']
 (stand if '--stand' in sys.argv else guard)(rig); P = {b.name: np.array(b.matrix @ rig.data.bones[b.name].matrix_local.inverted()) for b in rig.pose.bones}
 R = attr(me, 'rest').astype(float); post = getco(me); E, dg = edges(me)
@@ -35,7 +35,7 @@ def mk(name, r, F, uv, ws, snap=True):
     for f in m.polygons: f.use_smooth = True
     return o
 g = trimesh.load(f'{T_}/v3/{KIND}.glb').geometry; parts = []
-for n in ('Skin', 'Eye_L', 'Eye_R') + (('Tufts',) if bold else ()):
+for n in ('Skin', 'Eye_L', 'Eye_R') + (('Tufts',) if bold and 'Tufts' in g else ()):   # 頭髮用畫的選手沒有 Tufts
     x = g[n]; V = np.asarray(x.vertices, float); F = np.asarray(x.faces); U = np.asarray(x.visual.uv, float)
     if n == 'Skin':   # 依座標合併，UV 存在角上
         k = np.round(V * 1e6).astype(np.int64); _, fi, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); V2 = V[fi]; F2 = inv[F]; ok = (F2[:, 0] != F2[:, 1]) & (F2[:, 1] != F2[:, 2]) & (F2[:, 0] != F2[:, 2]); F, F2 = F[ok], F2[ok]; r = rest(V2)
@@ -59,9 +59,16 @@ for S_ in ('Left', 'Right'):
     A_ = np.array(rig.data.bones['mixamorig:' + S_ + 'ForeArm'].head_local); B_ = np.array(rig.data.bones['mixamorig:' + S_ + 'Hand'].head_local); R_ = attr(me, 'rest').astype(float); L_ = np.linalg.norm(B_ - A_); u_ = (B_ - A_) / L_; t_ = (R_ - A_) @ u_ / L_
     far = np.linalg.norm(R_ - B_, axis=1) < .10; w_ = ss(.86, .92, t_) * ss(1.34, 1.24, t_) * far; setco(me, post); post -= getno(me) * (w_ * .0025)[:, None]
 setco(me, post)
-hide = ((fz > .635) & (fz < 1.012) & ~arm) | ((tt > .82) & (tt < 1.10) & arm & (X[:, 0] > .4)) | (fp > .85) | ((Q(fr) > CUT + .016) & (X[:, 0] < .13))
+_hem = CFG.get('shorts', {}).get('hem', .600) + .035
+hide = ((fz > _hem) & (fz < 1.012) & ~arm) | ((tt > .82) & (tt < 1.10) & arm & (X[:, 0] > .4)) | (fp > .85) | ((Q(fr) > CUT + .016) & (X[:, 0] < .13))
 keepfaces(body, ~hide); names = ['Body', 'Shorts', 'GloveL', 'GloveR']
 for n in names: fituv(bpy.data.objects[n])
+_m = bpy.data.objects['Shorts'].data
+if 'zone' in _m.attributes:   # 褲管內層縮到貼圖角落，才能和外層畫不同顏色
+    _z = attr(_m, 'zone', 4)[:, 0]; _i = np.zeros(len(_m.loops), bool)
+    for p in _m.polygons:
+        if _z[list(p.vertices)].mean() > .6: _i[list(p.loop_indices)] = True
+    _u = np.empty(len(_m.loops) * 2, np.float32); _m.uv_layers[0].data.foreach_get('uv', _u); _u = _u.reshape(-1, 2) * .97; _u[_i] = _u[_i] / .97 * .02 + .975; _m.uv_layers[0].data.foreach_set('uv', _u.ravel())
 def dump(o):
     m = o.data; m.calc_loop_triangles(); t = np.empty(len(m.loop_triangles) * 3, np.int32); m.loop_triangles.foreach_get('vertices', t); l = np.empty(len(m.loop_triangles) * 3, np.int32); m.loop_triangles.foreach_get('loops', l)
     u = np.empty(len(m.loops) * 2, np.float32); m.uv_layers[0].data.foreach_get('uv', u); r = attr(m, 'rest').astype(float); p = getco(m); n = getno(m); setco(m, r); rn = getno(m); e, d = edges(m); cav = ((r - smooth(r, e, np.maximum(d, 1), 14)) * rn).sum(1); setco(m, p); z = attr(m, 'zone', 4)[:, :3] if 'zone' in m.attributes else np.zeros((len(p), 3))
@@ -69,7 +76,7 @@ def dump(o):
 for n in names + ['Head']: np.savez(f'{OUT}/hi_{"" if bold else "y_"}{n}.npz', **dump(bpy.data.objects[n]))
 if bold:
     H = P[PRE + 'Head'][:3, :3]; json.dump({'head': H.tolist(), 'SC': SC.tolist()}, open(OUT + '/pose.json', 'w'))
-tg = dict(Body=30000, Shorts=8000, GloveL=5000, GloveR=5000) if bold else dict(Body=2100, Shorts=620, GloveL=330, GloveR=330); vl = bpy.context.view_layer
+tg = dict(Body=30000, Shorts=CFG.get('shorts', {}).get('tris', 8000), GloveL=5000, GloveR=5000) if bold else dict(Body=2100, Shorts=620, GloveL=330, GloveR=330); vl = bpy.context.view_layer
 for n in names:
     o = bpy.data.objects[n]; vl.objects.active = o
     if not bold:   # 低面數版拿掉短褲內層
@@ -92,7 +99,7 @@ if '--shot' in sys.argv:
 if '--stop' in sys.argv: sys.exit()
 if bold:   # 邊光遮罩（存在第二組 UV）：背脊、股溝那一帶不是外輪廓，不畫邊光
     for n in ('Body', 'Shorts'):
-        m = bpy.data.objects[n].data; r = attr(m, 'rest').astype(float); k = ss(-.045, -.02, r[:, 0]) * ss(.135, .10, r[:, 0]) * ss(.0, .03, r[:, 1]) * (ss(.84, .875, r[:, 2]) * ss(1.50, 1.44, r[:, 2]))
+        m = bpy.data.objects[n].data; r = attr(m, 'rest').astype(float); mx = r[:, 0] * (-1 if CFG.get('stance') == 'southpaw' else 1); k = ss(-.045, -.02, mx) * ss(.135, .10, mx) * ss(.0, .03, r[:, 1]) * (ss(.84, .875, r[:, 2]) * ss(1.50, 1.44, r[:, 2]))
         l = np.empty(len(m.loops), np.int32); m.loops.foreach_get('vertex_index', l); u = m.uv_layers.new(name='rimkill'); u.data.foreach_set('uv', np.c_[k, np.zeros(len(k))][l].astype(np.float32).ravel()); m.uv_layers.active_index = 0
 # 打直修正：模型以彎手架式綁定，手腳伸直時改用沒彎過的原始形狀
 for n in ('Body',):
