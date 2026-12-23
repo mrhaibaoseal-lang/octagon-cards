@@ -44,7 +44,7 @@ def beard(p,soft):
     top=np.interp(th,BT,BY); bot=np.interp(th,BT,BB); bot=bot+BC['edge_rough']*(.5*vn(200)+.5*vn(600)) if BC['edge_rough'] and len(p)==len(p0) else bot
     top=top+.0022*vn(260)[:len(y)] if len(y)==len(p) else top
     b=ss(top+soft,top-soft,y)*ss(bot-soft,bot+soft,y)*ss(94,86,th)*ss(.035,.060,z+.03*ss(30,60,th))
-    hw_=np.interp(y,[.208,.216,.226],[.024,.015,.004])*BC['soul_width']; soul=ss(hw_+.004,hw_-.002,x)*ss(.2265,.2230,y)*ss(.200,.205,y)*(z>.09); b=np.maximum(b,soul*BC['soul_patch'])*BC['density']
+    hw_=np.interp(y,[.208,.216,.226],BC['soul_half_width']); soul=ss(hw_+.004,hw_-.002,x)*ss(.2265,.2230,y)*ss(.200,.205,y)*(z>.09); b=np.maximum(b,soul*BC['soul_patch'])*BC['density']
     must=ss(.2375,.2400,y)*ss(.2495,.2465,y)*ss(.031,.022,x)*ss(.095,.110,z)
     corner=ss(.0235,.028,x)*ss(.038,.033,x)*ss(.2440,.2390,y)*ss(.215,.222,y)*ss(.080,.095,z); must=np.maximum(must,1.6*corner)*min(1,BC['mustache'])
     return b,must
