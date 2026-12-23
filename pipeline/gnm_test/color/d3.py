@@ -74,7 +74,7 @@ Hm,Bm=grid(hair),grid(brow); dark=ss(52,30,grid(C[:,0]))
 def scatter(mask,count,sel):
     f=np.where(sel)[0]; Q=v[T[f]]; A=np.linalg.norm(np.cross(Q[:,1]-Q[:,0],Q[:,2]-Q[:,0]),axis=1); A/=A.sum(); k=rg.choice(len(f),count,p=A); w=rg.dirichlet((1,1,1),count); f=f[k]; U=(uv[f]*w[...,None]).sum(1); d=mask[((1-U[:,1])*S-.5).astype(int).clip(0,S-1),(U[:,0]*S-.5).astype(int).clip(0,S-1)]; ok=rg.random(count)<d
     nn=(nv[T[f]]*w[...,None]).sum(1); return ((v[T[f]]*w[...,None]).sum(1))[ok],nn[ok]/np.linalg.norm(nn[ok],axis=1,keepdims=True),d[ok],U[ok]
-cen=v[T].mean(1); out=uv[:,:,0].min(1)<.86
+cen=v[T].mean(1); out=~((uv[:,:,0].min(1)>.86)&(uv[:,:,1].min(1)>.90))
 def flow(P):
     f=np.zeros_like(P); top=P[:,1]>lm[24,1]+.012; f[:]=[0,-1,.15]; f[top]=[0,-.1,1]; mu=(abs(P[:,0])<.034)&(P[:,1]>lc[1]+.002)&~top; f[mu]=np.c_[np.sign(P[mu,0])*.6,-np.ones(mu.sum()),np.full(mu.sum(),.2)]; s=(P[:,2]<.06)&top; f[s]=np.c_[np.zeros(s.sum()),-.6*np.ones(s.sum()),np.full(s.sum(),.55)]; return f
 def strands(P,N,F,L,R,flat=1.,lift=.6,ns=3,bend=.4,jt=.22):

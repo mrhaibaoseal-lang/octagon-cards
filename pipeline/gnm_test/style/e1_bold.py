@@ -1,11 +1,11 @@
 # 大膽手繪：誇張臉型＋切面光影＋筆觸。沿用 d3.py 前半（取膚色、眼皮），只換頂點
 import re,sys
 src_=open('d3.py').read(); pre=src_[:src_.index('# 手繪：')]
-pre=pre.replace("B=np.load('base.npz')","B=dict(np.load('base.npz')); K_=np.load('cari.npz'); LM0=B['lm'].copy(); V1=B['v'].copy(); B['v']=K_['v1.6'].copy(); B['lm']=K_['lm1.6'].copy()")
-pre=pre.replace("c=np.array([q[0],.3051,.0975])","c=B['v'][B['left_eye' if sg>0 else 'right_eye']>.5].mean(0)").replace("(.15*ss(.0","(.13*ss(.0").replace("site/","v3/")
+pre=pre.replace("B=np.load('base.npz')","B=dict(np.load('base.npz')); K_=np.load('cari.npz'); LM0=B['lm'].copy(); V1=B['v'].copy(); B['v']=K_['vb'].copy(); B['lm']=K_['lmb'].copy()")
+pre=pre.replace("c=np.array([q[0],.3051,.0975])","c=B['v'][B['left_eye' if sg>0 else 'right_eye']>.5].mean(0)").replace("(.15*ss(.0","(.18*ss(.0").replace("site/","v3/")
 # 貼圖上的分區照原本的臉算，光影才用誇張後的臉
 pre=pre.replace("p=(v[tri]*W[...,None]).sum(1);","pn=(v[tri]*W[...,None]).sum(1); p=(V1[tri]*W[...,None]).sum(1); lmC=lm; lm=LM0; ").replace("P=grid(p);","P=grid(pn);",1)
-exec(pre)
+pre=pre.replace("D['d'][:,None]","(D['d']-.6*D['db'])[:,None]"); exec(pre)
 p1=p; p=pn
 from scipy.cluster.vq import kmeans2
 from scipy.spatial import cKDTree as KD
@@ -44,7 +44,7 @@ Image.fromarray(np.asarray(im)).save('site2/Bold_col.webp',quality=93)
 rest=src_[src_.index("key=np.round(uv*1e5)"):src_.index("ok=out&(cen[:,1]>.12)")]; exec(rest.replace("lm[","LMZ["),(globals().update(LMZ=lmC,lc=lmC[48:60].mean(0)) or globals()))
 Hm,Bm=grid(hair),grid(brow); dark=ss(52,30,grid(C[:,0])); LMZ=lmC; cen=v[T].mean(1); ok=out&(cen[:,1]>.12)
 P_,N1,d,U=scatter(ss(.6,.9,Hm)*dark,6500,ok); b=(P_[:,1]<LMZ[57,1]-.002)&((N1[:,1]<-.05)|(rg.random(len(P_))<.22)); P_,N1,U=P_[b],N1[b],U[b]; ch=ss(lc[1],LMZ[8,1]+.01,P_[:,1]); hs_=lambda nm,P,N,U,F,L,R,**k:(lambda q:add(nm,q[0],q[1],q[2],np.repeat(U,len(q[0])//len(P),0)))(strands(P,N,F,L,R,**k))
-hs_('Tufts',P_,N1,U,flow(P_),(.004+.0085*ch)*rg.uniform(.7,1.35,len(P_)),(.0009+.0009*ch),flat=.45,lift=.10,ns=4,bend=.7)
+hs_('Tufts',P_,N1,U,flow(P_),(.0016+.0030*ch)*rg.uniform(.7,1.35,len(P_)),(.0006+.0005*ch),flat=.45,lift=.10,ns=4,bend=.7)
 ey=src_[src_.index('# 眼球'):src_.index("eye('EyeReal'")].replace("site/","site2/"); exec(ey); eye('EyeBold',lin((206,190,186)),lin((38,18,20)),lin((150,84,40)),lin((12,6,14)),.012)
 sc.export('v3/bold.glb'); print({k:len(g.faces) for k,g in sc.geometry.items()})
 Image.open('site2/Bold_col.webp').resize((1000,1000)).save('v3/bold.jpg')
