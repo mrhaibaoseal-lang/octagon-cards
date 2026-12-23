@@ -26,7 +26,7 @@ def sv(a,n,q=90):
     im=Image.fromarray((np.clip(a,0,1)*255).astype('u1')); im.save(O+n+'.webp',quality=q,method=4); print(n,im.size,os.path.getsize(O+n+'.webp')//1024,'KB')
 SKIN={'m':(67.5,13.2,19.5,1.),'t':(62.5,14.6,24.,.45)}   # 膚色 Lab、體毛多寡
 def paint(K='m',gain=2.2):
-    z=np.load('body_maps.npz'); h=z['h']; l=z['l']; hit=z['hit']; r=h[...,6:9]; cav=h[...,9]; N=l[...,3:]/np.maximum(np.linalg.norm(l[...,3:],axis=-1,keepdims=True),1e-6); m,ok=frame(l[...,:3],N,hit)
+    z=np.load('body_maps.npz' if K=='m' else f'body_maps_{K}.npz'); h=z['h']; l=z['l']; hit=z['hit']; r=h[...,6:9]; cav=h[...,9]; N=l[...,3:]/np.maximum(np.linalg.norm(l[...,3:],axis=-1,keepdims=True),1e-6); m,ok=frame(l[...,:3],N,hit)
     x=np.abs(r[...,0]); y=r[...,1]; zz=r[...,2]; hand=ss(.60,.66,x); arm=ss(.24,.30,x)
     micro=n3(r,.004,40,2)*.00006
     H=G(cav,2.6)*gain*(1-.6*ss(.50,.56,x)); nm=bump(H+micro,m,ok); kk=(ss(1.50,1.44,zz)*(1-.9*np.exp(-((x-.40)/.035)**2)))[...,None]; sv(nm*kk+np.array([.5,.5,1.])*(1-kk),K+'r_BodyN',90)
@@ -52,7 +52,7 @@ def paint(K='m',gain=2.2):
     for yy,xx in pick:
         k=x[yy,xx]>.35; dx,dy=(ax[yy,xx],ay[yy,xx]) if k else (-gx[yy,xx],-gy[yy,xx]); t=np.arctan2(dy,dx)+g.normal(0,.35); q=g.uniform(4,9)*S; dr.line([xx*S,yy*S,xx*S+np.cos(t)*q,yy*S+np.sin(t)*q],fill=int(g.uniform(50,130)),width=1)
     w=np.asarray(im.resize((R,R),Image.Resampling.BOX),'f4')/255*ok; print('體毛',len(pick)); lab_[...,0]-=w*42; lab_[...,1]-=w*5; lab_[...,2]-=w*8
-    if K=='t':   # 刺青：從手繪版的身體貼圖把墨水挑出來
-        im=Image.open(S_+'t_BodyH.webp').convert('RGB').resize((R,R)); q=toLab(lab(im.filter(ImageFilter.MedianFilter(5)))); C=np.hypot(q[...,1],q[...,2]); ink=ss(56,34,G(q[...,0],1.))*ss(48,34,G(C,1.)); ik=np.stack([np.clip(q[...,0]*.55+6,14,50),q[...,1]*.18+2,q[...,2]*.22+2],-1); lab_=lab_*(1-.85*ink[...,None])+ik*.85*ink[...,None]
+    if os.path.exists(f'ink_{K}.npz'):   # 刺青：ink_t.py 從官方照片攤好的（照片和成品都不進 repo）
+        q=np.load(f'ink_{K}.npz'); w=q['w'][...,None]*.96; lab_=lab_*(1-w)+(q['C']*np.array([1,.86,.86])+np.array([2.,0,0]))*w
     sv(toRGB(lab_),K+'r_Body',92)
 if __name__=='__main__': baking() if sys.argv[1]=='bake' else paint(sys.argv[2])
