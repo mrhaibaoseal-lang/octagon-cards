@@ -1,0 +1,4 @@
+// 肩膀：鎖骨仰角（Spine2 座標，減掉綁定姿勢），上臂離垂下的角度。node sh.cjs 招 起,迄,間隔
+require('./dev.cjs')(async g=>{const ks=process.argv.slice(2);console.log(await g.evaluate(ks=>{const G=__g,o=[],L=(f,b)=>f.B?.[b]||null;for(const k of ks){const D=G.MO.takes[k],m={};for(let n=0;n<D.n;n+=1){G.set(k,n/60,0);G.F.forEach((f,i)=>{if(D.solo&&i)return;const S=f.B.Spine2,qi=S.getWorldQuaternion(S.quaternion.clone()).invert();for(const s of['Left','Right']){const v=(a,b)=>G.at(f,b).sub(G.at(f,a)).applyQuaternion(qi).normalize();const c=v(s+'Shoulder',s+'Arm'),a=v(s+'Arm',s+'ForeArm');const e=Math.asin(c.y)*57.3,t=Math.acos(-a.y)*57.3;(m['紅藍'[i]+s[0]]??=[]).push([n,e,t])}})}
+for(const q in m){const A=m[q];const w=A.reduce((x,y)=>(y[1]-y[2]*.25)<(x[1]-x[2]*.25)?y:x);o.push(k+' '+q+' 鎖骨仰角 '+Math.min(...A.map(x=>x[1])).toFixed(0)+'~'+Math.max(...A.map(x=>x[1])).toFixed(0)+' 最差 '+(w[0]/60).toFixed(2)+'s 鎖骨'+w[1].toFixed(0)+' 上臂'+w[2].toFixed(0))}}
+return o.join('\n')},ks))});

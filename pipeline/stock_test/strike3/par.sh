@@ -7,3 +7,4 @@ for k in $A; do cp /tmp/w/pt/$k.b /tmp/w/part_$k.json; done; python3 merge.py $A
 echo $K | xargs -n1 -P4 bash -c 'ONE=$0 node calm.cjs 2>&1 | grep 改正; cp /tmp/w/part_$0.json /tmp/w/pt/$0.c'
 for k in $A; do cp /tmp/w/pt/$k.c /tmp/w/part_$k.json; done; python3 merge.py $A
 node wrist.cjs 2>&1 | grep 手腕
+node shtw.cjs 2>&1 | grep 上臂
