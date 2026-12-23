@@ -1,0 +1,74 @@
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import cfg; CF=cfg.load()
+# clean short crop: the hairline is a drawn curve, fade and thickness are smooth (no colours or lumps from photos)
+import numpy as np
+from skimage.color import lab2rgb
+from PIL import Image
+u=np.load('uv.npz'); BF=np.load('base_fit.npz'); HC,BC=CF['hair'],CF['beard']; v0=BF['v']; v=cfg.canon(v0,BF); ears=np.load('base_fit.npz')['ears']
+M=dict(np.load('mask_raw.npz')); A=dict(np.load('v2/alb_raw.npz')); D=dict(np.load('v2/disp_raw.npz'))
+tri,W,ys,xs=u['tri'],u['W'],u['ys'],u['xs']; ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+# azimuth (0 front, 180 back) -> height of the hair edge
+TH,YL=HC['line_deg'],HC['line_y']
+def scalp(p,soft):
+    th=np.degrees(np.arctan2(np.abs(p[:,0]),p[:,2]-.030)); y=p[:,1]
+    line=np.interp(th,TH,YL); line=line+HC['line_rough']*(.6*vn(170)+.4*vn(520)) if HC['line_rough'] and len(p)==len(p0) else line; sf=soft+.006*ss(110,140,th); h=ss(line-sf,line+sf,y)
+    fade=ss(*HC['fade_y'],y)                       # 1 = full length, 0 = bottom of the fade
+    dens=HC['fade_min']+(1-HC['fade_min'])*fade; side=ss(35,60,th); dens=1-(1-dens)*side
+    dens=np.maximum(dens,HC['sideburn']*ss(52,66,th)*(1-ss(90,100,th)))   # sideburn runs unbroken into the beard
+    return th,h*HC['density'],dens,fade
+p0=(v0[tri]*W[...,None]).sum(1); p=cfg.canon(p0,BF);
+rg=np.random.default_rng(2); LAT=rg.random((64,64,64))
+from scipy.ndimage import map_coordinates
+vn=lambda f:map_coordinates(LAT,(p0*f).T%64,order=1,mode='grid-wrap')*2-1
+th,h,dens,fade=scalp(p,.0022); y=p[:,1]
+ear=np.clip(M['ear'],0,1)
+zone=((y>.292)|(th>94))&(ear<.5); burn=(th>68)&(th<=94)&(y<=.292)&(y>.255)&(ear<.5)
+hair=M['hair'].astype(float).copy(); old=hair.copy()
+hair[zone]=(h*np.where(dens>.85,1,dens))[zone]; hair[burn]=np.maximum(old,h)[burn]
+C=A['C'].copy(); rm=A['rm']
+skin=np.stack([rm[0]-3+2.2*vn(170)+1.2*vn(600),rm[1]-2+vn(120),rm[2]-3+vn(140)],1)
+# skin colours taken from his own forehead and cheeks so repainted areas match
+brow=M['brow']>.15; x=np.abs(p[:,0]); z=p[:,2]
+def tone(sel): 
+    c=np.median(C[sel],0); return c+np.stack([2.0*vn(170)+1.2*vn(600),.8*vn(120),1.1*vn(140)],1)
+fsk=tone((y>.327)&(y<.340)&(x<.028)&(z>.08)); csk=tone((y>.252)&(y<.272)&(x>.028)&(x<.045)&(z>.07))
+top=ss(.318,.350,y)*(1-ss(92,108,th)); side=ss(30,48,th)*ss(.296,.316,y)*(1-ss(92,108,th))
+dark=ss(C[:,0].mean()*0+rm[0]-6,rm[0]-18,C[:,0])*(y>.318)*(1-brow)*(th<95)
+C+=(fsk-C)*(np.maximum.reduce([top,side,dark])*(1-brow)*(1-ss(.2,.6,ear)))[:,None]
+back=ss(88,106,th)*(y>.236)*(zone|burn)*(1-ss(.2,.6,ear)); C+=(skin-C)*back[:,None]
+hc=np.stack([HC['lab'][0]+10*vn(900)+6*vn(330)+3*vn(140),HC['lab'][1]+0*y,HC['lab'][2]+0*y],1)
+a=np.where(zone|burn,h*dens,0)[:,None]*(1-ss(.2,.6,ear))[:,None]
+C+=(hc-C)*a
+BT,BY,BB=BC['deg'],BC['top_y'],BC['bottom_y']
+def beard(p,soft):
+    x,y,z=np.abs(p[:,0]),p[:,1],p[:,2]; th=np.degrees(np.arctan2(x,z-.030))
+    top=np.interp(th,BT,BY); bot=np.interp(th,BT,BB); bot=bot+BC['edge_rough']*(.5*vn(200)+.5*vn(600)) if BC['edge_rough'] and len(p)==len(p0) else bot
+    top=top+.0022*vn(260)[:len(y)] if len(y)==len(p) else top
+    b=ss(top+soft,top-soft,y)*ss(bot-soft,bot+soft,y)*ss(94,86,th)*ss(.035,.060,z+.03*ss(30,60,th))
+    hw_=np.interp(y,[.208,.216,.226],BC['soul_half_width']); soul=ss(hw_+.004,hw_-.002,x)*ss(.2265,.2230,y)*ss(.200,.205,y)*(z>.09); b=np.maximum(b,soul*BC['soul_patch'])*BC['density']
+    must=ss(.2375,.2400,y)*ss(.2495,.2465,y)*ss(.031,.022,x)*ss(.095,.110,z)
+    corner=ss(.0235,.028,x)*ss(.038,.033,x)*ss(.2440,.2390,y)*ss(.215,.222,y)*ss(.080,.095,z); must=np.maximum(must,1.6*corner)*min(1,BC['mustache'])
+    return b,must
+lip=M['lip'].astype(float)
+bm,must=beard(p,.0036); bm=bm*(1-lip); must=must*(1-lip)
+# clean skin wherever the photo had beard that the new shape does not
+low=(y<.292)&(th<94)&(z>.0)&~(y<.150)
+old_=np.maximum(ss(.05,.4,old),ss(rm[0]-10,rm[0]-24,C[:,0]))*low*(1-lip)*(1-ss(.2,.6,ear))
+old_=old_*(1-((z>.11)&(y>.245)))*(1-np.where(th>60,h,0))          # keep nostrils and the nose shadow
+C+=(csk-C)*old_[:,None]
+# the beard is NOT painted into the colour: only its density is saved, e1 draws it hair by hair
+bs,ms=beard(p,.0085); bs=np.clip(bs*(1+.25*vn(330)+.15*vn(900)),0,1)*(1-lip); ms=np.clip(ms,0,1)*(1-lip)
+gap=np.exp(-((x-.017)/.007)**2-((y-.2155)/.006)**2)*(z>.09); bs=bs*(1-BC['lip_gap']*gap)
+np.savez('beard.npz',scalp=np.where(zone|burn,h*dens,0).astype(np.float32)*(1-ss(.2,.6,ear)),bm=bs.astype(np.float32),must=ms.astype(np.float32))
+hair=np.where(low&(th<70),0,hair)
+M['hair']=hair; A['C']=C
+np.savez('mask.npz',**M); np.savez('v2/alb.npz',**A)
+thv,hv,dv,fv=scalp(v,.007)
+thick=(HC['thick'][0]+HC['thick'][1]*fv)*dv; thick=np.where((thv<50)&(v[:,1]>.355),np.maximum(thick,HC['front_thick']),thick)
+bv,mv=beard(v,.006); lm=cfg.canon(BF['lm'],BF)
+chin=np.exp(-((v-lm[8]-[0,.002,-.004])**2).sum(1)/.024**2)
+D['d']=bv*(BC['thick']+BC['chin_thick']*chin)+.0003*mv+thick*hv*(1-ears); D['db']=0*D['db']
+# 鬍子外形：side 往兩側撐寬下巴、drop 往下長、forward 往前；0＝只沿皮膚長厚
+xv,yv,zv=v[:,0],v[:,1],v[:,2]; low_=ss(.222,.196,yv)*bv*ss(.02,.06,zv); sx=np.tanh(xv/.012)
+off=np.stack([sx*BC['side']*low_*ss(.004,.022,np.abs(xv))*ss(.066,.045,np.abs(xv)),-BC['drop']*ss(.206,.180,yv)*bv*ss(.05,.09,zv)*ss(.060,.040,np.abs(xv)),BC['forward']*low_*ss(.050,.025,np.abs(xv))],1); D['off']=off
+np.savez('v2/disp.npz',**D)
+g=np.zeros((2048,2048,3)); g[ys,xs]=np.clip(lab2rgb(C[None])[0],0,1); Image.fromarray((g*255).astype(np.uint8)).resize((1200,1200)).save('alb.jpg')
