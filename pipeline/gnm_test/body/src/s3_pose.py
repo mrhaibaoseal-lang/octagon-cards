@@ -38,7 +38,7 @@ def guard(rig, t=None):
     P.rot('Hips', Z, -YAW)
     side = Matrix.Rotation(math.radians(-YAW), 3, 'Z') @ X
     P.rot('Hips', side, TILT + .6 * f(1, .1))
-    P.rot('Spine', side, 4); P.rot('Spine1', side, 4); P.rot('Spine2', side, 3 - 1.1 * f(1, .35)); tw_ = (YAW - 48) / 3; P.rot('Spine', Z, tw_); P.rot('Spine1', Z, 4 + tw_); P.rot('Spine2', Z, 6 + tw_)
+    cr_ = G_.get('crunch', 0); P.rot('Spine', side, 4 + cr_); P.rot('Spine1', side, 4 + cr_); P.rot('Spine2', side, 3 + cr_ - 1.1 * f(1, .35)); tw_ = (YAW - 48) / 3; P.rot('Spine', Z, tw_); P.rot('Spine1', Z, 4 + tw_); P.rot('Spine2', Z, 6 + tw_)
     P.rot('LeftShoulder', Z, -12); P.rot('LeftShoulder', Y, -5 - 1.3 * f(1, .35)); P.rot('RightShoulder', Z, 9); P.rot('RightShoulder', Y, -5 + 1.3 * f(1, .35))
     P.rot('Neck', Z, 15); P.rot('Head', Z, 14); P.rot('Neck', X, 2); P.rot('Head', X, -9 + .7 * f(1, .5)); P.rot('Head', Z, .9 * f(1, .8))
     fw = Vector((0, -1, 0))

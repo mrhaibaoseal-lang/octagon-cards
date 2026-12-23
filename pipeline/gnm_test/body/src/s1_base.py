@@ -60,6 +60,19 @@ for m in list(b.modifiers):
 for n in list(gi):
     if n.startswith(('joint-', 'helper-', 'Joint', 'Helper')): b.vertex_groups.remove(b.vertex_groups[n])
 print('body verts', len(b.data.vertices), eyes, [x.name for x in rig.data.bones][:70])
+if CFG.get('hip_blend'):   # 骨盆與大腿的權重抹開：原本只在鼠蹊一條線上切換，大腿一抬就在髖部外側折出台階
+    n_hip, n_knee = CFG['hip_blend']; me = b.data; c_ = getco(me); E_ = np.array([e.vertices[:] for e in me.edges]); dg_ = np.bincount(E_.ravel(), minlength=len(c_)).astype(float); WM = np.zeros((len(c_), len(b.vertex_groups)))
+    for v in me.vertices:
+        for g in v.groups: WM[v.index, g.group] = g.weight
+    in_ = np.abs(c_[:, 0]) < .30; zh = ss_(.72, .82, c_[:, 2]) * ss_(1.36, 1.20, c_[:, 2]) * in_; zk = ss_(.40, .46, c_[:, 2]) * ss_(.64, .58, c_[:, 2]) * in_
+    for z_, n_ in ((zh, n_hip), (zk, n_knee)):
+        for _ in range(n_):
+            q_ = np.zeros_like(WM); np.add.at(q_, E_[:, 0], WM[E_[:, 1]]); np.add.at(q_, E_[:, 1], WM[E_[:, 0]]); WM += .5 * z_[:, None] * (q_ / dg_[:, None] - WM)
+    WM /= np.maximum(WM.sum(1), 1e-9)[:, None]
+    for i in np.nonzero(zh + zk > 0)[0]:
+        for k_ in range(WM.shape[1]):
+            if WM[i, k_] > .003: b.vertex_groups[k_].add([int(i)], float(WM[i, k_]), 'REPLACE')
+            else: b.vertex_groups[k_].remove([int(i)])
 bpy.ops.wm.save_as_mainfile(filepath=OUT + '/s1.blend')
 if '--shot' in sys.argv:
     b.data.materials.clear(); b.data.materials.append(mat('clay', (.55, .42, .35), .5))

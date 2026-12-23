@@ -1,6 +1,8 @@
 {
   "stance": "southpaw",
-  "guard": {"hip": [0.0, 0.03, -0.075], "tilt": 10, "yaw": 30, "lead_foot": [0.10, -0.335, 0.083], "rear_foot": [-0.145, 0.27, 0.122], "lead_toe": -10, "rear_toe": -52, "knees": [[0.22, -1.5, 0.5], [-0.75, -1.3, 0.5]]},
+  "guard": {"hip": [0.0, 0.03, -0.088], "tilt": 3, "crunch": 3, "yaw": 22, "lead_foot": [0.10, -0.325, 0.083], "rear_foot": [-0.145, 0.27, 0.122], "lead_toe": -16, "rear_toe": -48, "knees": [[-0.15, -1.5, 0.5], [-0.65, -1.3, 0.5]]},
+  "hip_blend": [45, 12],
+  "knee_smooth": 750,
   "macro": {"muscle": 0.76, "weight": 0.53, "proportions": 0.72},
   "targets": {"torso/measure-shoulder-dist-decr": 0.40, "torso/torso-muscle-pectoral-incr": 0.0, "torso/torso-muscle-dorsi-incr": 0.25, "stomach/stomach-tone-incr": 0.4,
     "arms/l-upperarm-muscle-incr": 0.5, "arms/r-upperarm-muscle-incr": 0.5, "arms/l-upperarm-shoulder-muscle-incr": 0.3, "arms/r-upperarm-shoulder-muscle-incr": 0.3,
@@ -9,8 +11,8 @@
   "definition": 0.55, "leg_definition": 0.75,
   "scale": [0.940, 0.950, 0.970],
   "head_scale": 1.02,
-  "shorts": {"style": "loose", "tris": 20000, "waist": 1.045, "hem": 0.592, "crotch": 0.062, "flare": 0.054, "stiff": 6, "pattern": "white_mountain", "name": "MAKHACHEV", "font": "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"},
+  "shorts": {"style": "loose", "tris": 20000, "waist": 1.032, "hem": 0.622, "crotch": 0.092, "flare": 0.036, "hip_ease": 0.024, "stiff": 6, "pattern": "white_mountain", "name": "MAKHACHEV", "font": "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"},
   "ink": false,
-  "hair_lift": -0.16, "scalp_show": 0.2,
+  "hair_lift": 0.0,
   "hair": {"chest": 0.55, "belly": 0.4, "forearm": 0.8, "leg": 0.7, "per_px": 0.03}
 }

@@ -55,6 +55,7 @@ def build():
     if LOOSE:   # 越往褲口越寬，內側留窄才不會兩腿打架；再加幾道往下垂的褶
         t = np.clip((.98 - z) / (.98 - HEM), 0, 1); side = np.sign(c[:, 0]); inn = ss(.2, .8, -n[:, 0] * side); ang = np.arctan2(c[:, 1], np.abs(c[:, 0]) - .12)
         fl = fl + t * _S.get('flare', .036) * (1 - .62 * inn) + ss(.80, HEM, z) * .0045 * (1 - .6 * inn) * np.sin(ang * 5 + side * .8 + 7 * z) + ss(WAIST - .05, .93, z) * .004
+    if LOOSE: fl = fl + _S.get('hip_ease', 0.) * ss(WAIST - .042, WAIST - .085, z) * ss(.80, .93, z) * ss(.05, .11, np.abs(c[:, 0]))   # 腰帶下外側放鬆，布直接垂到大腿，不貼著髖骨凹進去
     n[:, 2] *= .2; n /= np.linalg.norm(n, axis=1)[:, None]; c = c + n * fl[:, None]
     leg = np.abs(c[:, 0]) < .012; c[:, 0] = np.where((z < .87) & leg, np.sign(c[:, 0]) * .012, c[:, 0]); setco(s.data, c)
     at = s.data.attributes.new('rest', 'FLOAT_VECTOR', 'POINT'); at.data.foreach_set('vector', r0.astype(np.float32).ravel())
