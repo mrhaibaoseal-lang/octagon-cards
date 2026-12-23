@@ -2,6 +2,8 @@
 
 > 只有 Topuria 走完整套，還沒用第二個人驗證過。這份是順序和檢查點；每步的細節與踩過的坑在 `pipeline/gnm_test/README.md`、`pipeline/stock_test/README.md`。
 
+> **2026-12-23 起**：頭的步驟 3～4 改用 `pipeline/fighter/`（每人一份設定檔、交圖前檢查、認人測試）。灰模不再送審，直接給上色版。
+
 ## 開工前：取回素材
 照片、模型、貼圖、動作檔不在 repo（公開），只在使用者的私人備份：https://claude.ai/artifact/MsPYnyzeSrdXAwAGyuFHGk （slug `a8ffdb84-994f-4ff9-8e9c-d367c6d32a81`）。
 - 用 claude-artifacts 的 `read_file`，`paths` 一次一個，取 `p00.bin`～`p17.bin`（各約 3.9 MB），依序 `cat` 成 `all.tar.xz`，SHA-256 開頭 `9981d896b290`。解開是 `topuria/` 與 `ih/`（1800、1822、1566、1782 四段動作）。
