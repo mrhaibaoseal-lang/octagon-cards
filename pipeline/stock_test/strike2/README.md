@@ -1,5 +1,5 @@
 # 近身打擊試看：勾拳、上勾拳、肘擊、膝撞、前踢（2026-12-23）
-頁面：https://claude.ai/artifact/PXoK1xnzC8W1X94AZWF2ny 。遊戲本體沒動，等使用者看。
+頁面：https://claude.ai/artifact/PXoK1xnzC8W1X94AZWF2ny 。遊戲本體沒動，使用者 2026-12-23 已認可（「還不錯」）。
 這裡只放跟 `../strike/`（已認可的站立五招）不同或新增的檔案；流程和標準看 `../strike/README.md`。
 模型、貼圖、動作資料不進 repo（InterHuman 限非商業、不可轉發），完整可跑的備份在專案檔案 `gameplay/近身打擊試作/`（src、strike、site、clips）。
 還原：src、strike、site 放到 /tmp/w，`clips/*.pkl` 放到 dl/m/；`matchup/neckblend.js`、`neckfade.js` 要複製到 strike/。

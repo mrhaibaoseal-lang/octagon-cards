@@ -3,10 +3,10 @@
 > 格式見 `AGENTS.md` §1：最新在最上方，每筆約 5 行，只留 3 筆。舊方向的紀錄在 `docs/archive/HANDOFF_LEGACY.md` 與 `HANDOFF_ARCHIVE.md`。
 
 ## 2026-12-23 · Claude Opus 5.6（近身打擊：勾拳、上勾拳、肘擊、膝撞、前踢）
-- 五招試看頁完成，等使用者看：https://claude.ai/artifact/PXoK1xnzC8W1X94AZWF2ny 。遊戲本體沒動。
+- 五招試看頁完成，使用者 2026-12-23 看過說「還不錯」，認可：https://claude.ai/artifact/PXoK1xnzC8W1X94AZWF2ny 。遊戲本體沒動。
 - 腳本、做法、教訓：`pipeline/stock_test/strike2/README.md`；備份：專案檔案 `gameplay/近身打擊試作/`。
 - 驗證：自動檢查五招全過、手臂累積扭轉、手機直橫式與按鈕；獨立挑錯三輪。沒在真 iPhone 上跑、聲音沒聽過。
-- 下一步：使用者認可後和站立五招一起等玩法定案。第 3 批（轉身後踢、轉身肘、飛膝等）等第 1、2 批都認可再提醒他。
+- 下一步：和站立五招一起等玩法定案。第 3 批（轉身後踢、轉身肘、飛膝等）等第 1、2 批都認可再提醒他。
 
 ## 2026-12-23 · Claude Opus 5.6（Makhachev 套進對打動作：使用者先接受）
 - 站立五招換成 Makhachev 對 Topuria，兩人各出手一版；左架用鏡像，實測可行。試看頁 https://claude.ai/artifact/GtHiCYfNpiik6n6WPFfa62 ，遊戲本體沒動。
