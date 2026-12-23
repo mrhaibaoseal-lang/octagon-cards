@@ -17,6 +17,7 @@ for k,c in CFG.items():
     def res(v,w): v=np.array(v,float).reshape(n,w); zz=z[:,None]; return v[a]*(1-zz)+v[a+1]*zz
     for f in t['f']:
         q=res(f['q'],nb*4).reshape(m,nb,4); q/=np.linalg.norm(q,axis=-1,keepdims=True); f['q']=(q*1e4).round().astype(int).ravel().tolist(); f['p']=res(f['p'],3).round(4).ravel().tolist()
+        if 'g' in f: f['g']=res(f['g'],10).round().astype(int).ravel().tolist()
     t['th']=res(np.unwrap(t['th']),1).round(4).ravel().tolist(); t['c']=res(t['c'],2).round(4).ravel().tolist()
     t['mx']=res(t['mx'],1).round(3).ravel().tolist()
     t.update(n=m,hits=[[W(s),p] for s,p in c['hits']],snd=sorted([[W(s),b,v] for s,b,v in c['snd']]),zoom=[W(c['zoom'][0]) if c['zoom'][0] else 0,c['zoom'][1]]); t['hit']=max(t['hits'],key=lambda e:e[1])[0] if k!='tri' else 0; t.pop('marks',None)
