@@ -1,5 +1,5 @@
 """主機風貼圖：python3 tex.py。臉用照片貼圖，身體把手繪筆觸抹掉、換成自然膚色、烤進肌肉凹凸，全部縮到 512 以下並壓成 256 色。"""
-import numpy as np, json, base64, os
+import numpy as np, json, base64, os, sys
 from PIL import Image, ImageFilter
 from scipy import ndimage as nd, sparse as sp
 S='/home/user/w/site/'; O='out/'; os.makedirs(O,exist_ok=True)
@@ -28,31 +28,40 @@ def bake(k,R):
         if abs(d)<1e-9: continue
         l0=((q[1,1]-q[2,1])*(X-q[2,0])+(q[2,0]-q[1,0])*(Y-q[2,1]))/d; l1=((q[2,1]-q[0,1])*(X-q[2,0])+(q[0,0]-q[2,0])*(Y-q[2,1]))/d; l2=1-l0-l1; ok=(l0>-.02)&(l1>-.02)&(l2>-.02); v=l0*c[a[0]]+l1*c[a[1]]+l2*c[a[2]]; out[Y[ok],X[ok]]=v[ok]; hit[Y[ok],X[ok]]=1
     ix=nd.distance_transform_edt(~hit,return_distances=False,return_indices=True); return nd.gaussian_filter(out[tuple(ix)],1.0)
-SKIN={'t':np.array([66.,15.5,26.]),'m':np.array([69.,14.5,23.])}   # 自然膚色（Lab），取自各自的照片
-R=1024; rng=np.random.default_rng(3)
-for k in 'tm':
-    H=toLab(lab(Image.open(S+k+'_BodyH.webp').filter(ImageFilter.MedianFilter(9)).resize((R,R),Image.Resampling.BOX))); s=SKIN[k]; C=np.hypot(H[...,1],H[...,2]); c=ss(8,36,C); skin=ss(45,60,H[...,0])*c
-    L=s[0]+(H[...,0]-80)*np.where(H[...,0]>55,.30,.30)+np.minimum(H[...,0]-62,0)*1.05; b=bake(k+'_Body',R); fine=nd.gaussian_filter(rng.normal(size=(R,R)),1.2)
-    L=L+np.where(b>0,b*9,b*22)+fine*4*skin; red=ss(-.1,-.9,b)*4*skin; ink=1-.62*ss(62,38,H[...,0]); c=c*ink; o=np.stack([L,s[1]*c+red,s[2]*c+red*.5],-1); save(toRGB(o),f'{k}y_Body',512)
-def head(k,ph):
-    a=toLab(ph); P=toLab((lab(Image.open(S+k+'_HeadL.webp'))+lab(Image.open(S+k+'_HeadR.webp')))/2); return a,P
-# Topuria：照片合成貼圖本來就完整，縮小即可
-ph=lab(Image.open('src/t_head_photo.webp').resize((2048,2048))); a=toLab(ph); Y,X=np.mgrid[0:2048,0:2048]/2048
-nk=ss(.60,.72,Y); sk=nk*ss(40,60,a[...,0]); a=a*(1-sk[...,None])+(SKIN['t']+np.stack([(a[...,0]-66)*.5,0*Y,0*Y],-1))*sk[...,None]
-save(toRGB(a),'ty_Head',512)
-# Makhachev：臉和耳朵用照片，頭髮、鬍子範圍照使用者定案的手繪版，脖子補乾淨膚色
-ph=lab(Image.open('src/m_head_photo.png')); a,P=head('m',ph)
-Pb=nd.gaussian_filter(P,(9,9,0)); hair=np.maximum(ss(30,20,Pb[...,0]),ss(24,14,np.hypot(Pb[...,1],Pb[...,2]))*ss(66,54,Pb[...,0])*ss(.44,.36,Y)); hair[(Y<.13)|((Y<.22)&(np.abs(X-.5)<.12))]=1; back=ss(.36,.44,Y)*ss(.30,.36,np.abs(X-.5)); hair*=1-back; hair[(Y>.40)&(np.abs(X-.5)>.27)]=0; hair[(Y>.50)&(np.abs(X-.5)>.215)]=0; hair*=1-ss(.60,.68,Y); hair=nd.gaussian_filter(hair,9)
-n2=nd.gaussian_filter(rng.normal(size=(2048,2048)),(3,1.2))*6; Hc=np.stack([15+n2*2.2,2.5+0*Y,4+0*Y],-1); base=np.stack([SKIN['m'][0]+0*Y,SKIN['m'][1]+0*Y,SKIN['m'][2]+0*Y],-1); base=base*(1-hair[...,None])+Hc*hair[...,None]
-e=lambda cx,cy,rx,ry,f:ss(1,1-f,np.hypot((X-cx)/rx,(Y-cy)/ry)); w=np.maximum(e(.5,.44,.225,.30,.22),np.maximum(e(.195,.42,.05,.10,.3),e(.795,.42,.05,.10,.3))); w=w*(ph.sum(2)>.02)
-o=base*(1-w[...,None])+a*w[...,None]; save(toRGB(o),'my_Head',512)
-for k,sd in(('t','L'),('t','R'),('m','R')):
-    for p,z in(('Shorts',512),('GloveL',256),('GloveR',256)):
-        f=f'{S}{k}_{p}{sd}'; h=lab(Image.open(f+'H.webp').resize((1024,1024),Image.Resampling.BOX)); q=lab(Image.open(f+'S.webp').resize((1024,1024),Image.Resampling.BOX)); m=toLab(h*.85+q*.15); m[...,1:]*=.92
-        try: b=bake(f'{k}_{p}',1024); m[...,0]+=np.where(b>0,b*6,b*11)*(.6 if p=='Shorts' else 1)
-        except Exception as x: print(x)
-        save(toRGB(m),f'{k}y_{p}{sd}',z)
+# 每位選手的設定在 fighters.json：python3 tex.py [代號…]，不給代號就全部做
+CF=json.load(open('fighters.json')); KS=sys.argv[1:] or list(CF)
+R=1024; Y,X=np.mgrid[0:2048,0:2048].astype('f4')/2048
+def body(k,c):
+    rng=np.random.default_rng(3); s=np.array(c['skin'],float)
+    H=toLab(lab(Image.open(S+k+'_BodyH.webp').filter(ImageFilter.MedianFilter(9)).resize((R,R),Image.Resampling.BOX))); C=np.hypot(H[...,1],H[...,2]); q=ss(8,36,C); b=bake(k+'_Body',R); fine=nd.gaussian_filter(rng.normal(size=(R,R)),1.2)
+    if c['tattoo']: skin=ss(45,60,H[...,0])*q; L=s[0]+(H[...,0]-80)*.30+np.minimum(H[...,0]-62,0)*1.05; q=q*(1-.62*ss(62,38,H[...,0]))
+    else: skin=1; q=1+0*C; L=s[0]+np.clip(nd.gaussian_filter(H[...,0],4)-80,-14,10)*.22   # 沒刺青的人：手繪陰影和鬍子色不可以留在身上
+    L=L+np.where(b>0,b*9,b*(22 if c['tattoo'] else 16))+fine*4*skin; red=ss(-.1,-.9,b)*4*skin; save(toRGB(np.stack([L,s[1]*q+red,s[2]*q+red*.5],-1)),f'{k}y_Body',512)
+def head(k,c):
+    rng=np.random.default_rng(3); s=np.array(c['skin'],float); a=toLab(lab(Image.open(c['photo']).resize((2048,2048)))); one=np.ones_like(Y)
+    if c['hair']=='photo':   # 照片貼圖連頭髮鬍子都完整：只把脖子換成乾淨膚色
+        sk=ss(.60,.72,Y)*ss(40,60,a[...,0]); return save(toRGB(a*(1-sk[...,None])+(s+np.stack([(a[...,0]-s[0])*.5,0*Y,0*Y],-1))*sk[...,None]),f'{k}y_Head',512)
+    if c['hair']=='alb':   # 量產工具 pipeline/fighter 的 alb.jpg：頭髮已經畫好、沒有光影；脖子是照片拉長的，全部換成乾淨膚色
+        A=np.abs(X-.5); sk=np.maximum(ss(.60,.67,Y),ss(-.03,.03,Y-(.50-.42*np.maximum(A-.25,0)))*ss(.22,.27,A)); sk=np.maximum(sk,(a[...,0]<1)*ss(.3,.4,Y)); base=np.stack([s[0]*one,s[1]*one,s[2]*one],-1); return save(toRGB(a*(1-sk[...,None])+base*sk[...,None]),f'{k}y_Head',512)
+    # hair='paint'：臉和耳朵用照片，頭髮、鬍子的範圍照定案的手繪版
+    P=toLab((lab(Image.open(S+k+'_HeadL.webp'))+lab(Image.open(S+k+'_HeadR.webp')))/2); Pb=nd.gaussian_filter(P,(9,9,0)); A=np.abs(X-.5)
+    hair=np.maximum(ss(30,20,Pb[...,0]),ss(24,14,np.hypot(Pb[...,1],Pb[...,2]))*ss(66,54,Pb[...,0])*ss(.44,.36,Y)); hair[(Y<.13)|((Y<.22)&(A<.12))]=1; hair*=1-ss(.36,.44,Y)*ss(.30,.36,A); hair[(Y>.40)&(A>.27)]=0; hair[(Y>.50)&(A>.215)]=0; hair*=1-ss(.60,.68,Y)
+    # 髮線：後頸拉出漸層再用雜訊咬邊，不會像剪一刀
+    st=nd.gaussian_filter(rng.normal(size=Y.shape).astype('f4'),(6,3)); st/=st.std(); soft=np.where(A>.27,nd.gaussian_filter(hair,46),nd.gaussian_filter(hair,9)); g=np.where(A>.27,.34,.42); hair=ss(.5-g,.5+g,soft+st*.10*ss(0,.3,soft)*ss(1,.7,soft))
+    n2=nd.gaussian_filter(rng.normal(size=Y.shape),(3,1.2))*6; base=np.stack([s[0]*one,s[1]*one,s[2]*one],-1)*(1-hair[...,None])+np.stack([15+n2*2.2,2.5*one,4*one],-1)*hair[...,None]
+    e=lambda cx,cy,rx,ry,f:ss(1,1-f,np.hypot((X-cx)/rx,(Y-cy)/ry)); w=np.maximum(e(.5,.43,.225,.28,.28),np.maximum(e(.195,.42,.05,.10,.3),e(.795,.42,.05,.10,.3)))*(a[...,0]>1); save(toRGB(base*(1-w[...,None])+a*w[...,None]),f'{k}y_Head',512)
+for k in KS:
+    c=CF[k]
+    if 'skin' not in c:   # 沒填膚色：量額頭中間，寫回設定檔
+        p=toLab(lab(Image.open(c['photo']).resize((512,512))))[107:140,205:307].reshape(-1,3); c['skin']=[round(float(x),1) for x in np.minimum(np.median(p[p[:,0]>40],0)-[8,1,0],[72,99,99])]
+    if 'neck' not in c: c['neck']='#%02x%02x%02x'%tuple(int(x*255+.5) for x in toRGB(np.array(c['skin'],float)+[2,3,1])); json.dump(CF,open('fighters.json','w'),indent=1,ensure_ascii=False); print(k,'膚色',c['skin'],c['neck'])
+    head(k,c)
+    if c.get('head_only'): continue   # 還沒接身體的選手先只做頭
+    body(k,c)
+    for p,z in [(p,z) for p,z in(('Shorts',512),('GloveL',256),('GloveR',256))]:
+      for sd in c['corners']:
+          f=f'{S}{k}_{p}{sd}'; h=lab(Image.open(f+'H.webp').resize((1024,1024),Image.Resampling.BOX)); q=lab(Image.open(f+'S.webp').resize((1024,1024),Image.Resampling.BOX)); m=toLab(h*.85+q*.15); m[...,1:]*=.92
+          try: b=bake(f'{k}_{p}',1024); m[...,0]+=np.where(b>0,b*6,b*11)*(.6 if p=='Shorts' else 1)
+          except Exception as x: print(x)
+          save(toRGB(m),f'{k}y_{p}{sd}',z)
 v=Image.open('src/eye_photo.webp').convert('RGB').resize((64,64),Image.Resampling.BOX); v.save(O+'y_Eye.webp',lossless=True)
-L=['ty_Body','my_Body','ty_Head','my_Head','ty_ShortsL','my_ShortsR','ty_GloveLL','my_GloveRR']; c=Image.new('RGB',(2048,1024))
-for i,n in enumerate(L): c.paste(Image.open(O+n+'.webp').resize((512,512),0),(i%4*512,i//4*512))
-c.save('/tmp/tx.jpg',quality=92)

@@ -1,14 +1,14 @@
 """把正式版對打試看頁（site/drapp.js）改成可切換 2000 年主機風的版本：python3 build.py → site/y2.html、site/y2app.js"""
-import os,shutil,glob
+import os,shutil,glob,json
 H=os.path.dirname(os.path.abspath(__file__))+'/'; S='/tmp/w/site/'
 def sub(t,*rs):
     for a,b,n in rs: assert t.count(a)==n,(t.count(a),a); t=t.replace(a,b)
     return t
-s=open(S+'drapp.js').read(); Y=open(H+'y2k.js').read()+open(H+'hd.js').read()
+s=open(S+'drapp.js').read(); Y=open(H+'y2k.js').read().replace('/*fighters.json*/{}',json.dumps(json.load(open(H+'fighters.json')),ensure_ascii=False))+open(H+'hd.js').read()
 Y=sub(Y,('if (!Y2) return R.render(SB, cam);','if (MD > 1) return drawHD(); if (!Y2) return R.render(SB, cam);',1))
 s=sub(s,('R.render(SB, cam)','draw()',s.count('R.render(SB, cam)')),
  ("Promise.all([js('duo_takes.json'), loadWho('t'), loadWho('m')])",Y+"Promise.all([js('duo_takes.json'), loadWho('t'), loadWho('m'), loadY(), loadHD(), document.fonts ? document.fonts.load('italic 700 34px \"Chakra Petch\"').catch(() => 0) : 0])",1),
- ("pick(Object.keys(MO.takes)[0]); ready = 1;","setupY(); setupHD(); arenaHD(2); arenaHD(3); facesAll(); setStyle(3); sizeY(); pick(Object.keys(MO.takes)[0]); ready = 1;",1),
+ ("pick(Object.keys(MO.takes)[0]); ready = 1;","setupY(); setupHD(); arenaHD(2); arenaHD(3); facesAll(); setStyle(1); sizeY(); pick(Object.keys(MO.takes)[0]); ready = 1;",1),
  ("trailAt(T); camera(T); fx(); };\nconst sfx","trailAt(T); camera(T); fx(); fxHD(); hud(T); };\nconst sfx",1),
  ("camera(T); fx(); $('bar').value","camera(T); fx(); fxHD(); hud(T); $('bar').value",1),
  ("const vo = imp && H == 2 ?","const vo = imp && H == 2 && !MD ?",1),
@@ -18,7 +18,7 @@ s=sub(s,('R.render(SB, cam)','draw()',s.count('R.render(SB, cam)')),
  ("window.__g = {","window.__g = { style: setStyle, HL, get FACE() { return FACE; },",1))
 open(S+'y2app.js','w').write(s)
 h=open(S+'dr.html').read(); i=h.index('<header>'); j=h.index('</header>')+9
-HUD='''<div class="st" role="group" aria-label="畫面風格"><button data-y="0">手繪</button><button data-y="1">2000 年</button><button data-y="2">PS3 時代</button><button data-y="3">現代寫實</button></div><div id="hud" aria-hidden="true"><div class="p"><img id="f0" alt=""><div><b id="n0"></b><i><u id="l0"></u><s id="h0"></s></i></div></div><div class="t"><em>ROUND 1</em><strong id="tm">5:00</strong></div><div class="p r"><img id="f1" alt=""><div><b id="n1"></b><i><u id="l1"></u><s id="h1"></s></i></div></div></div><div id="ko" aria-hidden="true">K.O.</div>'''
+HUD='''<div class="st" role="group" aria-label="畫面風格"><button data-y="1">2000 年</button><button data-y="2">PS3 時代</button><button data-y="3">現代寫實</button><button data-y="0">手繪</button></div><div id="hud" aria-hidden="true"><div class="p"><img id="f0" alt=""><div><b id="n0"></b><i><u id="l0"></u><s id="h0"></s></i></div></div><div class="t"><em>ROUND 1</em><strong id="tm">5:00</strong></div><div class="p r"><img id="f1" alt=""><div><b id="n1"></b><i><u id="l1"></u><s id="h1"></s></i></div></div></div><div id="ko" aria-hidden="true">K.O.</div>'''
 CSS='''
 .st{position:fixed;left:0;right:0;top:calc(8px + env(safe-area-inset-top));display:flex;justify-content:center;gap:0}.st button{flex:none;width:min(92px,24vw);padding:0;min-height:44px;font-size:14px;background:#1c1f27d0;color:var(--dim);border-radius:0}.st button:first-child{border-radius:4px 0 0 4px}.st button:last-child{border-radius:0 4px 4px 0}
 #hud,#ko{display:none;position:fixed;pointer-events:none;font-family:"Chakra Petch",Arial,sans-serif;font-style:italic}.y2 #hud{display:grid}

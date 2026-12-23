@@ -1,8 +1,8 @@
 /* ===== 2000 年主機風 =====
    同一副骨架、同一套動作；換掉的只有面數（每人約 6,500 面）、貼圖（照片臉＋512 以下 256 色）、逐頂點打光、場館、特效、畫面解析度 */
-let Y2 = 1; const YL = {}, YT = {}, YA = new THREE.Group(), YS = [];
+const CFG = /*fighters.json*/{}; let Y2 = 1; const YL = {}, YT = {}, YA = new THREE.Group(), YS = [];
 const loadY = async () => { const [ix, bin] = await Promise.all([js('low.json'), fetch('./low.bin').then(r => r.arrayBuffer())]); YL.ix = ix; YL.b = new Uint16Array(bin);
-  await Promise.all(['ty_Body', 'ty_Head', 'my_Body', 'my_Head', 'y_Eye', 'my_ShortsR', 'my_GloveLR', 'my_GloveRR', ...['L', 'R'].flatMap(s => ['Shorts', 'GloveL', 'GloveR'].map(p => 'ty_' + p + s))].map(async n => { const t = YT[n] = await tex(n); t.anisotropy = 1; t.minFilter = THREE.LinearMipmapNearestFilter; })); };
+  await Promise.all(['y_Eye', ...Object.entries(CFG).flatMap(([k, c]) => ['Body', 'Head', ...c.corners.flatMap(s => ['Shorts', 'GloveL', 'GloveR'].map(p => p + s))].map(n => k + 'y_' + n))].map(async n => { const t = YT[n] = await tex(n); t.anisotropy = 1; t.minFilter = THREE.LinearMipmapNearestFilter; })); };
 // 逐頂點打光（當年的硬體做法）：暖色頂燈、藍色逆光、汗水反光，算在伽瑪空間
 const yMat = (map, s, o = {}) => { const m = new THREE.MeshBasicMaterial({ map, side: 2, ...(o.color ? { color: o.color } : {}) }), hd = !!o.nk; if (hd) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; }
   m.onBeforeCompile = q => { if (hd) q.uniforms.nC = { value: new THREE.Color(o.nk) };
@@ -15,12 +15,11 @@ const yMat = (map, s, o = {}) => { const m = new THREE.MeshBasicMaterial({ map, 
  vec3 g=pow(outgoingLight,vec3(.4545))*vL;g+=vec3(1.,.94,.84)*vS*smoothstep(.2,.6,dot(g,vec3(.33)));outgoingLight=pow(max(g,0.),vec3(2.2));
  #include <opaque_fragment>`); if (hd) q.fragmentShader = q.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=diffuseColor.a;'); };
   m.customProgramCacheKey = () => 'Y' + s + hd + (o.gloss || 0) + !!map; return m; };
-const NKC = { t: '#d99a78', m: '#dfa589' };
-const setupY = () => { for (const key in ALL) { const f = ALL[key], k = f.k, i = f.i, s = [1, -1][i], sd = k == 'm' ? 'R' : 'LR'[i], W = WHO[k];
+const setupY = () => { for (const key in ALL) { const f = ALL[key], k = f.k, i = f.i, s = [1, -1][i], sd = CFG[k].corners.length > 1 ? 'LR'[i] : CFG[k].corners[0], W = WHO[k];
     let hip = 0; f.o.traverse(x => { if (x.isSkinnedMesh) hip = x.skeleton.bones.findIndex(b => /Hips$/.test(b.name)); });
     f.o.traverse(x => { if (!x.isMesh) return; const e = YL.ix[k + '_' + x.name], hi = { g: x.geometry, m: x.material, v: 1 }, lo = { g: x.geometry, m: x.material, v: 0 }; x.userData.sw = [hi, lo]; if (!e) return; lo.v = 1;
       const g = lo.g = new THREE.BufferGeometry(); g.attributes = hi.g.attributes; g.morphAttributes = hi.g.morphAttributes; g.morphTargetsRelative = hi.g.morphTargetsRelative; g.setIndex(new THREE.BufferAttribute(YL.b.slice(e[0], e[0] + e[1]), 1)); g.boundingSphere = hi.g.boundingSphere;
-      const n = x.name; let m; if (n == 'Body') m = yMat(YT[k + 'y_Body'], s, { gloss: .20 }); else if (n == 'Head') m = yMat(YT[k + 'y_Head'], s, { gloss: .12, nk: NKC[k] }); else if (/^Eye/.test(n)) m = yMat(YT.y_Eye, s, { gloss: .5 }); else if (/^Piping/.test(n)) m = yMat(null, s, { color: W.pipe }); else m = yMat(YT[`${k}y_${n}${sd}`], s, { gloss: n == 'Shorts' ? .10 : .30 });
+      const n = x.name; let m; if (n == 'Body') m = yMat(YT[k + 'y_Body'], s, { gloss: .20 }); else if (n == 'Head') m = yMat(YT[k + 'y_Head'], s, { gloss: .12, nk: CFG[k].neck }); else if (/^Eye/.test(n)) m = yMat(YT.y_Eye, s, { gloss: .5 }); else if (/^Piping/.test(n)) m = yMat(null, s, { color: W.pipe }); else m = yMat(YT[`${k}y_${n}${sd}`], s, { gloss: n == 'Shorts' ? .10 : .30 });
       flashy(m, i); if (n == 'Shorts') { dqs(m, hip); if (W.lining) lining(m); } lo.m = m; }); } };
 /* 場館：看台、閃光燈、光柱、大螢幕 */
 { const S = SB, Rr = 4.6, H = 1.75, B = o => new THREE.MeshBasicMaterial(o), ad = o => B({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: 2, ...o }), mk = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); YA.add(o); return o; }; S.add(YA);
@@ -69,8 +68,8 @@ const FX0 = {}; const style = y => { Y2 = +y; for (const k in ALL) ALL[k].o.trav
   SB.userData.side = Y2 ? YS : FX0.side; SB.userData.cage.visible = !Y2; YA.visible = !!Y2; SB.background = Y2 ? new THREE.Color('#04050c') : FX0.bg; for (const [n, x] of [['sp', sp], ['ring', ring], ['ray', ray]]) { x.material.map = Y2 ? { sp: YT.star, ring: YT.ring, ray: YT.ray }[n] : FX0[n]; x.material.blending = Y2 ? THREE.AdditiveBlending : THREE.NormalBlending; x.material.needsUpdate = true; } ribs[0].material.blending = Y2 ? THREE.AdditiveBlending : THREE.NormalBlending; veil.scale.setScalar(1);
   document.documentElement.classList.toggle('y2', !!Y2); document.querySelectorAll('[data-y]').forEach(b => b.setAttribute('aria-pressed', b.dataset.y == Y2)); };
 /* 血條：照時間算，拖時間條也對 */
-const NAME = { m: 'MAKHACHEV', t: 'TOPURIA' }, FACE = {}; let hk = '';
-const hud = T => { const a = $('hud'); if (!a || !D) return; if (hk != TK) { hk = TK; D.who.forEach((k, i) => { $('n' + i).textContent = NAME[k]; if (FACE[k + i]) $('f' + i).src = FACE[k + i]; }); }
+const FACE = {}; let hk = '';
+const hud = T => { const a = $('hud'); if (!a || !D) return; if (hk != TK) { hk = TK; D.who.forEach((k, i) => { $('n' + i).textContent = CFG[k].name; if (FACE[k + i]) $('f' + i).src = FACE[k + i]; }); }
   const hp = [100, D.fall ? 34 : 100], lg = [...hp]; for (const h of D.hits) if (h.t <= T + 1e-4) { const d = D.fall && h.lv == 2 ? 100 : [7, 14, 24][h.lv] * (h.bl ? .25 : 1), i = 1 - h.w, o = hp[i]; hp[i] = Math.max(0, o - d); lg[i] = hp[i] + (Math.max(lg[i], o) - hp[i]) * (1 - sm(.35, .8, T - h.t)); }
   [0, 1].forEach(i => { $('h' + i).style.transform = `scaleX(${hp[i] / 100})`; $('l' + i).style.transform = `scaleX(${lg[i] / 100})`; $('h' + i).classList.toggle('low', hp[i] < 35); }); const s = Math.max(0, 300 - Math.floor(T)); $('tm').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); const k = D.floor ? T - D.floor - .15 : -1; $('ko').style.opacity = k > 0 ? 1 : 0; $('ko').style.transform = `scale(${1 + 1.6 * (1 - sm(0, .18, k))})`; };
 /* 血條旁的大頭照：用低面數模型拍 */
