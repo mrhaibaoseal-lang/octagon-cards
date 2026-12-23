@@ -3,7 +3,7 @@
  "photos": [],
  "traits": [],
  "head": {
-  "photo": null,
+  "photo": null, "real": null,
   "lip_shape": null,
   "exaggerate": 1.15,
   "eye_symmetry": 0.85,
