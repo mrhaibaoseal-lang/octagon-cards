@@ -65,3 +65,10 @@ Object.assign(FX, {
     const t0 = 2.55, up = T > t0 ? Math.max(0, Math.sin((T - t0) * 2 * Math.PI * 3)) : 0; if (T > 2.2) { const q0 = at(B_, 'LeftHand'), l0 = at(A, 'LeftLeg'), l1 = at(A, 'LeftFoot'), u = l1.sub(l0).normalize(), d = q0.clone().sub(l0); d.addScaledVector(u, -d.dot(u)).normalize(); d.y += .6; d.normalize(); grab(B_, 'Left', 1, q0.clone().addScaledVector(d, .30 * up), at(B_, 'LeftForeArm')); } if (T < 2.4) F.forEach((f, i) => breathe(f, T + i * 1.3)); },
 });
 let TAPL = 'Left';
+
+Object.assign(FX, {
+  /* 單腿抱摔：整段是真人雙人動捕（Harmony4D 048），這裡只加抓牢、落地的震動，其餘照原本 */
+  sgl(T) { const [A, B_] = F, h = 4.72, u = T - h, bo = u > 0 ? Math.exp(-u * 7) : 0;
+    slam(B_, T, h, 1); lift_(B_, .03 * Math.max(0, Math.sin(u * 16)) * bo); if (u > 0) lean(A, .08 * Math.exp(-u * 9));
+    hands(A, 'Left', T, [[0, null], [.50, thigh(B_, 'Right', .82, .5), () => at(A, 'LeftForeArm'), .22], [5.45, null, null, .3]]); hands(A, 'Right', T, [[0, null], [.42, thigh(B_, 'Right', .95, -.5), () => at(A, 'RightForeArm'), .22], [5.40, null, null, .3]]); },
+});

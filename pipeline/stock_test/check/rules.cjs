@@ -97,12 +97,14 @@ module.exports = [
     return out;
   } },
   { id: '腳滑', judge(T) {
-    const out = [];
-    for (const [p, who] of people(T)) for (const [j, name] of [[10, '左腳'], [11, '右腳']]) {
-      const v = n => n > 0 && p.joints[n][j][1] < .045 && p.joints[n - 1][j][1] < .045 ? Math.hypot(p.joints[n][j][0] - p.joints[n - 1][j][0], p.joints[n][j][2] - p.joints[n - 1][j][2]) * 100 : 0;
+    if (!T.people.every(p => p.toes?.length)) return null; // 頁面沒有擂台座標就量不準
+    const out = [], WARN = 10, BAD = 25;
+    for (const [p, who] of people(T)) ['左腳', '右腳'].forEach((name, j) => {
+      const at = n => p.toes[n][j], up = n => p.pose[n].hip > .5; // 躺著、坐著時腳本來就會挪，不算
+      const v = n => n > 0 && up(n) && at(n)[1] < .045 && at(n - 1)[1] < .045 ? Math.hypot(at(n)[0] - at(n - 1)[0], at(n)[2] - at(n - 1)[2]) * 100 : 0;
       const worst = peak(runs(T.n, n => v(n) > .8).map(r => { let d = 0; for (let n = r[0]; n <= r[1]; n++) d += v(n); return [d, r]; }));
-      if (worst && worst[0] > 30) out.push({ bad: false, who: who + name, t: sec(worst[1][0]), text: `貼著地滑了 ${worst[0].toFixed(0)} 公分（${span(worst[1])}）` });
-    }
+      if (worst && worst[0] > WARN) out.push({ bad: worst[0] > BAD, who: who + name, t: sec(worst[1][0]), text: `貼著地滑了 ${worst[0].toFixed(0)} 公分（${span(worst[1])}）` });
+    });
     return out;
   } },
   { id: '大腿絞住', judge(T) {

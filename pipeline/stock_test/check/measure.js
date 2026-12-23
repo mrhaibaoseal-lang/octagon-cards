@@ -34,14 +34,17 @@ window.measureTake = (take, opt) => {
   const samples = (i, [a, b]) => { const p = at(i, a), q = at(i, b); return [0, .25, .5, .75, 1].map(t => p.clone().lerp(q, t)); };
   const JOINTS = ['Hips', 'Head', 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'];
 
-  const out = { take, n: N, hits: [...(D.hits || []).map(h => Array.isArray(h) ? h[0] : h.t), D.floor || NaN].filter(Number.isFinite), wall: D.wall ?? null, people: F.map(() => ({ twist: {}, arms: { Left: [], Right: [] }, joints: [], pose: [], touch: { Left: [], Right: [] } })), limbs: [] };
+  const out = { take, n: N, hits: [...(D.hits || []).map(h => Array.isArray(h) ? h[0] : h.t), D.floor || NaN].filter(Number.isFinite), wall: D.wall ?? null, people: F.map(() => ({ twist: {}, arms: { Left: [], Right: [] }, joints: [], toes: [], pose: [], touch: { Left: [], Right: [] } })), limbs: [] };
   for (let n = 0; n < N; n++) {
     G.set(take, n / 60, 0);
+    /* 鏡頭會跟著人走、擂台在動，腳有沒有滑要換到擂台座標看 */
+    let ring = null; if (G.SB?.userData?.cage) { G.SB.updateMatrixWorld(true); ring = G.SB.userData.cage.matrixWorld.clone().invert(); }
     const caps = F.map((_, i) => LIMBS.map(l => samples(i, l)));
     F.forEach((f, i) => {
       const P = out.people[i], A = b => at(i, b), chest = A('Spine2');
       for (const t of TWIST) (P.twist[t.bone] ||= []).push(twistSwing(i, t));
       P.joints.push(JOINTS.map(b => A(b).toArray()));
+      if (ring) P.toes.push(SIDES.map(s => { const w = A(s + 'ToeBase'), q = w.clone().applyMatrix4(ring); return [q.x, w.y, q.z]; }));
       for (const s of SIDES) {
         const dir = (a, b) => A(s + b).sub(A(s + a)).normalize();
         const square = (v, axis) => v.addScaledVector(axis, -v.dot(axis)).normalize().toArray();
