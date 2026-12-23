@@ -2,12 +2,13 @@
 
 > 格式見 `AGENTS.md` §1：最新在最上方，每筆約 5 行，只留 3 筆。舊方向的紀錄在 `docs/archive/HANDOFF_LEGACY.md` 與 `HANDOFF_ARCHIVE.md`。
 
-## 2026-12-23 · Claude Opus（Makhachev 全身：等使用者看第四版的腿）
+## 2026-12-23 · Claude Opus（Makhachev 全身：使用者已認可）
 - 頭接上身體（已換成使用者認可的新頭髮鬍子）、1.78 公尺、左架、體毛、白色及膝褲；沒有刺青。每人一份設定檔：`pipeline/gnm_test/fighters/`。
 - 使用者三次說腿不自然。第四版重做髖部的權重、膝窩、站姿和褲子，原因與工具見 `fighters/README.md`。
 - 驗證：獨立挑錯四項全過、手機直式大小看過。改完腳本沒有重建 Topuria（新功能要填設定才作用）。
 - 還沒做：套真人對打動作（左架要鏡像）、寬褲在踢腿和纏鬥會不會穿模、真 iPhone 效能。
-- 下一步：★等使用者看過，同意後做 `docs/NEW_FIGHTER.md` 步驟 7（建議用 Opus）。
+- 使用者 2026-12-23 看過第四版說「正常很多了 很好」，身體就定這版。
+- 下一步（Opus）：做 `docs/NEW_FIGHTER.md` 步驟 7，把他套進真人對打動作；左架用鏡像，先測寬褲在踢腿時有沒有穿模、髖部和膝窩在大動作時有沒有再折出台階（目前的修正是照站姿做的），過了獨立挑錯再給使用者看。備份：專案檔案 `fighters/makhachev_work/body_stage.tar.gz`。
 
 ## 2026-12-23 · Claude Sonnet（第二位選手 Makhachev：頭定案）
 - 使用者看過上色版說「很像了」，頭就定這版；做法與備份位置見 `pipeline/gnm_test/makhachev/README.md`。
