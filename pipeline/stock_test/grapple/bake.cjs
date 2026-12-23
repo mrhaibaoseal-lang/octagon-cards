@@ -1,0 +1,1 @@
+const fs=require('fs');require('./dev.cjs')(async g=>{const r=await g.evaluate(()=>{for(const k in __g.MO.takes)__dev.solve(k);return JSON.stringify(__dev.bake())});fs.writeFileSync('site/takes.json',r);console.log('takes.json',r.length)});

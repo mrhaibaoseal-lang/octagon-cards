@@ -1,0 +1,1 @@
+process.env.PG='ds';const fs=require('fs');require('../strike/dev.cjs')(async g=>{const KS=await g.evaluate(()=>Object.keys(__g.MO.takes));for(const k of KS)console.log(k,JSON.stringify(await g.evaluate(k=>__dev.solve(k),k)));fs.writeFileSync('/tmp/w/site/duo_takes.json',await g.evaluate(()=>JSON.stringify(__dev.bake())));console.log('ok')});
