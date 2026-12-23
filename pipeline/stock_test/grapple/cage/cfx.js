@@ -38,6 +38,7 @@ Object.assign(FX, {
     keepFeet(A, () => { lean(A, .06 * pre); push(A, .02 * pre, 0); }); B_.setHip(B_.pos(B_.B.Hips).add(V(0, (.03 * pw - .02 * pre) / sv.y, 0))); lean(B_, -.10 * pw, [['Neck', .6], ['Head', .4]]);
     for (const f of F) { const d = .058 - Math.min(at(f, 'LeftLeg').y, at(f, 'RightLeg').y); if (d > 0) f.setHip(f.pos(f.B.Hips).add(V(0, d / sv.y, 0))); }
     wrap(A, B_, sm(0, .25, T) * (1 - sm(2.45, 2.7, T)), { front: 1, z: .15 }); slam(B_, T, 3.12, .7); wrap(A, B_, sm(2.85, 3.3, T)); overhook(B_, 'Left', A, sm(3.0, 3.3, T)); overhook(B_, 'Right', A, sm(3.1, 3.4, T));
-    // 藍方面向籠子，兩手輪流往上撐著鐵網
-    const st = (y, L) => L.reduce((a, [t, d]) => a + d * sm(t, t + .22, T), y), hold = sm(.15, .4, T) * (1 - sm(2.35, 2.6, T)); for (const [s, y] of [['Left', st(.62, [[.5, .35], [1.35, .30], [1.98, .25]])], ['Right', st(.80, [[.95, .40], [1.75, .32]])]]) { const a = at(B_, s + 'Arm'), up = ['Left', 'Right'].indexOf(s) ? [.95, 1.75] : [.5, 1.35, 1.98], off_ = up.reduce((m, t) => m + G2(T, t + .11, .06), 0) * .07; grab(B_, s, hold, V(D.wall - .095 - off_, Math.min(y, a.y + .34), a.z * 1.15), V(a.x - .05, Math.min(y, a.y) - .20, a.z + .35 * (s == 'Left' ? -1 : 1))); } F.forEach(inCage); },
+    // 藍方不抓網（犯規）：先雙手撐墊子，起來後兩手壓住紅方環腰的手腕，準備拆手轉身
+    const mat = sm(.05, .3, T) * (1 - sm(1.05, 1.3, T)), peel = sm(1.15, 1.45, T) * (1 - sm(2.5, 2.8, T)); for (const [s, k] of [['Left', -1], ['Right', 1]]) { const a = at(B_, s + 'Arm'); grab(B_, s, mat, V(Math.min(a.x + .10, D.wall - .16), .12, a.z + .06 * k), V(a.x - .05, a.y - .2, a.z + .35 * k));
+      const w = at(A, s + 'Hand').lerp(at(A, s + 'ForeArm'), .15), c = at(B_, 'Spine'), o = w.clone().sub(c).setY(0).normalize(); grab(B_, s, peel, w.addScaledVector(o, .05).add(V(0, .07 + .012 * Math.sin(T * 16), 0)), V(a.x - .06, a.y - .25, a.z + .35 * k)); } F.forEach(inCage); },
 });
