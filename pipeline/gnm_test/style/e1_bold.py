@@ -1,0 +1,50 @@
+# 大膽手繪：誇張臉型＋切面光影＋筆觸。沿用 d3.py 前半（取膚色、眼皮），只換頂點
+import re,sys
+src_=open('d3.py').read(); pre=src_[:src_.index('# 手繪：')]
+pre=pre.replace("B=np.load('base.npz')","B=dict(np.load('base.npz')); K_=np.load('cari.npz'); LM0=B['lm'].copy(); V1=B['v'].copy(); B['v']=K_['v1.6'].copy(); B['lm']=K_['lm1.6'].copy()")
+pre=pre.replace("c=np.array([q[0],.3051,.0975])","c=B['v'][B['left_eye' if sg>0 else 'right_eye']>.5].mean(0)").replace("(.15*ss(.0","(.13*ss(.0").replace("site/","v3/")
+# 貼圖上的分區照原本的臉算，光影才用誇張後的臉
+pre=pre.replace("p=(v[tri]*W[...,None]).sum(1);","pn=(v[tri]*W[...,None]).sum(1); p=(V1[tri]*W[...,None]).sum(1); lmC=lm; lm=LM0; ").replace("P=grid(p);","P=grid(pn);",1)
+exec(pre)
+p1=p; p=pn
+from scipy.cluster.vq import kmeans2
+from scipy.spatial import cKDTree as KD
+from PIL import ImageDraw
+import scipy.sparse as sp
+nb=sp.coo_matrix((np.ones(6*len(T)),(np.r_[T[:,0],T[:,1],T[:,2],T[:,1],T[:,2],T[:,0]],np.r_[T[:,1],T[:,2],T[:,0],T[:,0],T[:,1],T[:,2]])),shape=(len(v),)*2).tocsr(); nb=sp.diags(1/np.maximum(np.asarray(nb.sum(1)).ravel(),1))@nb
+def smooth(a,k):
+    for _ in range(k): a=.4*a+.6*(nb@a)
+    return a
+ns=smooth(nv,5); ns/=np.linalg.norm(ns,axis=1,keepdims=True).clip(1e-9)
+used=np.unique(T); bvh=BVHTree.FromPolygons(v.tolist(),T.tolist()); KEY=np.array([-.55,.66,.52]); KEY/=np.linalg.norm(KEY); COOL=np.array([.92,.10,-.15]); COOL/=np.linalg.norm(COOL)
+dirs=rg.normal(size=(28,3)); dirs/=np.linalg.norm(dirs,axis=1,keepdims=True); ao=np.ones(len(v)); sh=np.ones(len(v))
+for i in used:
+    o=v[i]+nv[i]*.0012; d=np.where((dirs@nv[i])[:,None]<0,-dirs,dirs); w=(d*nv[i]).sum(1); h=[bvh.ray_cast(Vector(o),Vector(x),.05)[0] is None for x in d]; ao[i]=(w*h).sum()/w.sum()
+    s=sum(bvh.ray_cast(Vector(o),Vector(KEY+j),.25)[0] is None for j in ([.05,0,0],[-.05,0,0],[0,.05,0],[0,-.05,0])); sh[i]=s/4
+sh=smooth(sh,1); at=lambda a:(a[tri]*(W if a.ndim==1 else W[...,None])).sum(1); aoT,shT,nT,nF=at(ao),at(sh),at(ns),at(nv)
+# 切面：左右對稱分群，邊界用雜訊推歪
+X=p.copy(); X[:,0]=np.abs(X[:,0]); nX=nT.copy(); nX[:,0]*=np.sign(p[:,0]); fe=np.c_[X*38,nX*1.25]; s=rg.choice(len(p),40000,False); cen_,lab_=kmeans2(fe[s],190,iter=12,minit='++',seed=3)
+wob=np.stack([fbm(p+7*k,95,3) for k in range(3)],1)*.0026; _,cl=KD(cen_).query(np.c_[(X+wob)*38,nX*1.25],workers=4); cn=cen_[cl][:,3:]; cn/=np.linalg.norm(cn,axis=1,keepdims=True).clip(1e-9); pn_=cn.copy(); pn_[:,0]*=np.sign(p[:,0])
+nn=.62*pn_+.38*nF; nn/=np.linalg.norm(nn,axis=1,keepdims=True)
+val=np.clip(nn@KEY,-.3,1); val=val*(.25+.75*ss(.25,.75,shT+.16*fbm(p,150,2))); val=.12+.80*np.clip(val,0,1)+.14*np.clip(nn[:,1],-1,1)*.5+.10; val*=.42+.58*ss(.15,.85,aoT); cool=ss(.42,.66,nn@COOL)*ss(.25,.6,aoT)
+def ramp(t,st):
+    x=np.linspace(0,1,len(st)); L_=rgb2lab(np.array(st)[None]/255.)[0]; return np.stack([np.interp(t,x,L_[:,c]) for c in range(3)],1)
+skn=ramp(val,[(44,26,58),(92,40,68),(158,70,68),(214,122,80),(246,180,116),(255,226,172)]); hrr=ramp(val,[(10,8,22),(18,14,32),(32,23,42),(54,37,50),(88,60,62),(128,92,82)])
+base=lab2rgb(C[None])[0]; Gd3=Gd[ys,xs]; fine=(Gd[...,0]-GF(Gd[...,0],26))[ys,xs]; hz=np.clip(np.maximum(hair,brow),0,1); dk=ss(56,30,Gd3[:,0]); hw=(ss(.25,.7,hz)*np.maximum(dk,.0))[:,None]
+face=skn.copy(); lipm=M['lip'].astype(float)[:,None]; face+=lipm*np.array([-7,15,-3]); red=np.exp(-((X-lm[30])**2).sum(1)/.013**2)+.8*np.exp(-((X-[.045,lm[30,1]-.002,.075])**2).sum(1)/.02**2)+1.0*M['ear']; face[:,1]+=9*np.clip(red,0,1); face[:,0]-=2*np.clip(red,0,1)
+face[:,0]+=np.clip(fine,-26,9)*1.05*(1-nk); face[:,1]+=np.clip(-fine,0,16)*.35*(1-nk); out_=face*(1-hw)+hrr*hw; out_[:,0]+=hw[:,0]*np.clip(fine,-10,34)*1.15
+stub=(ss(.15,.6,hz)*(1-hw[:,0]))[:,None]; out_+=(np.array([0,-6,-14.])-np.array([9,0,0]))*stub*.8
+cc=rgb2lab(np.array([[[34,146,176]]])/255.)[0,0]; out_+=(cc*np.array([.92,1,1])+np.c_[(val-.35)*20,0*val,0*val]-out_)*(cool*(.62-.25*hw[:,0]))[:,None]
+src=grid(out_); src=np.dstack([GF(src[...,c],1.2) for c in range(3)]); l=src[...,0]
+sm=GF(l,4); gy,gx=np.gradient(sm); Jx,Jy,Jq=GF(gx*gx,11),GF(gy*gy,11),GF(gx*gy,11); ang=.5*np.arctan2(2*Jq,Jx-Jy)+np.pi/2; det=GF(np.abs(l-GF(l,8)),5)
+im=Image.fromarray((np.clip(lab2rgb(np.dstack([GF(src[...,c],10) for c in range(3)])),0,1)*255).astype(np.uint8)); dr=ImageDraw.Draw(im)
+i=src_.index('def layer('); j=src_.index('layer(16000'); exec(src_[i:j])
+layer(9000,95,30,0,2.6); layer(26000,58,17,.8,2.2); layer(52000,32,8.5,2.2,1.6); layer(80000,18,4.4,3.6,1.); layer(80000,10,2.6,5.,.7)
+Image.fromarray(np.asarray(im)).save('site2/Bold_col.webp',quality=93)
+rest=src_[src_.index("key=np.round(uv*1e5)"):src_.index("ok=out&(cen[:,1]>.12)")]; exec(rest.replace("lm[","LMZ["),(globals().update(LMZ=lmC,lc=lmC[48:60].mean(0)) or globals()))
+Hm,Bm=grid(hair),grid(brow); dark=ss(52,30,grid(C[:,0])); LMZ=lmC; cen=v[T].mean(1); ok=out&(cen[:,1]>.12)
+P_,N1,d,U=scatter(ss(.6,.9,Hm)*dark,6500,ok); b=(P_[:,1]<LMZ[57,1]-.002)&((N1[:,1]<-.05)|(rg.random(len(P_))<.22)); P_,N1,U=P_[b],N1[b],U[b]; ch=ss(lc[1],LMZ[8,1]+.01,P_[:,1]); hs_=lambda nm,P,N,U,F,L,R,**k:(lambda q:add(nm,q[0],q[1],q[2],np.repeat(U,len(q[0])//len(P),0)))(strands(P,N,F,L,R,**k))
+hs_('Tufts',P_,N1,U,flow(P_),(.004+.0085*ch)*rg.uniform(.7,1.35,len(P_)),(.0009+.0009*ch),flat=.45,lift=.10,ns=4,bend=.7)
+ey=src_[src_.index('# 眼球'):src_.index("eye('EyeReal'")].replace("site/","site2/"); exec(ey); eye('EyeBold',lin((206,190,186)),lin((38,18,20)),lin((150,84,40)),lin((12,6,14)),.012)
+sc.export('v3/bold.glb'); print({k:len(g.faces) for k,g in sc.geometry.items()})
+Image.open('site2/Bold_col.webp').resize((1000,1000)).save('v3/bold.jpg')
