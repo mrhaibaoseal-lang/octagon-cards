@@ -1,0 +1,17 @@
+# Unity 產生的，不進 repo
+/Library/
+/Temp/
+/Logs/
+/Obj/
+/obj/
+/UserSettings/
+/MemoryCaptures/
+/ios-build/
+/*.csproj
+/*.sln
+/*.slnx
+/.vs/
+
+# 選手模型、貼圖、動作一律不進公開 repo（見 RULES.md）
+/Assets/Private/
+/Assets/Private.meta
