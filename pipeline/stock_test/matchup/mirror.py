@@ -48,5 +48,6 @@ for k,T in S['takes'].items():
             g=f[1]; g['fa']=g['fa']*0; b=g['foot']; i0=0
             for j in(0,1): b[:,j,1]=np.minimum(b[:,j,1],.02)
         H=[{**h,'l':swap(h['l']) if h['w']==w else h['l']} for h in T['hits']]
-        out['takes'][f'{k}_{r}']={**T,'hits':H,'f':[pack(x) for x in f],'who':['m','t'] if w==0 else ['t','m'],'ks':ks,'hj':0 if w==0 else 1}
+        out['takes'][f'{k}_{r}']={**T,'hits':H,'f':[pack(x) for x in f],'who':['m','t'] if w==0 else ['t','m'],'ks':ks,**({'orb':.55} if (k,r)==('ko','t') else {}),   # 鏡像後他往遠側倒，會被站著的人擋住：鏡頭轉過去看
+            'hj':0 if w==0 else 1}
 json.dump(out,open(DST,'w'),separators=(',',':'))
