@@ -39,7 +39,7 @@ back=ss(88,106,th)*(ss(.236-HC['back_soft'],.236+HC['back_soft'],y) if HC['back_
 hc=np.stack([HC['lab'][0]+10*vn(900)+6*vn(330)+3*vn(140),HC['lab'][1]+0*y,HC['lab'][2]+0*y],1)
 a=np.where(zone|burn,h*dens,0)[:,None]*(1-ss(.2,.6,ear))[:,None]
 C+=(hc-C)*a
-BT,BY,BB=BC['deg'],BC['top_y'],BC['bottom_y']
+LMK=cfg.canon(BF['lm'],BF); BT,BY,BB=BC['deg'],BC['top_y'],BC['bottom_y']
 def beard(p,soft):
     x,y,z=np.abs(p[:,0]),p[:,1],p[:,2]; th=np.degrees(np.arctan2(x,z-.030))
     top=np.interp(th,BT,BY); bot=np.interp(th,BT,BB); bot=bot+BC['edge_rough']*(.5*vn(200)+.5*vn(600)) if BC['edge_rough'] and len(p)==len(p0) else bot
@@ -53,6 +53,9 @@ def beard(p,soft):
     if BC['corner'][1]:                              # 嘴角鬍渣改成順著嘴角往外下斜、邊緣柔的一條，不是方塊
         t=np.clip((.243-y)/.022,0,1); corner=np.exp(-((x-(.0235+.0095*t))/BC['corner'][1])**2)*ss(.2465,.2415,y)*ss(.214,.224,y)*ss(.080,.095,z)
     must=np.maximum(must,BC['corner'][0]*corner)*min(1,BC['mustache'])
+    if BC['stache']:                                 # 照片量的上唇鬍形狀（人字形或寬橫形），取代上面那條平的橫帶，見 cfg.mouth()
+        u,q,_=cfg.mouth(p,LMK,CF); S_=np.array(BC['stache'],float); top_=np.interp(u,S_[:,0],S_[:,1])+(.16*vn(420)[:len(y)]+.10*vn(900)[:len(y)] if len(p)==len(p0) else 0); bot_=np.interp(u,S_[:,0],S_[:,2]); k_=np.interp(u,S_[:,0],S_[:,3])
+        f_=soft/.0085*.14; must=ss(top_+f_,top_-f_,q)*ss(bot_-.6*f_,bot_+.6*f_,q)*k_*ss(S_[-1,0]+.10,S_[-1,0]-.20,u)*ss(.075,.090,z)*min(1,BC['mustache'])*(np.clip(.80+.45*vn(260)+.30*vn(700),.15,1.1) if len(p)==len(p0) else 1)      # 疏密不均、邊緣變淡，才不會像貼上去的
     return b,must
 lip=M['lip'].astype(float)
 bm,must=beard(p,.0036); bm=bm*(1-lip); must=must*(1-lip)

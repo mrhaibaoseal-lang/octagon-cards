@@ -5,6 +5,7 @@
 ## 2026-12-23 · Claude Opus 5.6（第一批三位的頭：Holloway、Poirier、Pereira）
 - 使用者看第一版說「三個頭型都有問題、都不夠像、Pereira 眼皮腫」。已改第二版：照照片輪廓修頭型（`shape.py`）、重畫眼睛、鬢角髮線；**等使用者看**，對照圖在 project files `fighters/batch1/heads_vs_photos_v2.jpg`。
 - 驗證：頭型輪廓、眼皮、五官比例改成硬性檢查，三位全過，上一版 Pereira 會被擋下；獨立挑錯 1 次；Makhachev 重建仍完全相同。沒重跑認人測試（太鬆）、沒在真 iPhone 上跑。
+- 使用者接著說「佩雷拉人中的鬍子不像」：三位的上唇鬍和嘴唇都改成照照片量的形狀，放大圖 `fighters/batch1/mustache_vs_photos.jpg`，等他看。
 - 沒修完：Holloway 嘴角略往下、Pereira 眉頭略尖。Pereira 是光頭（比賽造型）。備份在 `fighters/<名字>_work/`。
 - 下一步：使用者認可後，接 main 的 `pipeline/gnm_test/fighters/` 身體（PR 4 已合併），把頭和身體的設定檔合成一份；本檔會跟 main 衝突，合併時處理。
 

@@ -3,6 +3,7 @@
  "photos": [],
  "traits": [],
  "head": {
+  "lip_shape": null,
   "exaggerate": 1.15,
   "eye_symmetry": 0.85,
   "marks": [],
@@ -140,6 +141,7 @@
   "side_soft": 0.004
  },
  "beard": {
+  "stache": null,
   "density": 1.0,
   "mustache": 1.0,
   "soul_patch": 0.8,

@@ -74,6 +74,15 @@ if CF['head']['despeckle']:   # 落單的深色筆觸（像刮痕、多一個鼻
     from scipy.ndimage import median_filter, binary_dilation
     a_=np.asarray(im).astype(np.float32); q_=a_[::4,::4]; md=np.stack([median_filter(q_[...,c],15) for c in range(3)],2); md=np.stack([np.asarray(Image.fromarray(md[...,c]).resize((S,S),Image.BILINEAR)) for c in range(3)],2)
     la,lm_=[rgb2lab(np.clip(z,0,255)/255.)[...,0] for z in (a_,md)]; bad=(lm_-la>11)&(sm-la>9)&(GF(grid(np.clip(np.maximum.reduce([lipm[:,0]*1.,hz,M['ear'].astype(float),(aoT<.7)*1.]),0,1).astype(np.float32)),6)<.1); w_=np.clip(GF(binary_dilation(bad,iterations=3).astype(np.float32),1.5),0,1)[...,None]; im=Image.fromarray(np.clip(a_+(md-a_)*w_,0,255).astype(np.uint8)); dr=ImageDraw.Draw(im); print('despeckle',int(bad.sum()))
+if CF['head']['lip_shape']:   # 嘴唇照照片比例重畫：[上唇高, 唇峰凹多少, 下唇高, 上唇 RGB, 下唇 RGB, 濃度]；高度以半個嘴寬為單位
+    LS=CF['head']['lip_shape']; u_,_,s_1=cfg.mouth(p1,LM0,CF); fr=p1[:,2]>LM0[48,2]-.012
+    bow=np.interp(u_,[0,.17,.45,.75,1.],[1-LS[1],1,.80,.50,.05]); low=np.interp(u_,[0,.35,.7,1.],[1,.95,.60,.02])
+    uw=ss(1.05,.93,s_1/(LS[0]*bow).clip(.02))*ss(-.02,.02,s_1)*ss(1.04,.98,u_)*fr; dw=ss(1.06,.88,-s_1/(LS[2]*low).clip(.02))*ss(.02,-.02,s_1)*ss(1.04,.98,u_)*fr; sw=np.exp(-(s_1/.028)**2)*ss(1.10,.95,u_)*fr
+    a_=np.asarray(im).astype(np.float32); lt_=GF(grid(np.clip(val,0,1)),9)[...,None]; sh_=(.50+.62*lt_); cl_=GF(grid(cool),6)[...,None]*.35
+    for w_,c_ in ((uw*LS[5],LS[3]),(dw*LS[5],LS[4])):
+        t_=np.array(c_,np.float32)*sh_*(1-cl_)+np.array([70,60,96])*cl_; t_=t_+(a_-GF(a_,(5,5,0)))*.25; a_=a_+(t_-a_)*np.clip(GF(grid(w_.astype(np.float32)),1.2),0,1)[...,None]
+    a_=a_+(np.array([64,24,28])-a_)*np.clip(GF(grid(sw.astype(np.float32)),.8),0,1)[...,None]*.85
+    im=Image.fromarray(np.clip(a_,0,255).astype(np.uint8)); dr=ImageDraw.Draw(im)
 # beard: a soft shadow under thousands of thin strokes that follow the growth direction
 Bd=np.load('beard.npz'); bm,ms=Bd['bm'],Bd['must']; MU=max(1,CF['beard']['mustache'])   # 1＝淡鬍渣，5＝濃鬍子
 light=grid(np.clip(val,0,1)); coolg=grid(cool)

@@ -57,6 +57,7 @@ if on:
     rule('頭頂正中央凹陷（正常的頭中間最高）', max(0, shape.dent(K['vb'])), .3 if on else None, 'mm')
     for nm, (md, p90) in shape.table(K['vb']).items():
         sk = '後腦' in nm; rule(f'{nm} 偏大偏小', md * -1, 2.5, 'mm'); rule(f'{nm} 最差的一成', p90, 4 if sk else 6, 'mm')
+rule('上唇鬍和嘴唇沒照照片量（beard.stache、head.lip_shape，1＝漏了）', int(not (CF['beard']['stache'] and CF['head']['lip_shape'])), 0.5 if on else None, '')      # 用預設會變成一條平的橫帶，2026-12-23 使用者挑出來的
 VL = np.load('v3/lids.npz')['v']; near = (np.minimum(*[np.linalg.norm(K['vb'] - lm3[s].mean(0), axis=1) for s in (slice(36, 42), slice(42, 48))]) < .03)
 rule('上眼皮往下推多少（太多會像腫起來）', np.linalg.norm(VL - K['vb'], axis=1)[near].max() * 1e3, 1.6 if on else None, 'mm')
 dist = lambda l, a, b: np.linalg.norm(l[a] - l[b]) / np.linalg.norm(l[0] - l[16])
