@@ -3,10 +3,10 @@
 > 格式見 `AGENTS.md` §1：最新在最上方，每筆約 5 行，只留 3 筆。舊方向的紀錄在 `docs/archive/HANDOFF_LEGACY.md` 與 `HANDOFF_ARCHIVE.md`。
 
 ## 2026-12-23 · Claude Opus 5.6（第一批三位的頭：Holloway、Poirier、Pereira）
-- 用量產工具做好三位的頭（上色版），設定在 `pipeline/fighter/configs/`；**等使用者看**，對照圖在 project files `fighters/batch1/heads_vs_photos.jpg`。
-- 驗證：自動檢查全過、認人測試大圖小圖都選中本人、獨立挑錯 3 輪；Makhachev 重建仍完全相同。沒在真 iPhone 上跑，還沒接身體。
-- Pereira 做成光頭（比賽造型），要改短髮只要改設定。模型與照片備份在 `fighters/<名字>_work/`，中間檔用 `face.sh` 重產。
-- 下一步：使用者認可後，等身體（PR 4）定案，把頭和身體的設定檔合成一份；再做下一批。
+- 使用者看第一版說「三個頭型都有問題、都不夠像、Pereira 眼皮腫」。已改第二版：照照片輪廓修頭型（`shape.py`）、重畫眼睛、鬢角髮線；**等使用者看**，對照圖在 project files `fighters/batch1/heads_vs_photos_v2.jpg`。
+- 驗證：頭型輪廓、眼皮、五官比例改成硬性檢查，三位全過，上一版 Pereira 會被擋下；獨立挑錯 1 次；Makhachev 重建仍完全相同。沒重跑認人測試（太鬆）、沒在真 iPhone 上跑。
+- 沒修完：Holloway 嘴角略往下、Pereira 眉頭略尖。Pereira 是光頭（比賽造型）。備份在 `fighters/<名字>_work/`。
+- 下一步：使用者認可後，接 main 的 `pipeline/gnm_test/fighters/` 身體（PR 4 已合併），把頭和身體的設定檔合成一份；本檔會跟 main 衝突，合併時處理。
 
 ## 2026-12-23 · Claude Opus 5.6（量產選手工具：頭）
 - 使用者同意加速計畫：Opus 5.6 製作、出圖前先檢查與認人、一批 3 位一起看；像本人優先於速度。做法見 `pipeline/fighter/README.md`。

@@ -50,6 +50,17 @@ for k in (0, 1):
 e0, e1 = lm3[36:42], lm3[[45, 44, 43, 42, 47, 46]] * [-1, 1, 1]
 rule('兩眼高低差', (e0[:, 1].mean() - e1[:, 1].mean()) * 1e3, .4, 'mm'); e0, e1 = e0 - e0.mean(0), e1 - e1.mean(0)
 rule('大小眼', np.sqrt(((e0 - e1)[:, :2] ** 2).sum(1).mean()) * 1e3, .2, 'mm')
+# 頭型、眼皮、五官比例（2026-12-23 使用者一眼看出、認人測試卻沒抓到的三件事）：每個角度跟照片比
+on = CF['shape']['on']; BF = np.load('base_fit.npz'); lf = BF['lm']
+if on:
+    import shape
+    rule('頭頂正中央凹陷（正常的頭中間最高）', max(0, shape.dent(K['vb'])), .3 if on else None, 'mm')
+    for nm, (md, p90) in shape.table(K['vb']).items():
+        sk = '後腦' in nm; rule(f'{nm} 偏大偏小', md * -1, 2.5, 'mm'); rule(f'{nm} 最差的一成', p90, 4 if sk else 6, 'mm')
+VL = np.load('v3/lids.npz')['v']; near = (np.minimum(*[np.linalg.norm(K['vb'] - lm3[s].mean(0), axis=1) for s in (slice(36, 42), slice(42, 48))]) < .03)
+rule('上眼皮往下推多少（太多會像腫起來）', np.linalg.norm(VL - K['vb'], axis=1)[near].max() * 1e3, 1.6 if on else None, 'mm')
+dist = lambda l, a, b: np.linalg.norm(l[a] - l[b]) / np.linalg.norm(l[0] - l[16])
+for nm, a, b in (('兩眼間距', 39, 42), ('鼻寬', 31, 35), ('嘴寬', 48, 54), ('眉到眼', 19, 37), ('鼻長', 27, 33), ('嘴到下巴', 57, 8)): rule(f'{nm}比例差', (dist(lm3, a, b) / dist(lf, a, b) - 1) * 100, 6 if on else None, '%')
 # 額頭接縫：膚色區內大範圍明暗的突變
 u = np.load('uv.npz'); M = np.load('mask.npz'); b = np.load('base.npz'); y = M['p'][:, 1]; lm = b['lm']; A = np.load('v2/alb.npz')['C'][:, 0]
 sel = (y > lm[24, 1] + .008) & (M['hair'] < .02) & (M['brow'] < .02) & (np.abs(M['p'][:, 0]) < .045) & (M['p'][:, 2] > .05)

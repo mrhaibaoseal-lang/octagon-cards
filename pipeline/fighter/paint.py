@@ -8,6 +8,7 @@ pre=pre.replace("c=np.array([q[0],.3051,.0975])","c=B['v'][B['left_eye' if sg>0 
 pre=pre.replace("p=(v[tri]*W[...,None]).sum(1);","pn=(v[tri]*W[...,None]).sum(1); p=(V1[tri]*W[...,None]).sum(1); lmC=lm; lm=LM0; ").replace("P=grid(p);","P=grid(pn);",1)
 pre=pre.replace("D['d'][:,None]","(D['d']-.6*D['db'])[:,None]+D['off']"); exec(pre)
 p1=p; p=pn
+np.savez('v3/lids.npz',v=v0[:,:3].astype(np.float32))          # 壓低眼皮之後的皮膚，check.py 量眼睛開多少
 from scipy.cluster.vq import kmeans2
 from scipy.spatial import cKDTree as KD
 from PIL import ImageDraw
@@ -31,6 +32,9 @@ nn=fs_*pn_+(1-fs_)*nF; nn/=np.linalg.norm(nn,axis=1,keepdims=True)
 val=np.clip(nn@KEY,-.3,1); val=val*(.55+.45*ss(.25,.75,shT+.16*fbm(p,150,2))); val=.12+.80*np.clip(val,0,1)+.14*np.clip(nn[:,1],-1,1)*.5+.10; val*=.62+.38*ss(.15,.85,aoT); cool=ss(.42,.66,nn@COOL)*ss(.25,.6,aoT)
 def ramp(t,st):
     x=np.linspace(0,1,len(st)); L_=rgb2lab(np.array(st)[None]/255.)[0]; return np.stack([np.interp(t,x,L_[:,c]) for c in range(3)],1)
+EY=CF['eyes']; ec=[LM0[36:42].mean(0),LM0[42:48].mean(0)]
+if EY['socket']:              # 眼窩別塗成一整塊紫：把暗部往中間調拉回來
+    eg_=np.maximum(*[np.exp(-((p1[:,0]-c[0])/.024)**2-((p1[:,1]-c[1]-.002)/.013)**2) for c in ec])*(p1[:,2]>.05); val=val+EY['socket']*eg_*np.clip(.62-val,0,1); cool=cool*(1-.8*EY['socket']*eg_)
 skn=ramp(val,[(44,26,58),(92,40,68),(158,70,68),(214,122,80),(246,180,116),(255,226,172)]); hrr=ramp(val,CF['hair']['ramp'])
 skn=skn+np.array(CF['head']['skin'])*[1,1,1]*(.35+.65*np.clip(val,0,1))[:,None]   # 膚色：整體偏移 Lab，暗部少動
 base=lab2rgb(C[None])[0]; Gd3=Gd[ys,xs]; fine=(Gd[...,0]-GF(Gd[...,0],26))[ys,xs]; hz=np.clip(np.maximum(hair,brow),0,1); dk=ss(56,30,Gd3[:,0]); hw=(ss(.25,.7,hz)*np.maximum(dk,.0))[:,None]
@@ -45,6 +49,21 @@ else: face+=lipm*np.array([-7,15,-3])
 red=np.exp(-((X-lm[30])**2).sum(1)/.013**2)+.8*np.exp(-((X-[.045,lm[30,1]-.002,.075])**2).sum(1)/.02**2)+1.0*M['ear']; face[:,1]+=9*np.clip(red,0,1); face[:,0]-=2*np.clip(red,0,1)
 face[:,0]+=np.clip(fine,-26,9)*1.05*(1-nk); face[:,1]+=np.clip(-fine,0,16)*.35*(1-nk); out_=face*(1-hw)+hrr*hw; out_[:,0]+=hw[:,0]*np.clip(fine,-10,34)*1.15
 stub=(ss(.15,.6,hz)*(1-hw[:,0]))[:,None]; out_+=(np.array([0,-6,-14.])-np.array([9,0,0]))*stub*.8
+if EY['lash']:                # 睫毛線、雙眼皮摺線、下眼瞼：照五官標記點畫，兩眼同一套
+    def curve(P,q):               # 到折線的水平位置與上下距離
+        o=np.argsort(P[:,0]); f=np.interp(q[:,0],P[o,0],P[o,1]); return q[:,1]-f,(q[:,0]-P[o[0],0])/(P[o[-1],0]-P[o[0],0])
+    from scipy.interpolate import PchipInterpolator as PI; CORN=np.zeros(len(p1)); PINK=np.zeros(len(p1)); LASH=np.zeros(len(p1)); CREASE=np.zeros(len(p1))
+    out_[:,1:]+=(np.stack([15+.10*out_[:,0],17+.22*out_[:,0]],1)-out_[:,1:])*(.8*eg_*(1-hz))[:,None]                 # 眼窩用膚色的暗部，不用紫紅
+    for a_ in (LM0[36:42],LM0[42:48]):
+        a_=a_.copy(); tip=3 if a_[:,0].mean()<0 else 0; a_[tip,:2]+=np.array([-np.sign(a_[:,0].mean()),-.22])*EY['corner']   # 內眼角往鼻子延長（公尺）：網格的眼縫比照片短
+        o=np.argsort(a_[:4,0]); U_=a_[:4][o]; xs_=np.linspace(U_[0,0],U_[-1,0],40); up=np.c_[xs_,PI(U_[:,0],U_[:,1])(xs_)]; Lw=np.array([a_[0],a_[5],a_[4],a_[3]]); o=np.argsort(Lw[:,0]); lw=np.c_[xs_,PI(Lw[o,0],Lw[o,1])(xs_)]
+        near=(p1[:,2]>.05)&(np.abs(p1[:,0]-a_[:,0].mean())<.03); s_=lambda t,b=.0:ss(-.08-b,.06,t)*ss(1.08+b,.94,t)
+        dy,t=curve(up,p1); la=np.exp(-((dy-.0006)/.0014)**2)*s_(t,.04)*near*EY['lash']; cr=np.exp(-((dy-EY['crease'][0]*(.55+.45*np.sin(np.pi*np.clip(t,0,1))))/.0008)**2)*s_(t,.08)*near*EY['crease'][1]; dl,t=curve(lw,p1); ll=np.exp(-((dl+.0006)/.0009)**2)*s_(t)*near*EY['lash']*.35
+        LASH=np.maximum(LASH,la); CREASE=np.maximum(CREASE,np.maximum(cr,ll))
+        ti=np.clip((p1[:,0]-a_[:4,0].min())/np.ptp(a_[:4,0]),-.2,1.2); ti=1-ti if tip==0 else ti      # 1＝靠鼻子那端；延長的部分畫眼白和淚阜
+        up2,_=curve(up,p1); lo2,_=curve(lw,p1); in_=ss(.0004,-.0004,up2)*ss(-.0004,.0004,lo2)*near*ss(.5,.62,ti)*(ti<1.01)*(EY['corner']>0)
+        CORN=np.maximum(CORN,in_); PINK=np.maximum(PINK,in_*ss(.80,.93,ti))
+CA=CF['head']['calm']; out_[:,1]-=np.clip(out_[:,1]-27,0,None)*CA*(1-lipm[:,0])*(1-M['ear'])   # 臉上的深紅塊收斂，免得像瘀青
 cc=rgb2lab(np.array([[[34,146,176]]])/255.)[0,0]; out_+=(cc*np.array([.92,1,1])+np.c_[(val-.35)*20,0*val,0*val]-out_)*(cool*(.38-.18*hw[:,0]))[:,None]
 rg.random(CF['head']['reroll']); src=grid(out_); src=np.dstack([GF(src[...,c],1.2) for c in range(3)]); l=src[...,0]
 sm=GF(l,4); gy,gx=np.gradient(sm); Jx,Jy,Jq=GF(gx*gx,11),GF(gy*gy,11),GF(gx*gy,11); ang=.5*np.arctan2(2*Jq,Jx-Jy)+np.pi/2; det=GF(np.abs(l-GF(l,8)),5)
@@ -81,6 +100,8 @@ if BW[1]:                     # 眉毛一根根順著毛流畫：[底色濃度, 
     o_=np.clip((np.abs(p1[k,0])-.012)/.04,0,1); u1=np.stack([gXc[y,x],gXr[y,x]],1); u2=np.stack([gc[y,x],gr[y,x]],1); u1/=np.linalg.norm(u1,axis=1,keepdims=True).clip(1e-9); u2/=np.linalg.norm(u2,axis=1,keepdims=True).clip(1e-9)
     d_=u1*(.6+o_)[:,None]+u2*(.7*(1-o_)-.35*o_)[:,None]+rg.normal(0,.16,(n,2)); d_/=np.linalg.norm(d_,axis=1,keepdims=True); L=20*rg.uniform(.6,1.2,n)*(.5+.5*bg_[k]); t=rg.random(n)*(.4+.6*light[y,x]); cg=coolg[y,x]
     for x_,y_,(dx,dy),L_,t_,g_,a_ in zip(x,y,d_,L,t,cg,bg_[k]): c_=np.array(BW[2])*(.45+.9*t_)*(1-.4*g_)+np.array([8,22,34])*g_*t_; dr.line([(x_-dx*L_/2,y_-dy*L_/2),(x_+dx*L_/2,y_+dy*L_/2)],fill=(*c_.astype(int).tolist(),int(95+110*a_)),width=2)
+if EY['lash']:
+    a_=np.asarray(im).astype(np.float32); [a_.__iadd__((np.array(c_)-a_)*np.clip(GF(grid(w_.astype(np.float32)),.8),0,1)[...,None]) for w_,c_ in ((CORN,tuple(np.array(EY['white'])*.92)),(PINK*.75,(150,84,78)),(CREASE,(70,34,30)),(LASH,(20,11,14)))]; im=Image.fromarray(np.clip(a_,0,255).astype(np.uint8)); dr=ImageDraw.Draw(im,'RGBA')
 scd=Bd['scalp']
 HS=CF['hair']['strokes']; strokes(scd,int((scd>.1).sum()*HS[0]),HS[1],1,HS[2],HS[3])
 area=(bm>.02).sum()
@@ -99,5 +120,9 @@ if CF['hair']['tufts'][0]:    # 頭頂的短毛束（捲髮、碎髮）：[數�
     n_,l_,r_=CF['hair']['tufts']; P_,N1,d,U=scatter(grid(scd*ss(.7,.95,scd)),n_,ok&(cen[:,1]>LMZ[24,1]+.02)); F0=np.c_[-.3*P_[:,0]*10,-.35*np.ones(len(P_)),np.ones(len(P_))]
     hs_('HairTufts',P_,N1,U,F0,l_*rg.uniform(.6,1.3,len(P_)),r_*rg.uniform(.7,1.3,len(P_)),flat=.5,lift=rg.uniform(.15,.6,len(P_)),ns=3,bend=.8,jt=.55)
 ey=src_[src_.index('# 眼球'):src_.index("eye('EyeReal'")].replace("site/","site2/"); exec(ey); eye('EyeBold',lin(CF['eyes']['white']),lin(CF['eyes']['iris']),lin(CF['eyes']['iris_light']),lin((12,6,14)),.012)
-[setattr(g.visual.material,'name','Tufts_') for k,g in sc.geometry.items() if k=='HairTufts']; sc.export('v3/bold.glb'); print({k:len(g.faces) for k,g in sc.geometry.items()})
+if EY['glint']:               # 眼神光：大一點、靠瞳孔，兩眼同一個位置
+    e_=np.asarray(Image.open('site2/EyeBold.webp').convert('RGB')).astype(np.float32)
+    for gx_,gy_,gr_,gs_ in ((-.02,.030,.026,1.),(.012,-.028,.012,.55)): e_+=(255-e_)*(ss(gr_+.004,gr_-.004,np.hypot(x_-gx_,y_-gy_))*gs_*EY['glint'])[...,None]
+    Image.fromarray(np.clip(e_,0,255).astype(np.uint8)).save('site2/EyeBold.webp',quality=92)
+[setattr(g.visual.material,'name','Tufts_') for k,g in sc.geometry.items() if k=='HairTufts']; sc.export('v3/bold.glb'); import json; json.dump(CF['view'],open('v3/view.json','w')); print({k:len(g.faces) for k,g in sc.geometry.items()})
 Image.open('site2/Bold_col.webp').resize((1000,1000)).save('v3/bold.jpg')

@@ -149,6 +149,27 @@
  },
  "head": {
   "despeckle": false,
-  "mouth_back": 0
+  "mouth_back": 0,
+  "calm": 0
+ },
+ "shape": {
+  "on": false
+ },
+ "eyes": {
+  "socket": 0,
+  "lash": 0,
+  "glint": 0
+ },
+ "view": {
+  "cool": [
+   0.66,
+   0.72,
+   0.85
+  ],
+  "pink": [
+   0.82,
+   0.87,
+   0.7
+  ]
  }
 }

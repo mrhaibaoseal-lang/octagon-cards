@@ -5,3 +5,4 @@ P=$(cd "$(dirname "$0")" && pwd); M=$P/../gnm_test/makhachev; PY=${GNM_PY:-pytho
 cp base_fit.npz base.npz; "$PY" "$P/mask.py"; "$PY" "$M/d1.py"; "$PY" "$M/d2.py"
 "$PY" "$P/exaggerate.py"; "$PY" "$M/post.py" cari; "$PY" "$M/skull.py"; "$PY" "$P/eyes.py"; "$PY" "$M/pose.py"
 cp mask.npz mask_raw.npz; cp v2/alb.npz v2/alb_raw.npz; cp v2/disp.npz v2/disp_raw.npz
+cp cari.npz cari_raw.npz

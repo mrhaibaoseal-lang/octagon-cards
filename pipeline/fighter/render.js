@@ -8,5 +8,5 @@ srv.listen(0,async()=>{const b=await chromium.launch({args:['--use-gl=swiftshade
 await p.goto(`http://localhost:${srv.address().port}/index.html`);await p.waitForFunction('window.READY',null,{timeout:60000});
 const save=(n,u)=>fs.writeFileSync(path.join(work,n),Buffer.from(u.split(',')[1],'base64'));
 let i=0;for(const [az,el,D,Y] of JSON.parse(list))save(`${pre}${i++}.jpg`,await p.evaluate(([a,e,D,Y])=>{window.D=D;window.Y=Y;return shot(a,e)},[az,el,D,Y]));
-if(cam)for(const k of ['0','1'])save(`${pre}c${k}.png`,await p.evaluate(k=>cam_(k),k));
+if(cam)for(const k of ['0','1','2','3','4','5'])save(`${pre}c${k}.png`,await p.evaluate(k=>cam_(k),k));
 await b.close();srv.close()});

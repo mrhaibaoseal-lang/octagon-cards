@@ -28,7 +28,8 @@
   "lips": null,
   "reroll": 0,
   "despeckle": true,
-  "mouth_back": 0.004
+  "mouth_back": 0.004,
+  "calm": 0.6
  },
  "hair": {
   "density": 1.0,
@@ -252,12 +253,51 @@
    168,
    146,
    140
-  ]
+  ],
+  "socket": 0.7,
+  "lash": 1.0,
+  "crease": [
+   0.005,
+   0.7
+  ],
+  "glint": 0.9,
+  "corner": 0.0035
  },
  "check": {
   "hair_photos": [
    0,
    1
+  ]
+ },
+ "shape": {
+  "on": true,
+  "full": [
+   0,
+   1,
+   2
+  ],
+  "forehead": [
+   3,
+   4,
+   5
+  ],
+  "jaw": [
+   0,
+   1,
+   2
+  ],
+  "smooth": 100
+ },
+ "view": {
+  "cool": [
+   0.8,
+   0.86,
+   0.6
+  ],
+  "pink": [
+   0.88,
+   0.93,
+   0.5
   ]
  }
 }
