@@ -31,7 +31,8 @@ const fighter = (S, g, s, M, clip, foot, k, rest) => { const o = clone(g.scene),
   F.fist = h => { const a = pos(B[h + 'ForeArm']), b = pos(B[h + 'Hand']); return b.clone().addScaledVector(b.clone().sub(a).normalize(), .085); };
   F.skull = () => { const h = B.Head; return pos(h).addScaledVector(V(0, 1, 0).applyQuaternion(rq(h)), .035).addScaledVector(fwd, .02); };
   F.chest = () => pos(B.Spine2).addScaledVector(AX, -.02);
-  F.base = T => { samp(cl(T, 0, clip.duration), tr); w.updateMatrixWorld(true); upd();
+  F.tracks = tr; F.hipM = (upd(), new THREE.Matrix4().multiplyMatrices(inv, B.Hips.parent.matrixWorld));
+  F.base = (T, Tc = T) => { if (F.over) F.over(); else samp(cl(T, 0, clip.duration), tr); w.updateMatrixWorld(true); upd(); if (F.hipAdd) setHip(pos(B.Hips).add(F.hipAdd()));
     let bk = 0, dn = 0; const A = [];
     for (const e of F.hurt) { const u = T - e.t; if (u <= 0 || u > 1.6) continue; const K = e.k, side = e.h == 'L' ? 1 : -1;
       if (e.body) { bk += .10 * K * spr(u, .9, .75); dn += .05 * K * spr(u, 1.3, .7); A.push([Z1, -s * .34 * K * spr(u - .01, 1.6, .55) * -1, 'S'], [Z1, -s * .22 * K * spr(u - .03, 2.2, .5), 'H']); }
@@ -42,7 +43,7 @@ const fighter = (S, g, s, M, clip, foot, k, rest) => { const o = clone(g.scene),
     for (const [ax, a, p] of A) for (const [n, m] of p == 'S' ? [['Spine', .3], ['Spine1', .35], ['Spine2', .35]] : [['Neck', .4], ['Head', .6]]) turn(B[n], ax, a * m);
     // 腳：前腳掌踩死、腳跟視需要抬高、腳趾貼地，膝蓋對準腳尖
     const i = cl(T * FPS, 0, foot.length / 10 - 1.001), f = Math.floor(i), z = i - f;
-    const L = SD.map((n, j) => { const at = c => foot[(f * 2 + j) * 5 + c] * (1 - z) + foot[(f * 2 + j) * 5 + 10 + c] * z, yaw = at(3), qy = Q().setFromAxisAngle(AX, yaw); return { n, j, R: LR[n], ball: V(at(0) * k, LR[n].toeY + at(1) * k, at(2) * k), qy, lat: V(1, 0, 0).applyQuaternion(qy), fw: V(0, 0, 1).applyQuaternion(qy), pit: at(4), lift: at(1) }; });
+    const L = SD.map((n, j) => { const at = c => F.footAt ? F.footAt(j, c) : foot[(f * 2 + j) * 5 + c] * (1 - z) + foot[(f * 2 + j) * 5 + 10 + c] * z, yaw = at(3), qy = Q().setFromAxisAngle(AX, yaw); return { n, j, R: LR[n], ball: V(at(0) * k, LR[n].toeY + at(1) * k, at(2) * k), qy, lat: V(1, 0, 0).applyQuaternion(qy), fw: V(0, 0, 1).applyQuaternion(qy), pit: at(4), lift: at(1) }; });
     const ankle = (l, p) => { const q = Q().setFromAxisAngle(l.lat, p).multiply(l.qy); return { q, t: l.ball.clone().sub(l.R.toe.clone().applyQuaternion(q)) }; }, need = l => { const h = pos(B[l.n + 'UpLeg']), R = l.R.len * .985; let p = l.pit; for (let m = 0; m < 24 && ankle(l, p).t.distanceTo(h) > R && p < .87; m++) p += .025; return p; };
     // 腳跟抬到底還搆不到，就把臀部放低
     let low = 0; for (const l of L) { const h = pos(B[l.n + 'UpLeg']), t = ankle(l, need(l)).t, R = l.R.len * .985, dx = Math.hypot(h.x - t.x, h.z - t.z); if (h.distanceTo(t) > R) low = Math.max(low, h.y - t.y - Math.sqrt(Math.max(.01, R * R - dx * dx))); } if (low > 0) { const h = pos(B.Hips); h.y -= Math.min(low, .15); setHip(h); }
