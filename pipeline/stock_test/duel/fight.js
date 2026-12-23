@@ -8,7 +8,7 @@ const HITS = [
 const LEN = 12.68;
 // 彈簧：一開始瞬間彈出去，再晃回來
 const spr = (u, f, z) => { if (u <= 0) return 0; const w = 6.2832 * f; return Math.exp(-z * w * u) * Math.sin(w * Math.sqrt(1 - z * z) * u) * Math.exp(z * 1.1); };
-const fighter = (S, g, s, M, clip, foot, k) => { const o = clone(g.scene), w = new THREE.Group(), B = {}, mor = [];
+const fighter = (S, g, s, M, clip, foot, k, rest) => { const o = clone(g.scene), w = new THREE.Group(), B = {}, mor = [];
   o.traverse(x => { if (x.isMesh) { x.material = M(x.material.name.replace(/_$/, '')); x.frustumCulled = false; if (x.morphTargetInfluences) mor.push(x); } if (x.isBone) B[x.name.replace('mixamorig', '')] = x; });
   w.add(o); w.scale.set(...SC); S.add(w);
   const tr = clip.tracks.map(t => { const i = t.name.lastIndexOf('.'), n = t.name.slice(0, i).replace('mixamorig', ''); return { b: B[n], q: t.name.slice(i + 1) == 'quaternion', f: t.createInterpolant() }; });
@@ -20,10 +20,12 @@ const fighter = (S, g, s, M, clip, foot, k) => { const o = clone(g.scene), w = n
   const ik = (a, b, c, t, pole) => { const A = pos(a), l1 = pos(b).distanceTo(A), l2 = pos(c).distanceTo(pos(b)), d = t.clone().sub(A), L = cl(d.length(), .05, (l1 + l2) * .997); d.normalize(); const p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(), x = (L * L + l1 * l1 - l2 * l2) / (2 * L), y = Math.sqrt(Math.max(0, l1 * l1 - x * x)), K = A.clone().addScaledVector(d, x).addScaledVector(p, y);
     setq(a, Q().setFromUnitVectors(pos(b).sub(A).normalize(), K.clone().sub(A).normalize()).multiply(rq(a))); const Kp = pos(b); setq(b, Q().setFromUnitVectors(pos(c).sub(Kp).normalize(), A.clone().addScaledVector(d, L).sub(Kp).normalize()).multiply(rq(b))); };
   const samp = (T, L) => { for (const t of L) { const v = t.f.evaluate(T); if (t.q) t.b.quaternion.set(v[0], v[1], v[2], v[3]).normalize(); else t.b.position.set(v[0], v[1], v[2]); } };
+  // 站直姿勢的腿：朝前方向、腳掌角度、長度
+  w.updateMatrixWorld(true); upd(); const LR = {}; for (const n of ['Left', 'Right']) { const hv = r => V(...rest[n + r].h), tp = r => Q(...rest[n + r].g).invert().multiply(rq(B[n + r])), fl = r => V(0, 0, 1).applyQuaternion(tp(r).invert()); LR[n] = { up: fl('UpLeg'), lo: fl('Leg'), fq: tp('Foot'), tq: tp('ToeBase'), toe: hv('ToeBase').sub(hv('Foot')), toeY: hv('ToeBase').y, len: hv('UpLeg').distanceTo(hv('Leg')) + hv('Leg').distanceTo(hv('Foot')) }; }
   // 架式（綁定姿勢）的彎曲角：手腳打直時用的修正形狀
   w.updateMatrixWorld(true); samp(0, g.animations[0].tracks.map(t => { const i = t.name.lastIndexOf('.'), n = t.name.slice(0, i).replace('mixamorig', ''), p = t.name.slice(i + 1); return B[n] && p != 'scale' && { b: B[n], q: p == 'quaternion', f: t.createInterpolant() }; }).filter(Boolean)); upd();
   const bend = (a, b, c) => pos(b).sub(pos(a)).angleTo(pos(c).sub(pos(b))), J = { armL: ['LeftArm', 'LeftForeArm', 'LeftHand'], armR: ['RightArm', 'RightForeArm', 'RightHand'], legL: ['LeftUpLeg', 'LeftLeg', 'LeftFoot'], legR: ['RightUpLeg', 'RightLeg', 'RightFoot'] }, G0 = {}; for (const j in J) G0[j] = bend(...J[j].map(n => B[n]));
-  const SD = ['Left', 'Right'], ank = SD.map(n => pos(B[n + 'Foot']).y), toe0 = Math.min(...SD.map(n => pos(B[n + 'ToeBase']).y));
+  const SD = ['Left', 'Right'];
   const F = { s, w, B, o, pos, aim: [], hurt: [] }, fwd = V(s, 0, 0);
   F.world = p => p.clone().applyMatrix4(o.matrixWorld); F.local = p => p.clone().applyMatrix4(inv);
   F.fist = h => { const a = pos(B[h + 'ForeArm']), b = pos(B[h + 'Hand']); return b.clone().addScaledVector(b.clone().sub(a).normalize(), .085); };
@@ -38,11 +40,18 @@ const fighter = (S, g, s, M, clip, foot, k) => { const o = clone(g.scene), w = n
     let fw = 0; for (const e of F.aim) { const u = T - e.t; fw += .045 * e.k * sm(-.16, .0, u) * (1 - sm(.03, .34, u)); }
     const h = pos(B.Hips); h.x += s * (fw - bk); h.y -= dn; setHip(h);
     for (const [ax, a, p] of A) for (const [n, m] of p == 'S' ? [['Spine', .3], ['Spine1', .35], ['Spine2', .35]] : [['Neck', .4], ['Head', .6]]) turn(B[n], ax, a * m);
-    // 腳踩在原地
-    const i = cl(T * FPS, 0, foot.length / 6 - 1.001), f = Math.floor(i), z = i - f;
-    SD.forEach((n, j) => { const at = c => foot[(f * 2 + j) * 3 + c] * (1 - z) + foot[(f * 2 + j) * 3 + 3 * 2 + c] * z, t = V(at(0) * k, 0, at(2) * k), fq = rq(B[n + 'Foot']), up = B[n + 'UpLeg'], lo = B[n + 'Leg'], an = B[n + 'Foot'], tq = B[n + 'ToeBase'].quaternion.clone();
-      const pole = pos(lo).sub(pos(up).add(pos(an)).multiplyScalar(.5)).addScaledVector(V(0, 0, 1).applyQuaternion(fq), .02); const dt = pos(B[n + 'ToeBase']).sub(pos(an)); t.y = Math.max(toe0 - dt.y, ank[j] - .004) + at(1) * k;
-      ik(up, lo, an, t, pole); setq(an, fq); });
+    // 腳：前腳掌踩死、腳跟視需要抬高、腳趾貼地，膝蓋對準腳尖
+    const i = cl(T * FPS, 0, foot.length / 10 - 1.001), f = Math.floor(i), z = i - f;
+    const L = SD.map((n, j) => { const at = c => foot[(f * 2 + j) * 5 + c] * (1 - z) + foot[(f * 2 + j) * 5 + 10 + c] * z, yaw = at(3), qy = Q().setFromAxisAngle(AX, yaw); return { n, j, R: LR[n], ball: V(at(0) * k, LR[n].toeY + at(1) * k, at(2) * k), qy, lat: V(1, 0, 0).applyQuaternion(qy), fw: V(0, 0, 1).applyQuaternion(qy), pit: at(4), lift: at(1) }; });
+    const ankle = (l, p) => { const q = Q().setFromAxisAngle(l.lat, p).multiply(l.qy); return { q, t: l.ball.clone().sub(l.R.toe.clone().applyQuaternion(q)) }; }, need = l => { const h = pos(B[l.n + 'UpLeg']), R = l.R.len * .985; let p = l.pit; for (let m = 0; m < 24 && ankle(l, p).t.distanceTo(h) > R && p < .87; m++) p += .025; return p; };
+    // 腳跟抬到底還搆不到，就把臀部放低
+    let low = 0; for (const l of L) { const h = pos(B[l.n + 'UpLeg']), t = ankle(l, need(l)).t, R = l.R.len * .985, dx = Math.hypot(h.x - t.x, h.z - t.z); if (h.distanceTo(t) > R) low = Math.max(low, h.y - t.y - Math.sqrt(Math.max(.01, R * R - dx * dx))); } if (low > 0) { const h = pos(B.Hips); h.y -= Math.min(low, .15); setHip(h); }
+    for (const l of L) { const { n, R } = l, { q, t } = ankle(l, need(l)), up = B[n + 'UpLeg'], lo = B[n + 'Leg'], an = B[n + 'Foot'];
+      const src = pos(lo).sub(pos(up).add(pos(an)).multiplyScalar(.5)).setY(0), pole = l.fw.clone().multiplyScalar(.16).addScaledVector(src, .35); if (pole.dot(l.fw) < .08) pole.addScaledVector(l.fw, .08); pole.normalize();
+      ik(up, lo, an, t, pole);
+      // 大腿、小腿繞自己的軸轉到膝蓋的方向
+      for (const [b, c, r] of [[up, lo, R.up], [lo, an, R.lo]]) { const g = rq(b), ax = pos(c).sub(pos(b)).normalize(), u = r.clone().applyQuaternion(g), w_ = b == up ? pole.clone() : pole.clone().lerp(l.fw, .4); u.addScaledVector(ax, -u.dot(ax)).normalize(); w_.addScaledVector(ax, -w_.dot(ax)).normalize(); const an_ = Math.atan2(V().crossVectors(u, w_).dot(ax), u.dot(w_)); setq(b, Q().setFromAxisAngle(ax, an_).multiply(g)); if (b == up) { const K = pos(lo); setq(lo, Q().setFromUnitVectors(pos(an).sub(K).normalize(), t.clone().sub(K).normalize()).multiply(rq(lo))); } }
+      setq(an, q.clone().multiply(R.fq)); setq(B[n + 'ToeBase'], Q().setFromAxisAngle(l.lat, Math.min(.35, l.lift * 5)).multiply(l.qy).multiply(R.tq)); }
   };
   // 拳頭位移 d（選手座標），手腕角度跟著前臂
   F.push = (h, d) => { if (d.lengthSq() < 1e-7) return; const a = B[h + 'Arm'], b = B[h + 'ForeArm'], c = B[h + 'Hand'], P = pos(b).sub(pos(a).add(pos(c)).multiplyScalar(.5)); P.normalize().multiplyScalar(.1); P.y -= .07; P.z += (h == 'Left') == (s > 0) ? -.03 : .03; const hq = rq(c), f0 = pos(c).sub(pos(b)).normalize(); ik(a, b, c, pos(c).add(d), P); setq(c, Q().setFromUnitVectors(f0, pos(c).sub(pos(b)).normalize()).multiply(hq)); };
@@ -76,5 +85,5 @@ const stage = (S, F, isB, D) => { const at = (f, n) => V().setFromMatrixPosition
     let on = null; for (const h of ev) if (T >= h.t - .001 && T < h.t + .6) on = h; const u = on ? T - on.t : 9; sp.visible = u < .10; if (sp.visible) { sp.position.copy(on.p); sp.position.z += .1; sp.quaternion.copy(cam.quaternion); sp.rotateZ(on.t * 7); sp.scale.setScalar((isB ? .30 : .26) * (.6 + .6 * sm(0, .05, u)) * (.6 + .5 * on.k)); sp.material.opacity = 1 - sm(.03, .10, u); }
     dr.forEach((x, i) => { x.visible = u < .55 && i < 3 + 15 * on.k && !on.body; if (!x.visible) return; const [p, q, z] = rr[i], v = 1.0 + 2.2 * p; x.position.set(on.p.x + on.s * (.08 + v * u * .8), on.p.y + .04 + (1.7 * q - .1) * u - 3.4 * u * u, on.p.z + (z - .5) * u * 1.4); x.quaternion.copy(cam.quaternion); x.scale.setScalar((.4 + p) * (1 - u / .55)); }); };
   // 踩地的時刻（給腳步聲）
-  const steps = []; { const pr = {}; for (let T = 0; T < LEN; T += 1 / 30) F.forEach((f, i) => { const o = D.foot[i], a = Math.floor(T * FPS); [0, 1].forEach(j => { const y = o[(a * 2 + j) * 3 + 1], k = i * 2 + j, up = y > .03; if (pr[k] && !up) (T - (steps.at(-1) ?? -1) > .16) && steps.push(T); pr[k] = up || (pr[k] && y > .008); }); }); }
+  const steps = []; { const pr = {}; for (let T = 0; T < LEN; T += 1 / 30) F.forEach((f, i) => { const o = D.foot[i], a = Math.floor(T * FPS); [0, 1].forEach(j => { const y = o[(a * 2 + j) * 5 + 1], k = i * 2 + j, up = y > .03; if (pr[k] && !up) (T - (steps.at(-1) ?? -1) > .16) && steps.push(T); pr[k] = up || (pr[k] && y > .008); }); }); }
   return { upd, hits: ev, F, steps }; };
