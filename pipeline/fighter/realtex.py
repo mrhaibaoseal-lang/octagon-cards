@@ -1,0 +1,45 @@
+# 高解析照片貼圖：在工作資料夾裡跑 FIGHTER=<名字> python realtex.py → site2/Real_face.webp（顏色 4096→2048）、Real_bump.webp、EyeReal.webp
+# 眉毛、眼皮、唇、鬍渣、皺紋、痣全部直接取自本人照片（photoface.py 去掉大範圍明暗），不手畫。寫實版和 2000 年主機風都用這張，低解析版從這張縮。
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cfg, photoface as pf, numpy as np
+from PIL import Image
+from scipy.ndimage import distance_transform_edt as EDT, gaussian_filter as GF
+from skimage.color import lab2rgb
+CF = cfg.load(); PH = CF['head'].get('real') or {}; ss = pf.ss; rg = np.random.default_rng(7); S = 2048
+u = np.load('uv.npz'); T, tri, W, ys, xs = u['T'], u['tri'], u['W'], u['ys'], u['xs']
+B = np.load('base.npz'); lm = B['lm']; p = (B['v'][tri] * W[..., None]).sum(1); q = cfg.canon(p, np.load('base_fit.npz'))
+A = np.load('v2/alb.npz'); C = A['C'].copy(); rm = A['rm'].copy() + PH.get('skin', [0, 0, 0]); hair = np.load('mask.npz')['hair'].astype(float); bm = np.load('beard.npz')['bm']; sc = np.load('beard.npz')['scalp']
+m = np.zeros((S, S), bool); m[ys, xs] = 1; ix = EDT(~m, return_distances=False, return_indices=True)
+def grid(a): g = np.zeros((S, S) + a.shape[1:], np.float32); g[ys, xs] = a; return g[ix[0], ix[1]]
+def blur(a, s): return GF(grid(a), s)[ys, xs]
+noise = lambda s: (lambda n: n / n.std())(GF(rg.normal(size=(S, S)), s))[ys, xs]
+use = PH.get('use', [[0, 1.], [1, 1.], [2, 1.]]); d, w = pf.project(tri, W, T, use, PH.get('wide', 150), 1.); uh = PH.get('hair', use); dh, wh = (d, w) if uh == use else pf.project(tri, W, T, uh, PH.get('wide', 150), 1.)
+# 膚色底：均勻膚色＋自然的紅暈（鼻、頰、耳偏紅，額偏黃）＋細顆粒
+base = np.tile(rm, (len(p), 1)).astype(float); r2 = lambda c, s: np.exp(-((np.c_[np.abs(p[:, 0]), p[:, 1:]] - c) ** 2).sum(1) / s ** 2)
+red = r2(lm[30], .016) + .8 * r2(np.r_[abs(lm[46, 0]), lm[30, 1], lm[46, 2]], .024); base[:, 1] += 3 * red; base[:, 0] -= 1.5 * red; base[:, 0] += .7 * noise(1.) + 1.0 * noise(7)
+# 照片拍不到的地方（下巴底、頸側）：照鬍渣密度補短鬍
+st = np.maximum(bm, blur(bm, 16)) * (1 - np.clip(w, 0, 1)) * np.clip(.75 + .35 * noise(.8), 0, 1.4); beard = np.array(PH.get('beard', [22, 5, 7])); base += (beard - base) * np.clip(st * PH.get('under', .8), 0, .9)[:, None]
+sc_ = np.clip(sc if sc.max() > 0 else hair, 0, 1) ** PH.get('fade', 1.); hb = blur(ss(0, .1, sc_), 36) if uh != use else 0 * w    # 靠近頭髮的皮膚只用髮型相同的照片
+d = d * (1 - hb)[:, None] + dh * hb[:, None]; w = np.clip(w, 0, 1) * (1 - hb) + np.clip(wh, 0, 1) * hb; P_ = lm[np.r_[17:68]]; far = ss(.010, .026, np.min(np.stack([((p - c) ** 2).sum(1) for c in P_]), 0) ** .5) * (1 - .85 * ss(.15, .5, bm))    # 臉頰、額頭：照片裡的大塊明暗是打光，不是膚色，減輕；五官和鬍渣照留
+soft = np.stack([blur(d[:, c] * w, 14) for c in range(3)], 1) / (blur(w, 14)[:, None] + 1e-3); d = d - soft * (far * np.maximum(PH.get('flat', .35), .85 * ss(lm[17:27, 1].max() + .004, lm[17:27, 1].max() + .016, p[:, 1])) * ss(0, .3, w))[:, None]
+sk = far * (1 - ss(.02, .3, sc_)); d[:, 1:] *= (1 - .75 * sk)[:, None]; d[:, 0] *= 1 - .6 * sk * (d[:, 0] > 0)    # 臉頰側邊的白色、紫色邊光不是膚色
+lips = np.exp(-((p - lm[48:60].mean(0)) ** 2 / np.array([.024, .011, .03]) ** 2).sum(1)); d[:, 1] = np.where(d[:, 1] > 0, d[:, 1] * (1 + (PH.get('lips', 1.) - 1) * lips), d[:, 1])
+near = blur(w, 12)[:, None]; fill = np.stack([blur(d[:, c] * w, 12) for c in range(3)], 1) / (near + 1e-3)    # 鼻孔邊、鼻底、耳後：照片只拍到一部分，往外暈開，不留白線
+out = base + (d * w[:, None] + fill * (1 - w)[:, None] * ss(.03, .35, near[:, 0])[:, None])
+top = blur(ss(.02, .35, sc_), 14)    # 頭髮那一帶（含髮際線）
+hc = C.copy(); wh = np.clip(wh, 0, 1)
+if PH.get('hair_photo'):    # 頭髮夠長、跟皮膚分得開：拍得到的地方（含髮際線）直接用照片，頭頂和後腦用畫的
+    out = out + (base + dh - out) * (top * wh)[:, None]; k = sc_ * (1 - wh)
+else:                       # 剃短的頭：頭皮顏色用 hair.py 量的，疊上照片的細紋；髮際線用雜訊咬邊
+    fine = np.stack([dh[:, c] - blur(dh[:, c], 14) for c in range(3)], 1); hc += (fine - .0) * wh[:, None] * .9
+    k = np.clip(blur(sc_, PH.get('soft', 9)) + .13 * noise(1.6) * ss(0, .3, sc_) * ss(1, .7, sc_), 0, 1)
+hc += PH.get('hair_tint', [0, 0, 0]); out = out + (hc - out) * k[:, None]
+G = grid(out); rgb = np.clip(lab2rgb(np.dstack([np.clip(G[..., 0], 2, 96), G[..., 1:]])), 0, 1)
+os.makedirs('site2', exist_ok=True); sv = lambda a, n, q=94: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(f'site2/{n}.webp', quality=q)
+sv(rgb, 'Real_face'); L = G[..., 0]; rough = np.clip(.45 + .4 * grid(np.maximum(sc_, bm * .5)), 0, 1); sv(np.dstack([rough * 0 + 1, rough, rough * 0]), 'Real_orm', 88); sv(np.repeat((.5 + (L - GF(L, 5)) / 40)[..., None], 3, 2), 'Real_bump', 88)
+# 眼球：深棕虹膜、乾淨眼白、瞳孔；反光由燈光產生，不畫死
+Y, X = np.mgrid[0:512, 0:512]; X = (X + .5) / 512 - .5; Y = .5 - (Y + .5) / 512; a = np.hypot(X, Y) * 3.8; ph = np.arctan2(Y, X); fib = GF(rg.normal(size=720), 1.2, mode='wrap'); fib = (fib / fib.std())[((ph + np.pi) / (2 * np.pi) * 719).astype(int)]
+lin = lambda c: np.array(c) / 255.; ir = lin(PH.get('iris', [40, 23, 14])); R_ = PH.get('iris_size', .46)
+E = np.tile(lin([182, 170, 164]), (512, 512, 1)) * (1 - .30 * ss(.55, 1.1, a))[..., None]; I = ir * (.75 + .5 * ss(R_, .22, a) + .10 * fib)[..., None] * (1 - .72 * ss(R_ - .10, R_, a))[..., None]
+q_ = ss(R_ + .03, R_ - .02, a)[..., None]; E = E + (I - E) * q_; q_ = ss(.20, .165, a)[..., None]; E = E + (lin([7, 6, 6]) - E) * q_; E *= (1 - .45 * ss(.02, .12, Y))[..., None]; sv(E, 'EyeReal')
+Image.fromarray((rgb * 255).astype(np.uint8)).resize((1000, 1000)).save('real_flat.jpg')
