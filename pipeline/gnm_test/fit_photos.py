@@ -70,6 +70,9 @@ _INPUT = flags.DEFINE_string(
     _DEFAULT_INPUT,
     'Path to an RGB image file or a sample name.',
 )
+_FOCAL = flags.DEFINE_float(
+    'focal', 1.0, '焦距／裁切後圖片長邊；長鏡頭新聞照裁到臉用 6，自拍用 1。'
+)
 _OUTPUT = flags.DEFINE_string(
     'output',
     _DEFAULT_OUTPUT,
@@ -195,7 +198,9 @@ def main(argv: Sequence[str]) -> None:
           # *builder.processors[1:] seeds default GNM and camera parameters.
           *builder.processors[1:],
           landmark_weights.OutOfFrameWeightsProcessor(),
-          intrinsics.IntrinsicsFromImageSizeProcessor(),
+          intrinsics.IntrinsicsFromImageSizeProcessor(
+              focal_scale=_FOCAL.value
+          ),
           gmr_processor.GMRProcessor(model=gmr_model, gnm_np=gnm_np),
           pnp_initializer.GNMPnPInitializer(gnm_np=gnm_np),
           fitter,
