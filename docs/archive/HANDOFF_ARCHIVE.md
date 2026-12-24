@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-24 · Claude Opus 5.6（抱摔與地面改成自己擺關鍵格）
+- 雙腿抱摔、防摔、側壓轉騎乘、倒地起身照 EA UFC 重擺，不再套動捕：https://claude.ai/artifact/8PP7Lj59UfRoGXcJioxBr7 。做法和坑在 `pipeline/stock_test/keyed/README.md`。遊戲本體沒動。
+- `check.cjs` 新增硬性規則「手腳插進身體」（骨頭中線在身體裡超過 6 公分就不過），對照組全部正確。
+- 驗證：四段檢查全過、從頭播過、近拍多角度看過；兩輪獨立挑錯的必修項目已改。沒在真 iPhone 上看過，使用者還沒看。
+- 下一步：同一套重做全防守、推開脫離、十字固（已從試看頁收起），再來籠邊五段、抱起摔、絆摔、裸絞、三角絞。Makhachev 新身體抱腿時大腿還會陷約 12 公分，體型定案後再對。
+
 ## 2026-12-24 · Claude Opus 5.6（站立動作用新標準重驗穿模，含手腳插進自己身體）
 - 第 3 批修了轉身肘、勝利慶祝（改單人）、進場（抬頭）：https://claude.ai/artifact/Nj8LPktRu8kgAZ5RLoTe6M 。被擊倒修了倒地後浮空：https://claude.ai/artifact/PRwt3cBF6r7X3wcejjgNYe 。其他 13 段沒有看得出來的穿模，沒改。
 - 新工具 `strike3/` 的 `skin.cjs`、`low.cjs`、`settle.cjs`，說明在同資料夾 README。遊戲本體沒動。
