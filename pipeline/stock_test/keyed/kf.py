@@ -103,7 +103,10 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
     """K[i]：每個人的關鍵格。先算兩人的軀幹和腿，再算手（手可貼在任何人的任何骨頭上）"""
     O=[]
     for i,k in enumerate(K):
-        R={}; A=rig.A; hp=ch(k['P'],t); Rp=body(*ch(k['Pd'],t)); Rc=body(*ch(k['C'],t)); Rh=body(*ch(k['H'],t)); p0=hp/S_
+        R={}; A=rig.A; hp=ch(k['P'],t); Rp=body(*ch(k['Pd'],t)); Rc=body(*ch(k['C'],t)); Rh=body(*ch(k['H'],t)); RX=None
+        if 'RX' in k: # 整個人繞 x 軸滾：(角度, 軸心 y, 軸心 z, 滾完軸心在 y, z)；骨盆、胸、頭、腳、膝蓋方向都寫滾之前的樣子
+            x=ch(k['RX'],t); RX=rot([1,0,0],x[0]); mv=lambda q:RX@(np.asarray(q,float)-[0,x[1],x[2]])+[0,x[3],x[4]]; hp=mv(hp); Rp,Rc,Rh=RX@Rp,RX@Rc,RX@Rh
+        p0=hp/S_
         R['Hips']=Rp@A['Hips'].T
         bS=[rig.rel(n,'Hips') for n in('Spine','Spine1','Spine2')]; c0=R['Hips']@bS[2]; c1=Rc@A['Spine2'].T
         for n,w,b in zip(('Spine','Spine1','Spine2'),(.33,.7,1),bS): R[n]=slerp(c0,c1,w)@bS[2].T@b
@@ -112,7 +115,9 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
         for s in('Left','Right'): R[s+'Shoulder']=rot((R['Spine2']@A['Spine2'])[:,0],sg*(1 if s=='Left' else -1)*SG)@R['Spine2']@rig.rel(s+'Shoulder','Spine2') # 聳肩
         g={'p':p0,'R':R}; p,_=rig.fk(g); miss={}
         for s in('Left','Right'):
-            f=ch(k['F'+s[0]],t); a=p[rig.i[s+'UpLeg']]; pole=ch(k['K'+s[0]],t); kn,an,m=limb(a,None,f[:3]/S_,rig.len[s+'UpLeg'],rig.len[s+'Leg'],pole); miss[s+'腿']=m
+            f=ch(k['F'+s[0]],t); a=p[rig.i[s+'UpLeg']]; pole=ch(k['K'+s[0]],t); fp=f[:3]
+            if RX is not None: pole=RX@pole; fp=mv(fp)
+            kn,an,m=limb(a,None,fp/S_,rig.len[s+'UpLeg'],rig.len[s+'Leg'],pole); miss[s+'腿']=m
             for n,u,v in((s+'UpLeg',a,kn),(s+'Leg',kn,an)):
                 d=un(v-u); h=un(np.cross(kn-a,an-kn)); 
                 if np.linalg.norm(np.cross(un(kn-a),un(an-kn)))<.03: h=un(np.cross(d,-un(pole)))
@@ -120,7 +125,7 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
             hd=head(f[3]); up=np.array([0,1.,0]); l=np.cross(up,hd); FF=rot(l,17+f[4])  # 平放時腳背往下斜 17 度
             Rf=FF@fr(hd,up)
             if len(f)>5: Rf=Rf@rot([1,0,0],f[5])
-            R[s+'Foot']=Rf@A[s+'Foot'].T; R[s+'ToeBase']=(rot(l,f[4] if f[4]>95 or f[4]<=0 else max(0,min(f[4],90)-55))@fr(hd,up)@(rot([1,0,0],f[5]) if len(f)>5 else np.eye(3)))@A[s+'ToeBase'].T
+            RT=np.eye(3) if RX is None else RX; R[s+'Foot']=RT@Rf@A[s+'Foot'].T; R[s+'ToeBase']=RT@(rot(l,f[4] if f[4]>95 or f[4]<=0 else max(0,min(f[4],90)-55))@fr(hd,up)@(rot([1,0,0],f[5]) if len(f)>5 else np.eye(3)))@A[s+'ToeBase'].T
         p,Rw=rig.fk(g); O.append(dict(g=g,p=p,R=Rw,miss=miss))
     if body_only: return O
     top=O
