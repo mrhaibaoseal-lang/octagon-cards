@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-24 · Claude Opus 5.6（站立動作用新標準重驗穿模，含手腳插進自己身體）
+- 第 3 批修了轉身肘、勝利慶祝（改單人）、進場（抬頭）：https://claude.ai/artifact/Nj8LPktRu8kgAZ5RLoTe6M 。被擊倒修了倒地後浮空：https://claude.ai/artifact/PRwt3cBF6r7X3wcejjgNYe 。其他 13 段沒有看得出來的穿模，沒改。
+- 新工具 `strike3/` 的 `skin.cjs`、`low.cjs`、`settle.cjs`，說明在同資料夾 README。遊戲本體沒動。
+- 驗證：`check.cjs` 除 GPT 站不穩的低頭（屬動作本身）外全過，近拍多角度看過。沒在真 iPhone 上跑。
+- 下一步：新身體定案後，站立動作一次重套；轉身後踢的肩膀凹陷等那時再看。
+
 ## 2026-12-23 · Claude Opus 5.6（動畫改由使用者外包給 GPT）
 - 砸拳第三版也不過（「比之前更糟糕」），使用者決定把動畫外包給 GPT，這邊停止修動畫。試看頁已拿掉砸拳，其他段維持原樣。
 - 交接包在專案檔案 `gameplay/GPT動畫交接/`（規格、選手模型、16 段範例 GLB），不進 repo。範例由 `pipeline/stock_test/grapple/ground/exglb.py` 從 `takes.json` 轉出，60fps、雙人、Mixamo 骨頭名稱。
