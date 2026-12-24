@@ -49,6 +49,13 @@
 
 共用底模的側面腰太深（深／寬約 0.66）、肚子往前凸，三位都一樣，要在底模修。之後每位只調身高、粗細、膚色、刺青和頭，不再個別重雕。
 
+## 臉照全身照修（Holloway、Poirier、Pereira）
+順序：`newhead.py`（`jaw`、`chin` 先設 0）→ `lmi.py` → `refit_head.py` → `jawfit.py 代號 資料夾 apply`（**只能套一次**，重做前先刪 `jaw_代號.npy`）→ 看 `refit_head.py` 印的「眼到下巴」，不到 1 就調 `chin` → `facephoto.py` → `head_photo.py` → `pair.py`。標記檔要有 `lm68`、`jaw`、`hairline`。
+- 看圖用 `headshot.py 輸出.jpg`（跟照片同鏡頭放大）。**先用 `LIGHT=soft` 看**，再看遊戲光：第一次看遊戲光以為膚色又暗又橘，其實是打光。正側面用 `headlit.cjs`。
+- `body.json` 的臉部設定：`brow_photo` 眉毛直接用照片（`brow_low` 眉下留多少、`brow_end` 眉尾外側抹掉舊眉毛）、`fade` 鬢角漸淡的高度、`hair_flat`／`hair_soft` 髮際線拉平和柔邊、`hair_lab`／`hair_str` 髮色和毛流、`cheek_flat`／`jaw_flat` 臉頰去斑、`lip` 唇色和唇下、人中的鬍子、`beard_fade`、`lid` 上眼皮（負的是抬高）、`gaze` 眼珠上下、`ear_lump` 餃子耳。
+- 照片的髮際線左右平均時要在轉角分兩段，不然轉角會磨圓，看起來像戴帽子。
+- 獨立評審給白光 6.5／5.5／7，再小修分數不會動：剩下的是沒有睫毛和眼瞼濕潤線、頭髮沒有真的髮束、耳朵輪廓太尖，要換作法。
+
 ## 換上照片做的頭（Makhachev、Topuria 都換了）
 1. 頭先照 `pipeline/fighter/README.md`「高解析照片貼圖」做好（設定 `configs/makhachev_real.json`、`topuria_real.json`，臉型倍率 1.0）。
 2. `newhead.py 代號` 把 `bold.glb` 裝到共用骨架，`head_photo.py 代號` 把照片貼圖轉成 `代號r_Head／HeadN／Hair`，眼珠另存 `代號r_Eye`。設定是 `newhead.json`（執行時放 `/tmp/nh/body.json`）。

@@ -29,6 +29,11 @@ k=C.get('head',1.)*np.array(OSC)/np.array(C['sc']); eye=np.array([0,.305,.0966,1
 JD=C['jaw']*np.load(H+f'jaw_{K}.npy') if C.get('jaw') and os.path.exists(H+f'jaw_{K}.npy') else 0.   # 下顎照照片輪廓修（jawfit.py）
 LQ=np.load(json.load(open('/tmp/bodies/body.json')).get('_w','/home/user/w/')+{'h':'holloway','p':'poirier','a':'pereira'}[K]+'_n/base.npz')['lm'] if C.get('chin') else None
 if C.get('chin'): Q_=nS['POSITION'][i].astype(float); yl,yc=LQ[57,1]-.003,LQ[8,1]; cw=ss(yl,yc+.004,Q_[:,1])*ss(yc-.055,yc-.02,Q_[:,1])*ss(-.005,.045,Q_[:,2])*ss(.085,.035,np.abs(Q_[:,0])); JD=JD+np.c_[0*cw,-C['chin']*cw,0*cw]; print('下巴加長 cm',C['chin']*100,'點數',(cw>.5).sum())   # 五官點對完照片後，下巴還差多少就補多少
+if C.get('lid'):   # 上眼皮往下蓋（公尺），只動上眼皮那一條
+    from scipy.spatial import cKDTree as KT_
+    LQ=np.load('/home/user/w/'+{'h':'holloway','p':'poirier','a':'pereira'}[K]+'_n/base.npz')['lm']; Q_=nS['POSITION'][i].astype(float); wl=np.zeros(len(Q_))
+    for up,cn in(((37,38),(36,39)),((43,44),(42,45))): u_=LQ[list(up)]; c_=LQ[list(cn)].mean(0); wl=np.maximum(wl,ss(.0165,.004,np.abs(Q_[:,0]-u_[:,0].mean()))*ss(c_[1]+.0008,c_[1]+.0028,Q_[:,1])*ss(u_[:,1].mean()+.0085,u_[:,1].mean()+.0015,Q_[:,1])*(Q_[:,2]>u_[:,2].mean()-.018))
+    JD=JD+np.c_[0*wl,-C['lid']*wl,.0002*wl]; print('上眼皮',(wl>.5).sum())
 nv=f(nS['POSITION'][i].astype(float)+JD); q=X[:,1]+0*r[:,1]   # GNM 高度：.06 脖子底、.18 下巴
 y=X[:,1]; z=X[:,2]; lo=y[W].min(); s=y+.35*z   # 頭的切口是斜的：前面低、後面高
 print('s 分布',np.percentile(s,[0,1,5,20]).round(4),'下巴',(.1838+.35*.1268))

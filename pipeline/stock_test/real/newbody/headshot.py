@@ -7,7 +7,7 @@ if len(sys.argv)>2:
     x=np.load(H+f'pose_{K}.npz')['x']; rot,rt=un(x); R,t=G.fk({**G.fist,**rot},rt); L=np.load(H+f'lmi_{K}.npy'); ks=[int(k) for k in MK['lm68']]; q=cam(G.pose(G.parts['Head'],R,t,[L[k] for k in ks])[0])[:,:2]; V=np.array([MK['lm68'][str(k)] for k in ks],float)
     c=V.mean(0); c2=q.mean(0); w,h=470,520; f=lambda c:(int(c[0]-w/2),int(c[1]-h*.64)); ph=Image.open(MK['photo']).convert('RGBA'); a,b=f(c); bg=Image.new('RGBA',(w,h),(58,61,66,255)); bg.alpha_composite(ph.crop((a,b,a+w,b+h))); bg.convert('RGB').resize((900,996),3).save(f'/tmp/hs_{K}0.png')
     a,b=f(c2); vh=w*Hh/Ww; st={'h':('site_hp','t'),'p':('site_hp','m'),'a':('site_ap','t')}[K]
-    subprocess.run(['node','/tmp/w/photo.cjs',f'/tmp/hs_{K}.png',st[1],f'/tmp/pose_{K}.json',str(Ww/900)],env={**os.environ,'SITE':'/tmp/w/'+st[0],'VIEW':f'{a},{b},{w},{vh}'},check=True)
+    subprocess.run(['node','/tmp/w/photo.cjs',f'/tmp/hs_{K}.png',st[1],f'/tmp/pose_{K}.json',str(Ww/900),os.environ.get('YAW','0')],env={**os.environ,'SITE':'/tmp/w/'+st[0],'VIEW':f'{a},{b},{w},{vh}'},check=True)
     im=Image.open(f'/tmp/hs_{K}.png').convert('RGB'); im.crop((0,0,im.width,int(im.width*h/w))).resize((900,996),3).save(f'/tmp/hs_{K}1.png')
 else:
     for k in 'hpa': subprocess.run([sys.executable,__file__,OUT,k],check=True)

@@ -4,7 +4,7 @@
 
 ## 2026-12-24 · Claude Opus 5.6（Holloway、Poirier、Pereira：查出身體扭曲的原因，先停在這裡）
 - 使用者看 `fighters/batch1/body_vs_photos.jpg` 說三位很扭曲。模型本身左右對稱；是疊照片時胸口標記太寬，把胸多轉了約 20 度、脖子擰 28～50 度。另外底模的腰太粗，Holloway、Pereira 的肩也比本人寬。原因、量到的比例和新的 `posecheck.py` 都在 `pipeline/stock_test/real/newbody/README.md`。
-- 臉：頭的角度改用五官點對，鬍子和嘴邊直接取自本人全身照，三位都比較像（專案檔案 `fighters/batch1/faces_v4.jpg`，使用者還沒看，沒有找人獨立挑錯）。
+- 臉：下巴補長、髮際線照照片描、眉毛直接取自本人全身照、眼睛改直視、頭髮改短直髮。圖在專案檔案 `fighters/batch1/faces_v6*.jpg`，使用者還沒看。獨立評審（白光）Holloway 6.5、Poirier 5.5、Pereira 7，還沒過關；作法和剩下的缺點在同一份 README「臉照全身照修」。下一步要換作法：睫毛和濕潤線、髮片、Poirier 的耳朵和下巴。
 - 決定：先把 Makhachev 的共用身體做到使用者點頭並鎖住，其他人之後只調身高、粗細、膚色、刺青和頭。三位先不放進寫實試看頁。遊戲本體沒動。
 - 沒做完：Holloway、Pereira 的照片姿勢仍過不了 `posecheck.py`，要等身體變窄再重解；刺青貼圖還是用擰歪的姿勢投影的，換身體後要重投。
 - 下一步：共用身體鎖定後，照 README 的比例表套三位，重跑全身照片流程。

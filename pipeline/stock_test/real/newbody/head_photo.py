@@ -7,6 +7,7 @@ def grid(a): g=np.zeros((R,R),'f4'); g[ys,xs]=a; return g[tuple(ix)]
 b=np.load(W+'beard.npz'); k=np.load(W+'mask.npz'); sc=grid(b['scalp'].astype(float)); sc=np.clip(sc if sc.max()>0 else grid(k['hair'].astype(float)),0,1); bm=np.clip(grid(b['bm']),0,1); brow=grid(k['brow'].astype(float)); P=np.stack([grid(k['p'][:,c]) for c in range(3)],-1)
 l=toLab(lab(Image.open(D+'Real_face.webp'))).astype('f4'); fl=(bm<.05)&(sc<.02)&(brow<.1)&m&(P[...,1]>.25)&(P[...,2]>.05); s=np.median(l[fl],0); print('臉的膚色',s.round(1),'→',S0)
 L0=l[...,0].copy(); dkh=ss(44,26,G(L0,2.5)); hz=np.clip(sc*1.3,0,1)[...,None]; q=l.copy(); q[...,1:]*=S0[1:]/s[1:]; q[...,0]+=(S0[0]-s[0])*ss(15,45,l[...,0]); l=q
+er=0.
 if C.get('hair_fill'):   # 髮際線：頭髮範圍裡照片還是亮皮膚的地方，補成頭髮的顏色，不然額頭上緣會有一圈斑點
     hm=np.median(l[(sc>.9)&m],0); hh=(ss(.10,.55,G(sc,2))*(P[...,1]>.25)*(P[...,2]>0))[...,None]; tg=hm+np.stack([n3(P,.0018,83,2)*5,0*sc,0*sc],-1); l=l*(1-hh)+np.where(l[...,:1]>tg[...,:1],tg,l)*hh
 # 下巴以下換成身體的膚色，跟身體接得起來（鬍渣留著）
@@ -41,24 +42,42 @@ if C.get('mouth_photo'):   # 嘴巴周圍和鬍子直接用全身照（facephoto
     if C.get('fade'):   # 兩側的頭髮往下漸淡到耳朵前，[全沒有的高度, 全濃的高度]
         f0_,f1_=C['fade']; fd=ss(f0_,f1_,P[...,1]+n3(P,.004,85,2)*.002)*ss(cu[-1,0]-.004,cu[-1,0]+.005,U)*ss(-.10,-.06,P[...,2])*m; fl2=np.clip(1-sc,0,1)*fd; hc_=hh_+np.stack([nz*5,0*sc,0*sc],-1); base_=np.where(l[...,:1]<hh_[0]+10,l,S0+(hc_-S0)*fd[...,None]); fz2=(ss(cu[-1,0]-.004,cu[-1,0]+.005,U)*ss(-.10,-.06,P[...,2])*ss(f0_-.02,f0_,P[...,1])*ss(f1_+.02,f1_,P[...,1])*m)[...,None]
         l=l*(1-fz2)+(S0+(hc_-S0)*fd[...,None])*fz2; sc=sc*(1-fz2[...,0])+fd*fz2[...,0]
-    my=np.interp(P[...,0],LP[[48,60,62,64,54],0],[LP[48,1],LP[60,1],(LP[62,1]+LP[66,1])/2,LP[64,1],LP[54,1]]); mk_=(np.exp(-((P[...,1]-my)/.0013)**2)*(np.abs(P[...,0])<.024)*(P[...,2]>.03))[...,None]; l=l*(1-.85*mk_)+np.array([24,13,9.])*.85*mk_   # 嘴縫：蓋掉一顆顆白點
-    no_=G((ss(-.1,-.5,N[...,1])*(np.abs(P[...,0])<.02)*(np.abs(P[...,1]-LP[33,1])<.009)*(P[...,2]>LP[33,2]-.012)).astype('f4'),2); l[...,0]=l[...,0]*(1-no_)+np.minimum(l[...,0],S0[0]-10)*no_   # 鼻孔邊的白點
+    my=np.interp(P[...,0],LP[[48,60,62,64,54],0],[LP[48,1],LP[60,1],(LP[62,1]+LP[66,1])/2,LP[64,1],LP[54,1]]); mk_=(np.exp(-((P[...,1]-my)/.0021)**2)*ss(.027,.022,np.abs(P[...,0]))*(P[...,2]>.03))[...,None]; l=l*(1-.85*mk_)+np.array([24,13,9.])*.85*mk_   # 嘴縫：蓋掉一顆顆白點
+    if C.get('lip'):   # 嘴唇顏色照照片；唇下、人中的黑塊減淡：[唇 dL,da,db, 唇下減淡, 人中減淡]
+        from PIL import ImageDraw; Q2=LP[48:60,:2]; im_=Image.new('L',(1200,800)); ImageDraw.Draw(im_).polygon([(float((a_+.06)*10000),float((b_-Q2[:,1].min()+.01)*10000)) for a_,b_ in Q2],fill=255); im_=nd.gaussian_filter(np.asarray(im_,'f4')/255,8); lp_=im_[((P[...,1]-Q2[:,1].min()+.01)*10000).clip(0,799).astype(int),((P[...,0]+.06)*10000).clip(0,1199).astype(int)]*(P[...,2]>.06); C5=C['lip']; l=l+np.array(C5[:3],float)*lp_[...,None]; l[...,0]+=5*lp_*(P[...,1]>LP[[62,66],1].mean())
+        ul_=np.exp(-((P[...,0]/.017)**2+((P[...,1]-(LP[57,1]*.62+LP[8,1]*.38))/.0095)**2)**2)*(P[...,2]>.05)*(1-lp_); ph_=np.exp(-((P[...,0]/.013)**2+((P[...,1]-(LP[33,1]+LP[51,1])/2)/.0075)**2)**2)*(P[...,2]>.05)*(1-lp_)
+        for w_a,am in((ul_,C5[3]),(ph_,C5[4])): l=l+(np.maximum(S0-l,0)*np.array([1,0,0])+(S0-l)*np.array([0,.6,.6]))*(am*w_a)[...,None]
+    er=0*sc
+    if C.get('beard_fade'): bf_=ss(LP[57,1]-.002,LP[57,1]-.010,P[...,1])*ss(LP[8,1]-.012,LP[8,1]-.004,P[...,1])*(P[...,2]>.03); l=l+(S0-np.array([8,0,0])-l)*(C['beard_fade']*bf_*(l[...,0]<S0[0]-8))[...,None]
+    if C.get('ear_lump'): er=G((ss(.084,.090,np.abs(P[...,0]))*(P[...,2]<.034)*(P[...,2]>-.03)).astype('f4'),5)*ss(.245,.26,P[...,1])*ss(.335,.32,P[...,1])*(sc<.3); l[...,0]+=2.5*np.clip(G(n3(P,.0055,95,1),4),-1.5,1)*er*C['ear_lump']; l[...,1]+=2.5*er*C['ear_lump']
+    l[...,0]=np.where((np.abs(P[...,0])<.022)&(np.abs(P[...,1]-LP[33,1])<.010)&(P[...,2]>LP[33,2]-.012),np.maximum(l[...,0],S0[0]-26),l[...,0]); no_=G((ss(-.1,-.5,N[...,1])*(np.abs(P[...,0])<.02)*(np.abs(P[...,1]-LP[33,1])<.009)*(P[...,2]>LP[33,2]-.012)).astype('f4'),2); l[...,0]=l[...,0]*(1-no_)+np.minimum(l[...,0],S0[0]-10)*no_   # 鼻孔邊的白點
+    if C.get('hair_lab'):   # 頭髮的顏色照照片（Lab 位移），顆粒改成順著毛流的短直髮
+        tw=ss(.35,.75,N[...,1]); f1=lambda c,sd:n3(np.stack([P[...,0],P[...,1]*0,P[...,2]*.16],-1),c,sd,2)*tw+n3(np.stack([P[...,0]*.5,P[...,1]*.16,P[...,2]],-1),c,sd,2)*(1-tw); st_=f1(.0011,91)*.75+f1(.0030,92)*.5; hs=np.clip(sc,0,1)[...,None]; lo_h=nm_(l[...,0],(sc>.3).astype('f4'),14)[...,None]; lo_h=.25*lo_h+.75*np.median(l[(sc>.6)&m][:,0]); tone=l.copy(); tone[...,1:]=.4*tone[...,1:]+.6*np.median(l[(sc>.6)&m],0)[1:]; tone[...,0]=lo_h[...,0]+C.get('hair_str',5)*st_; hf=.85*hs*ss(.3,.65,hs); l=l*(1-hf)+tone*hf; l=l+np.array(C['hair_lab'],float)*hs
     np_=G((ss(.0,-.03,P[...,2])*ss(.29,.26,P[...,1])*(sc<.08)).astype('f4'),4)[...,None]; l=l*(1-np_)+(S0+np.stack([n3(P,.0045,9,2)*.6,n3(P,.018,5,3)*.8,0*sc],-1))*np_   # 後頸的直條髒痕
+    if C.get('brow_photo'):   # 眉毛整條換成全身照的：先把舊眉毛抹成皮膚，再放照片的，粗細、毛流、濃淡都是本人的
+        zb=np.zeros_like(sc); xy=P[...,:2]
+        for q in(slice(17,22),slice(22,27)): e_=LP[q][:,:2]; e_=np.c_[np.interp(np.linspace(0,4,60),range(5),e_[:,0]),np.interp(np.linspace(0,4,60),range(5),e_[:,1])]; ro=(np.abs(P[...,1]-.32)<.05)&(P[...,2]>.03); d_=np.full(sc.shape,1.,'f4'); d_[ro]=cKDTree(e_).query(xy[ro])[0]; zb=np.maximum(zb,ss(.0135,.0095,d_))
+        lid_=np.interp(np.abs(P[...,0]),*(lambda a:(a[:,0][np.argsort(a[:,0])],a[:,1][np.argsort(a[:,0])]))(np.abs(LP[[39,38,37,36]][:,:2]))); zb=np.maximum(zb,ss(.1,.5,G(np.clip(brow,0,1),5))*(P[...,2]>.03)); zb=zb*ss(lid_+.0035,lid_+.0075,P[...,1])*ss(.35,.7,fz['w'].astype('f4')); 
+        ey_=np.zeros_like(sc)-1
+        for q in(slice(17,22),slice(22,27)): o_=np.argsort(LP[q][:,0]); yl_=np.interp(P[...,0],LP[q][o_,0],LP[q][o_,1]); ey_=np.where((P[...,0]>LP[q][:,0].min()-.012)&(P[...,0]<LP[q][:,0].max()+.012),P[...,1]-yl_,ey_)
+        zl=ss(-C.get('brow_low',.006)-.0025,-C.get('brow_low',.006)+.0005,ey_); ub_=G((zb*(1-zl)).astype('f4'),3)[...,None]; l=l*(1-.75*ub_)+(S0-np.array([6,-1,0]))*.75*ub_; zb=zb*zl   # 眉毛下緣以下的黑影不要跟著貼進來
+        zb=G(zb.astype('f4'),2)[...,None]
+        dL=fl_[...,0]-mr[0]; hk=ss(-17,-29,dL); tb=np.stack([S0[0]+np.where(dL>0,np.minimum(dL,3),dL*(.26+.56*hk)),S0[1]*(1-.52*hk)+(fl_[...,1]-mr[1])*.4*(1-hk),S0[2]*(1-.48*hk)+(fl_[...,2]-mr[2])*.4*(1-hk)],-1); ob=(ss(.03,.25,G(np.clip(brow,0,1),5))*(P[...,2]>.03)*ss(lid_+.0035,lid_+.0075,P[...,1])*ss(C.get('brow_end',1)-.002,C.get('brow_end',1)+.002,np.abs(P[...,0])))[...,None]; tl_=(G(np.clip(brow,0,1),2)*(1-zb[...,0]))[...,None]; l[...,1:]=l[...,1:]*(1-tl_*.35); l=l*(1-ob)+(S0+np.stack([n3(P,.0045,9,2)*.6,0*sc,0*sc],-1))*ob; l=l*(1-zb)+tb*zb; brow=brow*(1-zb[...,0])+hk*zb[...,0]
     # 眉毛、眼窩的深淺照照片（只調整體深淺，不搬位置）
     vis=fz['w']>.6; b_=(brow>.5)&vis; db=np.clip(np.median(t_[b_][:,0])-np.median(l[b_][:,0]),0,16); bw=G(np.clip(brow,0,1),2); ey=np.zeros_like(bw)
     for q in(slice(36,42),slice(42,48)): c0=LP[q].mean(0); ey=np.maximum(ey,np.exp(-(((P[...,0]-c0[0])/.024)**2+((P[...,1]-c0[1]-.003)/.015)**2)**2)*(P[...,2]>.04))
-    ke=((ey>.4)&(brow<.1)&vis); de=np.clip(np.median(t_[ke][:,0])-np.median(l[ke][:,0]),0,14); db+=9; de+=8; l[...,0]+=db*bw+de*ey*(1-bw)   # 遊戲的燈從上面來，眼窩會再暗一階，先補回來
+    ke=((ey>.4)&(brow<.1)&vis); de=np.clip(np.median(t_[ke][:,0])-np.median(l[ke][:,0]),0,14); db+=9*(not C.get('brow_photo'))+4*bool(C.get('brow_photo')); de+=8; l[...,0]+=db*bw+de*ey*(1-bw)   # 遊戲的燈從上面來，眼窩會再暗一階，先補回來
     print('眉',db.round(1),'眼窩',de.round(1))
     # 臉頰、額頭的髒斑和直向色界：只壓大範圍的明暗和色差，毛孔細節留著；頭髮、眉、眼、嘴、鬍子不動
     bk_=bm if not C.get('cheek_flat') else bm*(np.abs(P[...,0])<.034); km=((sc<.08)&(brow<.05)&(ey<.25)&(bk_<.25)&(P[...,2]>.0)&(P[...,1]>jy)&~((np.abs(P[...,0])<.030)&(P[...,1]<LP[33,1]+.012))).astype('f4')
     lw_=ss(LP[33,1]+.022,LP[33,1]-.008,P[...,1]); qf_=1-lw_*(1-C.get('jaw_flat',.4)*ss(.032,.062,np.abs(P[...,0]))); qf_=qf_*(1-ss(.02,.3,G(bk_.astype('f4'),10)))   # 鬍子附近慢慢放掉，邊緣才不會像刀切
-    for sg_,q_ in((22,.75),(9,.5)):
+    for sg_,q_ in((22,.75),(9,.5),(4,.45*bool(C.get('brow_photo')))):
         g2=ss(.35,.85,G(km,sg_/2))*km; lo2=np.stack([nm_(l[...,c],km,sg_) for c in range(3)],-1); dd=S0+np.array([1.,0,0])-lo2; dd[...,0]=np.clip(dd[...,0],-8,16); dd[...,1:]=np.clip(dd[...,1:],-6,6)
         l=l+dd*np.array([q_,q_*.8,q_*.8])*(G(g2,3)*qf_)[...,None]
     nb=G((ss(.001,.012,jy+C.get('jaw_up',0)-P[...,1])*ss(-.01,.02,P[...,2])*(np.abs(P[...,0])<.095)).astype('f4'),3); l=l*(1-.9*nb[...,None])+(S0-np.array([3,0,0])+np.stack([n3(P,.0045,9,2)*.6,0*sc,0*sc],-1))*.9*nb[...,None]; bm=bm*(1-nb)   # 下顎線以下不留鬍渣
     uc=.8*G(ss(-.5,-.85,N[...,1])*(P[...,1]<lc[1]+.012)*(P[...,2]>.02)*hit,4)[...,None]; l=l*(1-uc)+(S0-np.array([7,0,0]))*uc   # 照片裡下巴底下沒有鬍子
 Image.fromarray((np.clip(toRGB(l),0,1)*255).astype('u1')).save(f'out_real/{K}r_Head.webp',quality=93,method=4)
-B=np.asarray(Image.open(D+'Real_bump.webp').convert('L'),'f4')/255-.5; H=(B*40*.000020*(1-G(np.clip(brow*3,0,1),6)) if FP else np.clip(G(B,.8),-.08,.08)*40*.000012)*(1-sc)+n3(P,.0022,80,2)*.00002*(1-sc)+n3(P,.0016,81,2)*.00010*np.clip(sc,0,1); n=bump(H,mm,ok,.7); kk=(1-nk)[...,None]; n=n*kk+np.array([.5,.5,1.])*(1-kk); Image.fromarray((n*255).astype('u1')).save(f'out_real/{K}r_HeadN.webp',quality=90,method=4)
+B=np.asarray(Image.open(D+'Real_bump.webp').convert('L'),'f4')/255-.5; H=(B*40*.000020*(1-G(np.clip(brow*3,0,1),6)) if FP else np.clip(G(B,.8),-.08,.08)*40*.000012)*(1-sc)+n3(P,.0022,80,2)*.00002*(1-sc)+n3(P,.0016,81,2)*.00010*np.clip(sc,0,1); H=H+(C.get('ear_lump',0)*.0010*G(n3(P,.0055,95,1),4)*er); n=bump(H,mm,ok,.7); kk=(1-nk)[...,None]; n=n*kk+np.array([.5,.5,1.])*(1-kk); Image.fromarray((n*255).astype('u1')).save(f'out_real/{K}r_HeadN.webp',quality=90,method=4)
 if not FP: sc=np.maximum(sc,ss(.1,.4,bm)*(P[...,1]>.25))*dkh; bm=ss(.1,.4,bm)*dkh   # 黑髮濃鬍：照片裡夠暗的才算毛
 hl=np.clip(G(sc,2),0,1)*C.get('hairlen',.4)*ss(.35,.9,sc); Image.fromarray(((lambda q:np.stack([np.maximum(hl,q*C.get('beardlen',.10)),np.maximum(sc,q*.7),np.maximum(sc,q*.7)],-1))(bm*ss(.188,.198,y)).clip(0,1)*255).astype('u1')).resize((1024,1024),Image.Resampling.BOX).save(f'out_real/{K}r_Hair.webp',lossless=True)
 if FP:
