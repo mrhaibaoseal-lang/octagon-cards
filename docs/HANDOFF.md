@@ -6,7 +6,8 @@
 - 四段改成自己擺關鍵格，已放回試看頁：https://claude.ai/artifact/RaGTboToW1sAXp8M9uiFbz （也換成定案身體）。腳本在 `pipeline/stock_test/keyed/`，新增 `tune.py` 自動清重疊、`why.py` 找穿模，做法和坑在同資料夾 README。遊戲本體沒動。
 - 驗證：`check.cjs` 四段全過、都從頭播到尾；兩輪獨立挑錯，指出的必修項目已改，最後一次的修改只有自己近拍看過。沒在真 iPhone 上看過，使用者還沒看。
 - 已知小缺點：降伏技貼身處仍有幾公分小重疊；絆摔的勾腿從背面看不太明顯。
-- 下一步：等使用者看完 17 段；之後補還缺的地面打擊和轉換。
+- 還沒驗證：17 段用的是定案的舊身體，寫實版新身體還沒套上。雙腿抱摔換 Makhachev 新身體時，抱腿那下大腿會陷約 12 公分，等使用者定了體型再對；其他段換身體後也要重跑 `check.cjs`。
+- 下一步：地面打擊、其餘地面轉換、纏抱由新工作串接手，先讀 `pipeline/stock_test/keyed/README.md`。GPT 的騎乘砸拳已定案，不要動。使用者看完三頁 17 段的回饋由「製作纏鬥與地面動畫」工作串處理。
 
 ## 2026-12-24 · Claude Opus 5.6（寫實精細版：新身體修背溝，頭要重做）
 - Makhachev、Topuria 的新身體（Blender 官方 CC0 底模、沿用 mixamorig 骨架）已在試看頁，等使用者選畫風和體型：https://claude.ai/artifact/RhHgzNBAEaJxLh85e3kwyZ 。換選手流程、體型設定、檢查：`pipeline/stock_test/real/newbody/README.md`；備份和 GLB 在專案檔案 `fighters/<makhachev|topuria>_work/new_body/`。
