@@ -143,6 +143,10 @@ module.exports = [
     for (const row of T.skin) for (const [who, into, cm] of row.core) { const w = worst[who + '|' + into] ||= { n: 0, cm: 0 }; w.n++; if (cm > w.cm) { w.cm = cm; w.t = row.t; } }
     return Object.entries(worst).map(([k, w]) => ({ bad: w.cm > 6, who: k.split('|')[0], t: w.t, text: `插進${k.split('|')[1]}身體 ${w.cm.toFixed(0)} 公分（${w.n} 個時間點）` }));
   } },
+  { id: '手臂穿過腿', judge(T) {
+    if (!T.cross) return null; // 兩根骨頭的中線幾乎碰到，就是整隻手臂穿過去
+    return Object.entries(T.cross).map(([k, c]) => { const [i, arm, whose, leg] = k.split('|'); return { bad: c.d < .025, who: '紅藍'[i] + zh(arm), t: sec(c.t), text: `和${whose}的${zh(leg)}中線只差 ${(c.d * 100).toFixed(1)} 公分（${(c.n / 30).toFixed(2)} 秒）` }; });
+  } },
   { id: '手腳互穿', judge(T) {
     const worst = {}, trunk = /Hips|Spine|Neck/;
     T.limbs.forEach((row, n) => row.forEach(([x, y, o]) => { const a = T.limbNames[x], b = T.limbNames[y]; if (trunk.test(a) || trunk.test(b)) return; const k = `紅${zh(a)}和藍${zh(b)}`; if (o > (worst[k]?.[0] || 6)) worst[k] = [o, n]; }));
