@@ -56,6 +56,13 @@
 - 照片的髮際線左右平均時要在轉角分兩段，不然轉角會磨圓，看起來像戴帽子。
 - 獨立評審給白光 6.5／5.5／7，再小修分數不會動：剩下的是沒有睫毛和眼瞼濕潤線、頭髮沒有真的髮束、耳朵輪廓太尖，要換作法。
 
+### 睫毛、濕潤線、眉毛毛流、髮片（`cards.py`，目前只有 Holloway 開）
+- `cards.py 代號 臉的工作資料夾` → `代號_cards.json`（綁在頭骨上的小片）＋ `代號r_Cards.webp`（512×512）。`body.json` 有 `cards` 的選手，`pair.py` 才會開 `hd.js` 的 `CARDS`；沒開的選手完全不變。
+- Holloway：7,444 個三角面（頭髮 900 片、5,400 面）、JSON 488 KB、貼圖 20 KB。開髮片時底下的髮層從 12 層減到 4 層，全場景 67.7 萬面 → 65.3 萬面，繪製次數 130 → 132。沒在真 iPhone 上量過。
+- 坑：眉毛小片的根部要從透明開始，不然一片片邊緣看起來像魚鱗；毛髮不要用會反射環境的材質，側面會變藍灰；後腦的髮片要壓低，不然會炸開。
+- `head_photo.py` 的 `fade` 現在也管後腦和後頸。以前只看正面和側面，三位後腦的頭髮斷成兩段，Holloway 後頸還有一塊倒三角形黑髮。**交件前一定要拍 130 和 180 度**：`headlit.cjs 輸出 660 t 90,130,180 soft`。
+- 遊戲實際距離用 `gamedist.cjs 輸出 動作@秒`（手機直式 390×844），會一起印面數。那個距離看得到髮型輪廓和髮色，看不到睫毛和濕潤線。
+
 ## 換上照片做的頭（Makhachev、Topuria 都換了）
 1. 頭先照 `pipeline/fighter/README.md`「高解析照片貼圖」做好（設定 `configs/makhachev_real.json`、`topuria_real.json`，臉型倍率 1.0）。
 2. `newhead.py 代號` 把 `bold.glb` 裝到共用骨架，`head_photo.py 代號` 把照片貼圖轉成 `代號r_Head／HeadN／Hair`，眼珠另存 `代號r_Eye`。設定是 `newhead.json`（執行時放 `/tmp/nh/body.json`）。

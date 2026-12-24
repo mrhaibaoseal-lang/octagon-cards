@@ -10,7 +10,8 @@ if len(sys.argv)>2:
     subprocess.run(['node','/tmp/w/photo.cjs',f'/tmp/hs_{K}.png',st[1],f'/tmp/pose_{K}.json',str(Ww/900),os.environ.get('YAW','0')],env={**os.environ,'SITE':'/tmp/w/'+st[0],'VIEW':f'{a},{b},{w},{vh}'},check=True)
     im=Image.open(f'/tmp/hs_{K}.png').convert('RGB'); im.crop((0,0,im.width,int(im.width*h/w))).resize((900,996),3).save(f'/tmp/hs_{K}1.png')
 else:
-    for k in 'hpa': subprocess.run([sys.executable,__file__,OUT,k],check=True)
-    o=Image.new('RGB',(2700,1992))
-    for i,k in enumerate('hpa'): [o.paste(Image.open(f'/tmp/hs_{k}{r}.png'),(900*i,996*r)) for r in(0,1)]
+    KS=os.environ.get('KS','hpa')
+    for k in KS: subprocess.run([sys.executable,__file__,OUT,k],check=True)
+    o=Image.new('RGB',(900*len(KS),1992))
+    for i,k in enumerate(KS): [o.paste(Image.open(f'/tmp/hs_{k}{r}.png'),(900*i,996*r)) for r in(0,1)]
     o.save(OUT,quality=93)
