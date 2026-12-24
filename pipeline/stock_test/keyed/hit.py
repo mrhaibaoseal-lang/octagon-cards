@@ -2,6 +2,7 @@
 拳頭舉到高過頭、離對方臉約 1 公尺；肩膀從後甩到前約 55～70 度；0.17 秒內打到，最快 7～8 m/s；打中後上身再往下跟 0.08 秒。
 s=+1 左手、-1 右手；me 是打的人，it 是被打的人。朝向都以打的人面向 yaw 為準。"""
 from grips import *
+from cage import adj
 E=lambda me,v,s:(me,'Spine2',(v[0],v[1],v[2]*s))
 def hk(t,p,e,f,n,g=0): return (t,p,e,f,n,g)
 def rdy(t,me,s,x=.30,y=.12,z=.17): # 沒出拳的手：握拳擋在自己下巴前
@@ -13,7 +14,7 @@ def punch(T,me,s,p,wind=.17,hold=.07,**k): # 出拳手的三個關鍵格：舉�
     return [cock(T-wind,me,s,**k),land(T,me,s,p),land(T+hold,me,s,('f',T,p))]
 def swing(T,s,yaw,up,down,wind=.20,tw=40,roll=16,push=3): # 出拳時胸口的關鍵格：(朝向,前傾,側傾)
     return [(T-wind,(yaw-s*tw,up,s*roll)),(T-.005,(yaw+s*tw*.42,down,-s*roll)),(T+.085,(yaw+s*tw*.72,down+push,-s*roll*1.5))]
-def snap(T,s,H,turn=48,up=14): # 被打中的頭：甩向一側、下巴抬起來，再慢慢轉回來
+def snap(T,s,H,turn=44,up=10): # 被打中的頭：甩向一側、下巴抬起來，再慢慢轉回來
     y,l,r=H; return [(T-.02,(y,l,r,0)),(T+.05,(y,l+up*.6,r,-s*turn*.8)),(T+.11,(y,l+up,r,-s*turn)),(T+.34,(y,l+up*.3,r,-s*turn*.35))]
 def seq(*L): # 合併關鍵格，依時間排好，同時間的後面蓋前面
     d={}
