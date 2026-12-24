@@ -51,5 +51,5 @@
 
 ## 高解析照片貼圖（2026-12-23，新選手先做這個）
 `FIGHTER=<名字> python realtex.py` 在工作資料夾產生 `site2/Real_face.webp`（2048 顏色）、`Real_bump`、`Real_orm`、`EyeReal`；`PAGE=real node render.js . r '[]' cam` 用照片的鏡頭、棚拍式打光拍 `rc0～5.png`，跟 `set/0～5.png` 並排比長相（一位約 1 分鐘，三位可同時跑）。寫實版直接用；2000 年主機風從這張縮小，不要覆蓋原檔。
-- 五官、眉、鬍渣、皺紋、痣全部來自照片（`photoface.py` 減掉大範圍明暗），不手畫。設定在 `head.real`：`use`（臉用哪幾張、權重）、`hair`（頭髮用哪張，髮型不同的照片不能混）、`hair_photo`（頭髮夠長時髮際線直接用照片）、`skin`／`hair_tint`（Lab 微調）、`fade`（鬢角濃度）、`lips`、`flat`（臉頰明暗減多少）、`under`（下巴底補鬍渣）、`iris`。
+- 五官、眉、鬍渣、皺紋、痣全部來自照片（`photoface.py` 減掉大範圍明暗），不手畫。設定在 `head.real`：`use`（臉用哪幾張、權重）、`hair`（頭髮用哪張，髮型不同的照片不能混）、`hair_photo`（頭髮夠長時髮際線直接用照片）、`skin`／`hair_tint`（Lab 微調）、`fade`（鬢角濃度）、`lips`、`flat`（臉頰明暗減多少）、`under`（下巴底補鬍渣）、`iris`。濃鬍黑髮（像 Makhachev）加 `dark`（毛髮的明度範圍，減明暗時先排除，不然鬍子會變藍灰）、`mane`（毛髮顏色）、`neck`（這個高度以下不用照片，避開腰帶）、`socket`（減輕眼窩烤進的影子），範例 `configs/makhachev_real.json`。
 - 踩過的坑：反光處顏色會變灰（額頭灰斑）；靠輪廓的像素有背景和邊光（臉側髒塊）；短髮會被當成膚色減掉（頭頂變禿）；眼白太亮會像瞪人。看圖前先刪掉舊的 `rc*.png`，算圖失敗才不會看到舊圖。
