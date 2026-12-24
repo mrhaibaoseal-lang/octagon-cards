@@ -26,7 +26,10 @@ for _ in range(5): A_,*_r=np.linalg.lstsq(X[W],r[W],rcond=None); e=np.linalg.nor
 print('頭換算誤差 mm',(e[g]*1000).max().round(2),'倍率',np.linalg.norm(A_[:3],axis=1).round(4))
 # 倍率：真人大小 × head ÷ 這位選手整體的縮放
 k=C.get('head',1.)*np.array(OSC)/np.array(C['sc']); eye=np.array([0,.305,.0966,1.])@A_; f=lambda v:(np.c_[v,np.ones(len(v))]@A_-eye)*k+eye
-nv=f(nS['POSITION'][i].astype(float)); q=X[:,1]+0*r[:,1]   # GNM 高度：.06 脖子底、.18 下巴
+JD=C['jaw']*np.load(H+f'jaw_{K}.npy') if C.get('jaw') and os.path.exists(H+f'jaw_{K}.npy') else 0.   # 下顎照照片輪廓修（jawfit.py）
+LQ=np.load(json.load(open('/tmp/bodies/body.json')).get('_w','/home/user/w/')+{'h':'holloway','p':'poirier','a':'pereira'}[K]+'_n/base.npz')['lm'] if C.get('chin') else None
+if C.get('chin'): Q_=nS['POSITION'][i].astype(float); yl,yc=LQ[57,1]-.003,LQ[8,1]; cw=ss(yl,yc+.004,Q_[:,1])*ss(yc-.055,yc-.02,Q_[:,1])*ss(-.005,.045,Q_[:,2])*ss(.085,.035,np.abs(Q_[:,0])); JD=JD+np.c_[0*cw,-C['chin']*cw,0*cw]; print('下巴加長 cm',C['chin']*100,'點數',(cw>.5).sum())   # 五官點對完照片後，下巴還差多少就補多少
+nv=f(nS['POSITION'][i].astype(float)+JD); q=X[:,1]+0*r[:,1]   # GNM 高度：.06 脖子底、.18 下巴
 y=X[:,1]; z=X[:,2]; lo=y[W].min(); s=y+.35*z   # 頭的切口是斜的：前面低、後面高
 print('s 分布',np.percentile(s,[0,1,5,20]).round(4),'下巴',(.1838+.35*.1268))
 # 離切口多遠：切口附近完全照底稿的脖子（喉嚨那塊皮和新身體都是照底稿接的），往上 6 公分慢慢換成本人的
@@ -35,7 +38,9 @@ a=np.where(y<.25,ss(.012,C.get('neck_blend',.07),de),1.)[:,None]; base=r-X@A_
 if 'hem' not in C:   # 全身照片流程的選手改由 export_n.py 讓墊底的舊皮膚跟著新身體走，不用這步
     # 後頸和兩側：新身體的皮膚往上鑽進頭的淡出區，照底稿的脖子做的，所以蓋得到的地方頭也要照底稿，兩層才不會互相戳出來
     lp=np.load(f'/tmp/bodies/lo_{K}.npz')['p']; lp=lp[(lp[:,1]>1.5)&(np.abs(lp[:,0])<.09)]; dn=cKDTree(lp).query(r)[0]; bk=ss(.055,.02,X[:,2])*ss(.225,.205,y); a=np.minimum(a[:,0],1-bk*(1-ss(.006,.045,dn)))[:,None]; print('後頸照底稿',(a[:,0]<.1).sum(),'新皮膚最高',lp[:,1].max().round(3))
-d0=nv-r; p=r+d0*a; print('脖子高度',r[:,1].min().round(3),r[a[:,0]<.02][:,1].max().round(3) if (a<.02).any() else None,'位移最大 cm',(np.linalg.norm(p-r,axis=1).max()*100).round(2))
+d0=nv-r
+if 'hem' in C: kn=ss(.01,-.02,z)*ss(.30,.265,y); _d,_i=cKDTree(X[:,:3]).query(X[:,:3],k=80); _w=np.exp(-_d**2/(2*.012**2))[...,None]; ds=(d0[_i]*_w).sum(1)/_w.sum(1); d0=d0*(1-kn[:,None])+ds*kn[:,None]   # 後頸的直條稜抹平
+p=r+d0*a; print('脖子高度',r[:,1].min().round(3),r[a[:,0]<.02][:,1].max().round(3) if (a<.02).any() else None,'位移最大 cm',(np.linalg.norm(p-r,axis=1).max()*100).round(2))
 I=acc(hp['indices']).reshape(-1,3); P=np.einsum('vij,vj->vi',M,p)+T
 _,wl=np.unique(np.round(X[:,:3],6),axis=0,return_inverse=True); wl=wl.ravel(); fn=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]); o=np.zeros((wl.max()+1,3)); [np.add.at(o,wl[I[:,c]],fn) for c in range(3)]; nn=o/(np.linalg.norm(o,axis=1,keepdims=True)+1e-12); nn=nn[wl]; ref=HD['NORMAL']; w=(1-a)*1.; nn=nn*(1-w)+ref*w; nn/=np.linalg.norm(nn,axis=1,keepdims=True)
 put(hp['attributes']['POSITION'],P); put(hp['attributes']['NORMAL'],nn)

@@ -11,4 +11,4 @@ fn=np.cross(W[T[:,1]]-W[T[:,0]],W[T[:,2]]-W[T[:,0]]); n=np.zeros_like(W); [np.ad
 if np.median(f[L[ks]])<0: f=-f
 r,hit=ras(T,uv[T],np.c_[q,f].astype('f4'),R0); bg=Image.new('RGBA',im.size,(120,90,70,255)); bg.alpha_composite(im); ph=toLab(lab(bg.convert('RGB'))).astype('f4')
 o=np.stack([nd.map_coordinates(ph[...,c],[r[...,1],r[...,0]],order=1,mode='nearest') for c in range(3)],-1); w=np.clip((r[...,2]-.45)/.3,0,1)*hit
-np.savez_compressed(H+f'face_{K}.npz',lab=o.astype('f2'),w=w.astype('f2')); print(K,'臉部投影',o[w>.9].mean(0).round(1))
+np.savez_compressed(H+f'face_{K}.npz',lab=o.astype('f2'),w=w.astype('f2'),q=r[...,:2].astype('f4'),f=(r[...,2]*hit).astype('f2')); print(K,'臉部投影',o[w>.9].mean(0).round(1))

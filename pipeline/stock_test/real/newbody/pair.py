@@ -17,8 +17,8 @@ for s,K in(('t',A),('m',B)):
     for n in('Body','BodyN'): cp(f'/tmp/w/out_real/n{K}r_{n}.webp',f'n{s}r_{n}.webp'); cp(f'/tmp/w/out_real/{K}r_{n}.webp',f'{s}r_{n}.webp')
     for n in('Head','HeadN','Hair'): cp(f'/tmp/w/out_real/{K}r_{n}.webp',f'{s}r_{n}.webp')
     from PIL import Image   # 眼白提亮一點，遊戲燈光下才不會發黑
-    os.path.lexists(O+f'{s}r_Eye.webp') and os.remove(O+f'{s}r_Eye.webp'); e=np.asarray(Image.open(S+'h_Eye.webp').convert('RGB')).astype(float); k=np.clip((e.mean(-1)-90)/40,0,1)[...,None]; Image.fromarray((e*(1+.08*k)).clip(0,235).astype('u1')).save(O+f'{s}r_Eye.webp',quality=95)
+    os.path.lexists(O+f'{s}r_Eye.webp') and os.remove(O+f'{s}r_Eye.webp'); e=np.asarray(Image.open(S+'h_Eye.webp').convert('RGB')).astype(float); k=np.clip((e.mean(-1)-90)/40,0,1)[...,None]; yy,xx=np.mgrid[:e.shape[0],:e.shape[1]]/e.shape[0]; GL=np.exp(-(((xx-.525)**2+(yy-.455)**2)/.013**2)**2)[...,None]; Image.fromarray((e*(1+.05*k)+GL*190).clip(0,245).astype('u1')).save(O+f'{s}r_Eye.webp',quality=95)
     for x in('LR' if s=='t' else 'R'): cp(f'/tmp/w/out_real/{K}_Shorts.webp',f'{s}h_Shorts{x}.webp')
     nk[s]='#'+''.join('%02x'%round(v*255) for v in toRGB(np.array(c['skin'][:3],float))); old={'t':'[.912, .929, .925]','m':'[.94, .97, .95]'}[s]; sub(f'{s}: {{ sc: {old}',f'{s}: {{ sc: {json.dumps(c["sc"])}'); sub({'t':'"TOPURIA"','m':'"MAKHACHEV"'}[s],f'"{c["name"]}"')
-print(nk); sub("REAL = ['m']",'REAL = '+json.dumps(real)+', NK_ = '+json.dumps({k:v for k,v in nk.items() if v})); sub("nk: RL ? '#cb9a80'","nk: NK_[k] ? NK_[k] : RL ? '#cb9a80'")
+print(nk); sub("REAL = ['m', 't']",'REAL = '+json.dumps(real)+', NK_ = '+json.dumps({k:v for k,v in nk.items() if v})); sub("nk: RL ? '#cb9a80'","nk: NK_[k] ? NK_[k] : RL ? '#cb9a80'")
 open(O+'y2app.js.tmp','w').write(js); os.path.lexists(O+'y2app.js') and os.remove(O+'y2app.js'); os.rename(O+'y2app.js.tmp',O+'y2app.js')

@@ -42,7 +42,17 @@
   "waist": 1.09,
   "tight": 1,
   "hair_fill": 1,
-  "mouth_photo": 1.0
+  "mouth_photo": 1.0,
+  "jaw": 0.4,
+  "cheek_flat": 0.7,
+  "chin": 0.007,
+  "fade": [
+   0.305,
+   0.368
+  ],
+  "hair_flat": 0.004,
+  "hair_soft": 0.0035,
+  "jaw_flat": 0.75
  },
  "p": {
   "name": "POIRIER",
@@ -69,7 +79,16 @@
   "hairlen": 0.3,
   "hem": 0.672,
   "waist": 1.055,
-  "mouth_photo": 1.0
+  "mouth_photo": 1.0,
+  "jaw": 1,
+  "cheek_flat": 0.6,
+  "chin": 0.0065,
+  "fade": [
+   0.29,
+   0.385
+  ],
+  "jaw_up": 0.006,
+  "jaw_flat": 0.3
  },
  "a": {
   "name": "PEREIRA",
@@ -105,6 +124,14 @@
    0.9
   ],
   "tuck": 0.009,
-  "mouth_photo": 1.0
+  "mouth_photo": 1.0,
+  "chin": 0.01,
+  "fade": [
+   0.278,
+   0.345
+  ],
+  "hair_flat": 0.002,
+  "hair_soft": 0.0045,
+  "jaw_flat": 0.4
  }
 }
