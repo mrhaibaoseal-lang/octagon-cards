@@ -15,8 +15,10 @@ def rot(a,d):
 def fr(f,u): # 由前方、上方做出 (前,上,左) 三軸；上方優先
     u=un(u); f=un(np.asarray(f)-u*np.dot(f,u)); return np.stack([f,u,np.cross(u,f)],1)
 def head(h): h=np.radians(h); return np.array([np.cos(h),0,np.sin(h)])
-def body(yaw,lean,roll=0): # 朝向、前傾、往左側倒
-    f=head(yaw); u=np.array([0,1.,0]); l=np.cross(u,f); R=rot(l,lean); return fr(R@f,R@u)@rot([1,0,0],-roll) if roll else fr(R@f,R@u)
+def body(yaw,lean,roll=0,turn=0): # 朝向、前傾、往左側倒、繞自己的脊椎往右轉（躺著轉頭轉肩用）
+    f=head(yaw); u=np.array([0,1.,0]); l=np.cross(u,f); R=rot(l,lean); M=fr(R@f,R@u)
+    if roll: M=M@rot([1,0,0],-roll)
+    return M@rot([0,1,0],turn) if turn else M
 def slerp(a,b,t):
     r=a.T@b; c=np.clip((np.trace(r)-1)/2,-1,1); g=np.degrees(np.arccos(c))
     if g<1e-4: return a
@@ -97,7 +99,7 @@ def pchip(T,Y,t):
 ch=lambda K,t:pchip([k[0] for k in K],[np.ravel(k[1]) for k in K],t)
 def limb(a,b,c,L1,L2,pole): # a 起點、c 目標；回傳中間關節與終點
     d=c-a; D=np.linalg.norm(d); D2=min(D,(L1+L2)*.995); D2=max(D2,abs(L1-L2)*1.05); d=un(d); x=(L1*L1-L2*L2+D2*D2)/(2*D2); h=np.sqrt(max(L1*L1-x*x,0)); n=pole-d*np.dot(pole,d); return a+d*x+un(n)*h, a+d*D2, D-D2
-def solve(rig,K,t,log=None,ref=False):
+def solve(rig,K,t,log=None,ref=False,body_only=False):
     """K[i]：每個人的關鍵格。先算兩人的軀幹和腿，再算手（手可貼在任何人的任何骨頭上）"""
     O=[]
     for i,k in enumerate(K):
@@ -118,22 +120,33 @@ def solve(rig,K,t,log=None,ref=False):
             hd=head(f[3]); up=np.array([0,1.,0]); l=np.cross(up,hd); FF=rot(l,17+f[4])  # 平放時腳背往下斜 17 度
             Rf=FF@fr(hd,up)
             if len(f)>5: Rf=Rf@rot([1,0,0],f[5])
-            R[s+'Foot']=Rf@A[s+'Foot'].T; R[s+'ToeBase']=(rot(l,max(0,min(f[4],90)-55) if f[4]>0 else f[4])@fr(hd,up)@(rot([1,0,0],f[5]) if len(f)>5 else np.eye(3)))@A[s+'ToeBase'].T
+            R[s+'Foot']=Rf@A[s+'Foot'].T; R[s+'ToeBase']=(rot(l,f[4] if f[4]>95 or f[4]<=0 else max(0,min(f[4],90)-55))@fr(hd,up)@(rot([1,0,0],f[5]) if len(f)>5 else np.eye(3)))@A[s+'ToeBase'].T
         p,Rw=rig.fk(g); O.append(dict(g=g,p=p,R=Rw,miss=miss))
-    def tgt(x):
-        kind=x[0]
+    if body_only: return O
+    top=O
+    def tgt(x,O=None):
+        kind=x[0]; O=top if O is None else O
+        if kind=='c': # 某人骨頭座標裡的一點（公尺；前,上,左），站架、舉拳這種沒碰到東西的手用
+            _,who,v=x; o=O[who]; return o['p'][rig.i['Spine2']]*S_+o['R'][rig.i['Spine2']]@rig.A['Spine2']@np.array(v,float)
+        if kind=='f': # 停在某一刻的位置：拳頭打中後不跟著對方的頭跑
+            c=rig.__dict__.setdefault('frz',{}); k=(id(K[0]),x[1])
+            if k not in c: c[k]=solve(rig,K,x[1],body_only=True)
+            return tgt(x[2],c[k])
+        if kind=='e': # 肘擊：(手肘落點, 前臂方向)，換算成手腕位置
+            return tgt(x[1],O)+un(dirv(x[2],None,O))*rig.len['LeftForeArm']*.925
         if kind=='w': return np.array(x[1],float)
         if kind=='a': # 抓在別人的前臂上：(誰,左右,沿前臂比例,方向（那人胸口座標）,離骨頭多遠)
             _,who,sd,al,d,gap=x; o=O[who]; e,q=[o['p'][rig.i[sd+z]] for z in('ForeArm','Hand')]; return (e+(q-e)*al)*S_+o['R'][rig.i['Spine2']]@rig.A['Spine2']@un(d)*gap
         _,who,bone,al,d,gap=x; o=O[who]; R=o['R'][rig.i[bone]]@rig.A[bone]; q=o['p'][rig.i[bone]]; c=rig.ch.get(bone); L=.24 if bone=='Head' else np.linalg.norm(rig.t[rig.i[c]]); ax=np.array([0,1,0]) if bone in('Hips','Spine','Spine2','Head') else np.array([0,-1,0])
         d=un(d); return (q+R@(ax*al*L+d*(rig.skin(bone,al,d)+gap)))*S_
-    def dirv(v,o): # 方向：直接給世界向量，或 (誰,骨頭,向量)
+    def dirv(v,o,O=None): # 方向：直接給世界向量，或 (誰,骨頭,向量)
+        O=top if O is None else O
         return O[v[0]]['R'][rig.i[v[1]]]@rig.A[v[1]]@np.array(v[2],float) if isinstance(v[0],int) and isinstance(v[1],str) else np.array(v,float)
     for i,k in enumerate(K):
         o=O[i]; R=o['g']['R']; A=rig.A; o['fg']={}
         for s in('Left','Right'):
             H=k['H'+s[0]]; T=[h[0] for h in H]; j=min(max(np.searchsorted(T,t,'right')-1,0),len(T)-1); n=min(j+1,len(T)-1); w=0 if n==j else np.clip((t-T[j])/(T[n]-T[j]),0,1); w=w*w*(3-2*w)
-            mix=lambda f:(1-w)*f(H[j])+w*f(H[n]); wp=mix(lambda h:tgt(h[1]))/S_; el=mix(lambda h:un(dirv(h[2],o))); fd=mix(lambda h:un(dirv(h[3],o))); pn=mix(lambda h:un(dirv(h[4],o))); o['fg'][s]=mix(lambda h:np.array(h[5] if hasattr(h[5],'__len__') else [h[5]]*5,float))
+            mix=lambda f:(1-w)*f(H[j])+w*f(H[n]); wp=mix(lambda h:tgt(h[1]))/S_; sa=rig.fk(o['g'])[0][rig.i[s+'Arm']]*S_; el=mix(lambda h:un(tgt(h[1][2][1] if h[1][0]=='f' else h[1][1])-sa) if h[2]=='e' else un(dirv(h[2],o))); o['fg'][s]=mix(lambda h:np.array(h[5] if hasattr(h[5],'__len__') else [h[5]]*5,float))
             sh=rig.i[s+'Shoulder']; ar=rig.i[s+'Arm']; p,Rw=rig.fk(o['g']); a=p[ar]; c=p[sh]; reach=(rig.len[s+'Arm']+rig.len[s+'ForeArm']); d=np.linalg.norm(wp-a); ax=np.cross(un(a-c),un(wp-c)); ang=np.degrees(np.arcsin(min(1,np.linalg.norm(ax)))); amt=min(25,ang)*np.clip((d/reach-.55)/.4,0,1)
             if amt>.1: R[s+'Shoulder']=rot(ax,amt)@R[s+'Shoulder']
             p,Rw=rig.fk(o['g']); a=p[ar]; e,wr,m=limb(a,None,wp,rig.len[s+'Arm'],rig.len[s+'ForeArm'],el); o['miss'][s+'手']=m
@@ -141,7 +154,7 @@ def solve(rig,K,t,log=None,ref=False):
                 d=un(v-u); h=np.cross(e-a,wr-e); h=un(h) if np.linalg.norm(h)>1e-3 else un(np.cross(d,-el)); l=un(h-d*np.dot(h,d)); R[n2]=np.stack([d,np.cross(l,d),l],1)@A[n2].T
             f=un(wr-e); Hn=R[s+'ForeArm']@rig.rel(s+'Hand',s+'ForeArm')
             def hand(h): # 這個關鍵格的手掌，相對前臂拆成「彎」和「扭」；手腕最多彎 78 度
-                hd=un(dirv(h[3],o)); pn=dirv(h[4],o); hn=un(pn-hd*np.dot(pn,hd)); M=np.stack([hd,hn,np.cross(hd,hn)],1); b=np.degrees(np.arccos(np.clip(np.dot(f,hd),-1,1)))
+                hd=f if h[3]=='f' else un(dirv(h[3],o)); pn=dirv(h[4],o); hn=un(pn-hd*np.dot(pn,hd)); M=np.stack([hd,hn,np.cross(hd,hn)],1); b=np.degrees(np.arccos(np.clip(np.dot(f,hd),-1,1)))
                 if b>78: M=rot(np.cross(hd,f),b-78)@M
                 Hw=M@A[s+'Hand'].T; q=m2q(Hw@Hn.T); tw=np.degrees(2*np.arctan2(np.dot(q[:3],f),q[3])); tw=(tw+180)%360-180
                 return tw,rot(f,-tw)@Hw
@@ -167,9 +180,15 @@ def wind(P,V,F):
     return np.array(r)
 def depth(P,V): # 離皮膚最近頂點
     return np.array([np.sqrt(((V-q)**2).sum(1).min()) for q in P])
+def inside(P,V,F,T): # 先用最近的頂點篩掉離皮膚 14 公分以上的點（身體裡不可能這麼深），剩下的才算繞數
+    r=np.zeros(len(P),bool); near=T.query(P)[0]<.14
+    if near.any(): r[near]=wind(P[near],V,F)>.5
+    return r
 def core(rig,O):
     if not hasattr(rig,'fw'): d=rig.dom[rig.F[:,0]]; h=np.char.find(d.astype(str),'Hand')>=0; rig.fw=rig.F[~h]; rig.fo=rig.F[np.array([any(x in q for x in('Hips','Spine','Neck','Head','UpLeg')) and 'Hand' not in q or q.endswith('Leg') for q in d])]
     M=[rig.mesh(o['p'],o['R']) for o in O]; r=[]
+    from scipy.spatial import cKDTree
+    TR=[cKDTree(m[::2]) for m in M]
     for i,o in enumerate(O):
         for s,z in(('Left','左'),('Right','右')):
             for n,a,b,st in(('上臂','Arm','ForeArm',.6),('前臂','ForeArm','Hand',0),('手','Hand','HandMiddle1',0),('大腿','UpLeg','Leg',.3),('小腿','Leg','Foot',0)):
@@ -178,12 +197,12 @@ def core(rig,O):
                     if who==i and n in('大腿','小腿'): continue
                     a0=st if who==i else .1; X=P+(Q-P)*(a0+(1-a0)*(np.arange(6)+.5)/6)[:,None]; lo,hi=M[who].min(0),M[who].max(0)
                     if ((X<lo)|(X>hi)).any(1).all(): continue
-                    w=wind(X,M[who],rig.fo if who==i else rig.fw)>.5
+                    w=inside(X,M[who],rig.fo if who==i else rig.fw,TR[who])
                     if w.any(): r.append((f"{'紅藍'[i]}{z}{n}→{'自己' if who==i else '對方'}",round(w.mean()*(1-a0)*L)))
         # 頭心、胸、骨盆離對方身體
     X=np.array([O[i]['p'][rig.i[n]]*S_ for i in(0,1) for n in('Head','Spine2','Spine','Hips')])
     for i in(0,1):
-        P=X[i*4:i*4+4]; w=wind(P,M[1-i],rig.fw)>.5
+        P=X[i*4:i*4+4]; w=inside(P,M[1-i],rig.fw,TR[1-i])
         for n,x in zip(('頭','胸','腰','骨盆'),w):
             if x: r.append((f"{'紅藍'[i]}{n}→對方",99))
     # 只量頭心會漏掉「額頭、臉插進對方肩膀」：再抽樣頭皮的點
@@ -191,7 +210,7 @@ def core(rig,O):
     for i in(0,1):
         H=M[i][rig.hv]; j=M[1-i]
         if ((H>j.min(0))&(H<j.max(0))).all(1).any():
-            x=(wind(H,j,rig.fw)>.5).mean()*100
+            x=inside(H,j,rig.fw,TR[1-i]).mean()*100
             if x>12: r.append((f"{'紅藍'[i]}頭皮→對方",round(x)))
     low=[m[:,1].min()*100 for m in M]
     return r,low,M
