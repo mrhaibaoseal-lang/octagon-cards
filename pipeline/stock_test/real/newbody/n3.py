@@ -39,12 +39,12 @@ Dn=y-yb; zone=(yb[:,1]>1.33)&(ax<.235)&(yb[:,1]<1.60)&(mn_<.985); zi=np.where(zo
 def soft(y,m,k): m=sm(m[:,None],12); return y*(1-m)+sm(y,k)*m
 ax=np.abs(y[:,0]); y=soft(y,ss(1.05,1.075,y[:,1])*ss(1.165,1.135,y[:,1])*ss(.075,.105,ax)*(ax<.25)*ss(.07,.03,y[:,2]),70)
 ax=np.abs(y[:,0]); y=soft(y,ss(.135,.165,ax)*ss(.235,.205,ax)*ss(1.25,1.29,y[:,1])*ss(1.43,1.39,y[:,1])*ss(.05,.01,y[:,2]),60)   # 腋下後緣（闊背肌邊）的小尖角
-# 背溝：真人放鬆時約 1～1.5 公分深，底模 2.3、雕完 3.4，太深會像裂縫。照每個高度的背脊最高點壓淺，並收窄
+# 背溝：真人放鬆時約 1～1.5 公分深，底模 2.3、雕完 3.4，太深會像裂縫；收窄也不行，會變成一條細暗線（使用者退過兩次）。壓到約 0.6 公分、放寬，正中央的細紋和凹陷色也拿掉
 ax=np.abs(y[:,0]); back=(y[:,2]<np.interp(y[:,1],[.95,1.1,1.3,1.5],[-.01,.03,0,-.02]))&(ax<.13); hs=np.arange(.96,1.52,.01); zc=[]; zb=[]
 for h_ in hs: m_=back&(np.abs(y[:,1]-h_)<.008); zb.append(np.median(y[m_&(ax<.008),2])); zc.append(np.median([np.percentile(y[m_&(y[:,0]*s_>.03)&(ax<.10),2],4) for s_ in (1,-1)]))
 from scipy.ndimage import gaussian_filter1d as g1
-zc,zb=g1(np.array(zc),2),g1(np.array(zb),2); C_=np.interp(y[:,1],hs,zc); D0=np.maximum(np.interp(y[:,1],hs,zb-zc),1e-4); want=np.interp(y[:,1],[1.0,1.1,1.2,1.36,1.44,1.5],np.array([.007,.009,.012,.013,.009,.004])*FTR.CFG.get('spine',1)); f_=(y[:,2]-C_)/D0; k_=np.minimum(1,want/D0); new=C_+D0*k_*np.sign(f_)*np.abs(f_)**1.35
-wz=back*ss(.115,.06,ax)*ss(.97,1.02,y[:,1])*ss(1.51,1.46,y[:,1])*(f_>0); dz=sm((wz*(new-y[:,2]))[:,None],10)[:,0]; dz*=np.maximum(ss(.125,.09,ax)*back,0); y[:,2]+=dz; fill=np.clip(-dz/.012,0,1); d=d*(1-.6*fill); cav=cav*(1-.6*fill)
+zc,zb=g1(np.array(zc),2),g1(np.array(zb),2); C_=np.interp(y[:,1],hs,zc); D0=np.maximum(np.interp(y[:,1],hs,zb-zc),1e-4); want=np.interp(y[:,1],[1.0,1.1,1.2,1.36,1.44,1.5],np.array([.003,.004,.0055,.006,.004,.002])*FTR.CFG.get('spine',1)); f_=(y[:,2]-C_)/D0; k_=np.minimum(1,want/D0); new=C_+D0*k_*np.sign(f_)*np.abs(f_)**.9
+wz=back*ss(.115,.06,ax)*ss(.97,1.02,y[:,1])*ss(1.51,1.46,y[:,1])*(f_>0); dz=sm((wz*(new-y[:,2]))[:,None],24)[:,0]; dz*=np.maximum(ss(.125,.09,ax)*back,0); y[:,2]+=dz; fill=np.maximum(np.clip(-dz/.012,0,1)*.6,.92*ss(.034,.012,ax)*back*ss(.97,1.02,y[:,1])*ss(1.53,1.47,y[:,1])); d=d*(1-fill); cav=cav*(1-fill)
 print('背溝深 公分',np.round(np.interp([1.08,1.15,1.22,1.29,1.36,1.42],hs,(zb-zc)*100),1),'→',np.round(want[np.array([np.argmin(np.abs(y[:,1]-a)+ax*9) for a in (1.08,1.15,1.22,1.29,1.36,1.42)])]*100,1))
 m=np.c_[np.abs(y[:,0]),y[:,1:]]; t=(m-el)@fa/np.linalg.norm(wr-el); y=y-nor(y,q3)*(.0045*ss(.79,.85,t)*(ax>.4)+(.024 if 'hem' in FTR.CFG else FTR.THIGH[1])*ss(*((FTR.CFG['hem']+.004,FTR.CFG['hem']+.040) if 'hem' in FTR.CFG else (FTR.THIGH[0]-.03,FTR.THIGH[0]+.035)),y[:,1])*(y[:,1]<.8)*(ax<.3)+.009*ss(1.05,1.025,y[:,1])*(y[:,1]>.9)*(ax<.3))[:,None]   # 手腕縮進手套裡
 nk_=(mask>.9)&(y[:,1]>1.5)&(y[:,1]<1.56); ws_=(mask>.9)&(y[:,1]>1.02)&(y[:,1]<1.06); D_=cKDTree(r); print('離原本表面 脖子',np.percentile(D_.query(y[nk_])[0],[50,95]).round(4),'腰',np.percentile(D_.query(y[ws_])[0],[50,95]).round(4))
