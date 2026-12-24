@@ -26,6 +26,8 @@ const main = async () => {
     if (!await g.evaluate('!!window.measureTake')) await g.addScriptTag({ path: path.join(__dirname, 'measure.js') });
     return g.evaluate(([k, skin]) => window.measureTake(k, { skin }), [k, opt.fast ? 0 : .2]);
   });
+  // 算出 NaN 時每條規則都會默默放過，所以先擋下來
+  for (const T of data) if (!T.people.every(p => p.joints.flat(2).every(Number.isFinite))) throw Error(T.take + ' 的骨架位置算不出來（NaN），頁面或動作檔有錯');
   if (opt.save) fs.writeFileSync(opt.save, JSON.stringify(data));
   return report(data);
 };

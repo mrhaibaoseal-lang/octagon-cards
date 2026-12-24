@@ -24,13 +24,15 @@ def bump(h,m,ok,lim=.9):
     a=-np.gradient(h,axis=1)*R*m; b=-np.gradient(h,axis=0)*R*m; s=np.hypot(a,b); k=np.where(ok,np.tanh(s/lim)*lim/np.maximum(s,1e-9),0); q=np.stack([a*k,b*k,np.ones_like(a)],-1); q/=np.linalg.norm(q,axis=-1,keepdims=True); ix=nd.distance_transform_edt(~ok,return_distances=False,return_indices=True); return q[tuple(ix)]*.5+.5
 def sv(a,n,q=90):
     im=Image.fromarray((np.clip(a,0,1)*255).astype('u1')); im.save(O+n+'.webp',quality=q,method=4); print(n,im.size,os.path.getsize(O+n+'.webp')//1024,'KB')
-SKIN={'m':(67.5,13.2,19.5,1.),'t':(62.5,14.6,24.,.45)}   # 膚色 Lab、體毛多寡
+SKIN={'m':(67.5,13.2,19.5,1.),'n':(67.5,13.2,19.5,1.),'t':(62.5,14.6,24.,.45)}   # 膚色 Lab、體毛多寡
 def paint(K='m',gain=2.2):
     z=np.load('body_maps.npz' if K=='m' else f'body_maps_{K}.npz'); h=z['h']; l=z['l']; hit=z['hit']; r=h[...,6:9]; cav=h[...,9]; N=l[...,3:]/np.maximum(np.linalg.norm(l[...,3:],axis=-1,keepdims=True),1e-6); m,ok=frame(l[...,:3],N,hit)
     x=np.abs(r[...,0]); y=r[...,1]; zz=r[...,2]; hand=ss(.60,.66,x); arm=ss(.24,.30,x)
     micro=n3(r,.004,40,2)*.00006
-    H=G(cav,2.6)*gain*(1-.6*ss(.50,.56,x)); nm=bump(H+micro,m,ok); kk=(ss(1.50,1.44,zz)*(1-.9*np.exp(-((x-.40)/.035)**2)))[...,None]; sv(nm*kk+np.array([.5,.5,1.])*(1-kk),K+'r_BodyN',90)
-    c=np.clip(cav/.0025,-1,1)
+    H=G(cav,2.6)*gain*(1-.6*ss(.50,.56,x)); new='nm' in z.files; nm=bump(micro if new else H+micro,m,ok)
+    if new: q=(nm*2-1)+(z['nm']-np.array([0,0,1.])); nm=q/np.linalg.norm(q,axis=-1,keepdims=True)*.5+.5   # 新底模：直接用高面數的法線
+    kk=(ss(1.50,1.44,zz)*(1-(0 if new else .9)*np.exp(-((x-.40)/.035)**2)))[...,None]; sv(nm*kk+np.array([.5,.5,1.])*(1-kk),K+'r_BodyN',90)
+    c=np.clip(cav/(.006 if new else .0025),-1,1)*(.6 if new else 1)
     mel=n3(r,.11,1,3); hem=n3(r,.045,5,3); fine=n3(r,.009,9,2)
     limb=lambda q,a,b:np.exp(-((q-a)/b)**2)
     elbow=limb(x,.40,.035)*(x<.5); knee=limb(zz,.49,.05)*(y<-.02)*(x<.3); foot=ss(.14,.05,zz)
@@ -39,7 +41,7 @@ def paint(K='m',gain=2.2):
     b=S0[2]+mel*.8-hem*.35+1.6*arm-1.*foot
     # 乳頭
     for s in(-1,1):
-        d=np.sqrt((r[...,0]-s*.112)**2+((zz-1.262)*1.12)**2); front=y<-.02; w=ss(.0165,.0075,d+.0010*fine)*front; L-=w*10; a+=w*4.2; b+=w*1.5; w=ss(.0048,.003,d)*front; L-=w*4; a+=w*2
+        d=np.sqrt((r[...,0]-s*(.148 if new else .112))**2+((zz-(1.333 if new else 1.262))*1.12)**2+(0 if not new else 0)); front=y<-.02; w=ss(.0165,.0075,d+.0010*fine)*front; L-=w*10; a+=w*4.2; b+=w*1.5; w=ss(.0048,.003,d)*front; L-=w*4; a+=w*2
     # 痣、小斑
     g=np.random.default_rng(3); I=np.argwhere(ok); lab_=np.stack([L,a,b],-1)
     for i in I[g.integers(len(I),size=70)]:

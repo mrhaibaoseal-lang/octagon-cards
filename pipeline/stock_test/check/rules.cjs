@@ -61,6 +61,17 @@ module.exports = [
     }
     return out;
   } },
+  { id: '頭歪太多', judge(T) {
+    const out = [];
+    for (const [p, who] of people(T)) {
+      if (!p.pose[0].head) continue; // 舊的量測檔沒有這一項
+      for (const [k, name, warn, bad] of [[0, '往旁邊歪', 38, 55], [1, '整顆折', 52, 68]]) {
+        const m = peak(p.pose.map((q, n) => [q.head[k], n]));
+        if (m[0] > warn) out.push({ bad: m[0] > bad, who: who + '方', t: sec(m[1]), text: `${name} ${m[0].toFixed(0)} 度` });
+      }
+    }
+    return out;
+  } },
   { id: '低頭', judge(T) {
     const out = [];
     for (const [p, who, i] of people(T)) {
@@ -80,18 +91,20 @@ module.exports = [
   { id: '兩腳離地', judge(T) {
     const out = [];
     for (const [p, who] of people(T)) {
-      const r = longest(runs(T.n, n => apart(T, n) && Math.min(p.joints[n][10][1], p.joints[n][11][1]) > .05));
+      const r = longest(runs(T.n, n => apart(T, n) && !(T.jump && who == '紅' && sec(n) > T.jump[0] - .12 && sec(n) < T.jump[1] + .1) && Math.min(p.joints[n][10][1], p.joints[n][11][1]) > .05));
       if (r && r[1] - r[0] >= 4) out.push({ bad: r[1] - r[0] >= 8, who: who + '方', t: sec(r[0]), text: `兩腳都沒踩到地（${span(r)}）` });
     }
     return out;
   } },
   { id: '腳滑', judge(T) {
-    const out = [];
-    for (const [p, who] of people(T)) for (const [j, name] of [[10, '左腳'], [11, '右腳']]) {
-      const v = n => n > 0 && p.joints[n][j][1] < .045 && p.joints[n - 1][j][1] < .045 ? Math.hypot(p.joints[n][j][0] - p.joints[n - 1][j][0], p.joints[n][j][2] - p.joints[n - 1][j][2]) * 100 : 0;
+    if (!T.people.every(p => p.toes?.length)) return null; // 頁面沒有擂台座標就量不準
+    const out = [], WARN = 10, BAD = 25;
+    for (const [p, who] of people(T)) ['左腳', '右腳'].forEach((name, j) => {
+      const at = n => p.toes[n][j], up = n => p.pose[n].hip > .5; // 躺著、坐著時腳本來就會挪，不算
+      const v = n => n > 0 && up(n) && at(n)[1] < .045 && at(n - 1)[1] < .045 ? Math.hypot(at(n)[0] - at(n - 1)[0], at(n)[2] - at(n - 1)[2]) * 100 : 0;
       const worst = peak(runs(T.n, n => v(n) > .8).map(r => { let d = 0; for (let n = r[0]; n <= r[1]; n++) d += v(n); return [d, r]; }));
-      if (worst && worst[0] > 30) out.push({ bad: false, who: who + name, t: sec(worst[1][0]), text: `貼著地滑了 ${worst[0].toFixed(0)} 公分（${span(worst[1])}）` });
-    }
+      if (worst && worst[0] > WARN) out.push({ bad: worst[0] > BAD, who: who + name, t: sec(worst[1][0]), text: `貼著地滑了 ${worst[0].toFixed(0)} 公分（${span(worst[1])}）` });
+    });
     return out;
   } },
   { id: '大腿絞住', judge(T) {
@@ -120,10 +133,24 @@ module.exports = [
     for (const row of T.skin) for (const [who, part, deep] of row.in) if (deep > 4.5 && part * deep > (worst[who]?.score || 0)) worst[who] = { score: part * deep, part, deep, t: row.t };
     return Object.entries(worst).filter(([, w]) => w.part > .08).map(([who, w]) => ({ bad: /頭/.test(who) ? w.deep > 8.5 && w.part > .5 : w.deep > 10 && w.part > .3, who, t: w.t, text: `有 ${(w.part * 100).toFixed(0)}% 在對方身體裡，最深 ${w.deep.toFixed(0)} 公分` }));
   } },
+  { id: '插進自己', judge(T) {
+    if (!T.skin?.[0]?.self) return null; const worst = {}; // 自己的手插進自己的肚子、胸口、大腿
+    for (const row of T.skin) for (const [who, part, deep] of row.self) if (part > .08 && deep > 2.5) { const w = worst[who] ||= { n: 0, score: 0 }; w.n++; if (part * deep > w.score) Object.assign(w, { score: part * deep, part, deep, t: row.t }); }
+    return Object.entries(worst).map(([who, w]) => ({ bad: w.part > .2 && w.deep > 4, who, t: w.t, text: `有 ${(w.part * 100).toFixed(0)}% 插進自己身體，最深 ${w.deep.toFixed(0)} 公分（${w.n} 個時間點）` }));
+  } },
   { id: '手腳互穿', judge(T) {
     const worst = {}, trunk = /Hips|Spine|Neck/;
     T.limbs.forEach((row, n) => row.forEach(([x, y, o]) => { const a = T.limbNames[x], b = T.limbNames[y]; if (trunk.test(a) || trunk.test(b)) return; const k = `紅${zh(a)}和藍${zh(b)}`; if (o > (worst[k]?.[0] || 6)) worst[k] = [o, n]; }));
     return Object.entries(worst).sort((a, b) => b[1][0] - a[1][0]).slice(0, 2).map(([who, [o, n]]) => ({ bad: false, who, t: sec(n), text: `重疊約 ${o.toFixed(0)} 公分` }));
+  } },
+  { id: '手臂穿過頭', judge(T) {
+    // 兩人都站著時，上臂和對方頭頸重疊超過 6 公分的格數；前臂繞住脖子是正常纏抱，只提醒。躺著的裸絞、三角絞不算
+    const count = {}, both = n => T.people.every(p => p.pose[n].hip > .5);
+    T.limbs.forEach((row, n) => { if (both(n)) row.forEach(([x, y, o]) => {
+      const a = T.limbNames[x], b = T.limbNames[y], arm = b == 'Neck' ? a : a == 'Neck' ? b : ''; if (o <= 6 || !/Arm$/.test(arm)) return;
+      const c = count[`${b == 'Neck' ? '紅' : '藍'}${zh(arm)}`] ||= { n: 0, t: n, max: 0, upper: !/ForeArm/.test(arm) }; c.n++; c.max = Math.max(c.max, o);
+    }); });
+    return Object.entries(count).filter(([, c]) => c.n >= 12).map(([who, c]) => ({ bad: c.upper && c.n >= 24, who, t: sec(c.t), text: `和對方的頭重疊 ${(c.n / 60).toFixed(2)} 秒，最深約 ${c.max.toFixed(0)} 公分` }));
   } },
   { id: '陷進墊子', judge(T) {
     if (!T.skin) return null; const m = peak(T.skin.map(r => [-r.low[0] * 100, r.t, r.low[1]]));

@@ -8,17 +8,17 @@ s=open(S+'drapp.js').read(); Y=open(H+'y2k.js').read().replace('/*fighters.json*
 Y=sub(Y,('if (!Y2) return R.render(SB, cam);','if (MD > 1) return drawHD(); if (!Y2) return R.render(SB, cam);',1))
 s=sub(s,('R.render(SB, cam)','draw()',s.count('R.render(SB, cam)')),
  ("Promise.all([js('duo_takes.json'), loadWho('t'), loadWho('m')])",Y+"Promise.all([js('duo_takes.json'), loadWho('t'), loadWho('m'), loadY(), loadHD(), document.fonts ? document.fonts.load('italic 700 34px \"Chakra Petch\"').catch(() => 0) : 0])",1),
- ("pick(Object.keys(MO.takes)[0]); ready = 1;","setupY(); setupHD(); arenaHD(2); arenaHD(3); facesAll(); setStyle(3); sizeY(); pick(Object.keys(MO.takes)[0]); ready = 1;",1),
+ ("pick(Object.keys(MO.takes)[0]); ready = 1;","setupY(); setupHD(); arenaHD(2); arenaHD(3); NEWB = 0; facesAll(); NEWB = 1; setStyle(3); sizeY(); pick(Object.keys(MO.takes)[0]); ready = 1;",1),
  ("trailAt(T); camera(T); fx(); };\nconst sfx","trailAt(T); camera(T); fx(); fxHD(); hud(T); };\nconst sfx",1),
  ("camera(T); fx(); $('bar').value","camera(T); fx(); fxHD(); hud(T); $('bar').value",1),
  ("const vo = imp && H == 2 ?","const vo = imp && H == 2 && !MD ?",1),
  ("R.setSize(innerWidth, innerHeight, false); };","R.setSize(innerWidth, innerHeight, false); if (ready) { sizeY(); if (MD > 1) sizeHD(); if (!play) camera(Math.min(now, (D.n - 1) / 60)); } };",1),
- ("if (b.id == 'play') play","if (b.dataset.y) { setStyle(b.dataset.y); if (!play) frz(Math.min(now, (D.n - 1) / 60)); } if (b.id == 'play') play",1),
+ ("if (b.id == 'play') play","if (b.dataset.y) { if (b.dataset.b) NEWB = +b.dataset.b; setStyle(b.dataset.y); if (!play) frz(Math.min(now, (D.n - 1) / 60)); } if (b.id == 'play') play",1),
  ("UF[imp.o.i].value = (H ? .34 : .20)","UF[imp.o.i].value = (MD ? [0, .10, .05, 0][MD] : H ? .34 : .20)",1),
- ("window.__g = {","window.__g = { style: setStyle, HL, get FACE() { return FACE; },",1))
+ ("window.__g = {","window.__g = { style: setStyle, body: setBody, shn: v => { SITR = v; }, HL, get FACE() { return FACE; },",1))
 open(S+'y2app.js','w').write(s)
 h=open(S+'dr.html').read(); i=h.index('<header>'); j=h.index('</header>')+9
-HUD='''<div class="st" role="group" aria-label="畫面風格"><button data-y="3">寫實精細</button><button data-y="1">2000 年</button></div><div id="hud" aria-hidden="true"><div class="p"><img id="f0" alt=""><div><b id="n0"></b><i><u id="l0"></u><s id="h0"></s></i></div></div><div class="t"><em>ROUND 1</em><strong id="tm">5:00</strong></div><div class="p r"><img id="f1" alt=""><div><b id="n1"></b><i><u id="l1"></u><s id="h1"></s></i></div></div></div><div id="ko" aria-hidden="true">K.O.</div>'''
+HUD='''<div class="st" role="group" aria-label="畫面風格"><button data-y="3" data-b="1">新身體</button><button data-y="3" data-b="0">舊身體</button><button data-y="1">2000 年</button></div><div id="hud" aria-hidden="true"><div class="p"><img id="f0" alt=""><div><b id="n0"></b><i><u id="l0"></u><s id="h0"></s></i></div></div><div class="t"><em>ROUND 1</em><strong id="tm">5:00</strong></div><div class="p r"><img id="f1" alt=""><div><b id="n1"></b><i><u id="l1"></u><s id="h1"></s></i></div></div></div><div id="ko" aria-hidden="true">K.O.</div>'''
 CSS='''
 .st{position:fixed;left:0;right:0;top:calc(8px + env(safe-area-inset-top));display:flex;justify-content:center;gap:0}.st button{flex:none;width:min(92px,24vw);padding:0;min-height:44px;font-size:14px;background:#1c1f27d0;color:var(--dim);border-radius:0}.st button:first-child{border-radius:4px 0 0 4px}.st button:last-child{border-radius:0 4px 4px 0}
 #hud,#ko{display:none;position:fixed;pointer-events:none;font-family:"Chakra Petch",Arial,sans-serif;font-style:italic}.y2 #hud{display:grid}
@@ -37,6 +37,7 @@ CSS='''
 h=h[:i]+HUD+h[j:]; h=h.replace('</style>',CSS,1); h=sub(h,('./drapp.js','./y2app.js',1),('Makhachev 對 Topuria','寫實精細對 2000 年風',h.count('Makhachev 對 Topuria')))
 import re
 h=re.sub(r'(name="claude:search" content=)".*?"',r'\1"Makhachev 對 Topuria 對打的畫風對照：寫實精細和 2000 年主機風，一鍵切換。有低踢、中踢、高踢、格擋、被擊倒，可慢動作、拖時間條、換角度。"',h)
+h=sub(h,('<button data-t="block">','<button data-t="back">轉身後踢</button><button data-t="block">',1),('被擊倒</button>','被擊倒</button><button data-t="dbl">雙腿抱摔</button><button data-t="gnp">騎乘砸拳</button>',1)).replace('</style>','.mv{display:grid!important;grid-template-columns:repeat(4,1fr);max-width:560px;width:100%;margin:auto}@media(max-height:500px){.mv{grid-template-columns:repeat(8,1fr);max-width:none}}\n</style>',1)
 h=h.replace('<style>','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@1,700&family=Barlow+Condensed:wght@600;700&display=swap">\n<style>',1)
 open(S+'y2.html','w').write(h)
 for f in glob.glob(H+'out/*.webp')+glob.glob(H+'out_hd/*.webp')+glob.glob(H+'out_real/*.webp')+[H+'mid.bin',H+'mid.json',H+'low.bin',H+'low.json']: shutil.copy(f,S)

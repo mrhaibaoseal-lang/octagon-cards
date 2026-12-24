@@ -1,0 +1,1 @@
+cd /tmp/bodies && /tmp/bv/bin/python -I n3.py ${1:-1.3} 2>&1 | grep -v FINI | tail -3 && python3 -W ignore n4.py && cd /tmp/w && python3 body_real.py paint n && python3 export_n.py && python3 build.py
