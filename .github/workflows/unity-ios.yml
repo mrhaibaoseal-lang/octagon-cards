@@ -10,6 +10,11 @@ on:
       - "!unity/**.md"
       - ".github/workflows/unity-ios.yml"
   workflow_dispatch:
+    inputs:
+      xcode_tag:
+        description: 從 Windows 輸出的 Xcode 專案所在的 Release 標籤（留空＝在雲端用 Unity 輸出）
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -27,21 +32,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  export:
-    name: Unity 輸出 Xcode 專案
+  # 沒設密鑰時：一般推送只提醒、不算失敗；手動執行才報錯
+  account:
+    name: 檢查 Unity 帳號密鑰
+    if: inputs.xcode_tag == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
     steps:
-      - name: Check Unity account secrets
+      - id: check
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
-            echo "::error::還沒設定 UNITY_EMAIL 或 UNITY_PASSWORD（Settings → Secrets and variables → Actions）"
-            exit 1
+          if [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
+          MSG="還沒設定 UNITY_EMAIL 或 UNITY_PASSWORD，這次沒有打包（說明見 unity/README.md）"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "::error::$MSG"; exit 1; fi
+          echo "::warning::$MSG"
 
+  export:
+    name: Unity 輸出 Xcode 專案
+    needs: account
+    if: needs.account.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
       - uses: actions/checkout@v7
 
       # Unity 映像檔解開約 18 GB，先清掉用不到的 SDK
@@ -90,6 +108,7 @@ jobs:
   ipa:
     name: 編譯未簽名 IPA
     needs: export
+    if: ${{ !cancelled() && (needs.export.result == 'success' || inputs.xcode_tag != '') }}
     runs-on: macos-26
     timeout-minutes: 45
     permissions:
@@ -98,13 +117,25 @@ jobs:
       - uses: actions/checkout@v7
 
       - uses: actions/download-artifact@v8
+        if: inputs.xcode_tag == ''
         with:
           name: xcode-project
+
+      - name: Download Xcode project exported on Windows
+        if: inputs.xcode_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.xcode_tag }}
+        run: gh release download "$TAG" --pattern xcode.tar.gz
 
       - name: Build (no code signing)
         run: |
           set -o pipefail
           mkdir xcode && tar -xzf xcode.tar.gz -C xcode
+          # Windows 輸出的檔案沒有執行權限，補上（雲端輸出的本來就有，重設無妨）
+          find xcode -type f \( -name "*.sh" -o -name "usymtool*" -o -path "*/IL2CPP/build/deploy*" \) -exec chmod +x {} +
+          # 版本號統一由這裡決定，兩條路才會一致
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" xcode/Info.plist
           xcodebuild -version
           xcodebuild build \
             -project xcode/Unity-iPhone.xcodeproj \
@@ -133,6 +164,13 @@ jobs:
           path: OctagonUnity-unsigned.ipa
           compression-level: 0
           retention-days: 14
+
+      - name: Delete temporary Windows upload
+        if: startsWith(inputs.xcode_tag, 'xcode-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.xcode_tag }}
+        run: gh release delete "$TAG" --yes
 
       # 不能用 feather-source 的發佈 action：來源的 Worker 每個 repo 只收一個 App（取最新的 Release），
       # 從這裡發佈會把舊的 Octagon Cards 從來源擠掉。所以先放成不帶 feather 標記的預覽版，用連結下載。
