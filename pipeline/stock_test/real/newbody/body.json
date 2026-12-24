@@ -1,5 +1,5 @@
 {
-  "說明": "每位選手的體型。lines＝肌肉線條深淺；size＝各部位加粗或縮小，單位公分，0＝底模原樣；stance＝站姿（right 右架、left 左架）",
+  "\u8aaa\u660e": "每位選手的體型。lines＝肌肉線條深淺；size＝各部位加粗或縮小，單位公分，0＝底模原樣；stance＝站姿（right 右架、left 左架）；spine＝背溝深淺倍率；thigh＝短褲底下大腿皮膚切在哪個高度（公尺）、往內縮多少",
   "m": {"lines": 1.3, "stance": "left", "size": {}},
-  "t": {"lines": 1.3, "stance": "right", "size": {}}
+  "t": {"lines": 1.3, "stance": "right", "size": {}, "thigh": [0.632, 0.022]}
 }

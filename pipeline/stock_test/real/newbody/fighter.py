@@ -2,6 +2,7 @@
 import os,json,numpy as np
 K=os.environ.get('FT','m'); H=os.path.dirname(os.path.abspath(__file__))+'/'; W='/tmp/w/'; CFG=json.load(open(H+'body.json'))[K]; MIR=CFG['stance']=='right'
 REST=json.load(open(W+f'site/{K}_rest.json')); J=lambda n:np.array(REST[n]['h'],float)
+THIGH=CFG.get('thigh',[.655,.015])   # 短褲底下的大腿皮膚：切在哪個高度、往內縮多少。緊身褲要切低一點，不然抬腿會穿出來
 # 關節取左右平均，當成左邊的座標
 def jl(n): a,b=J('Left'+n),J('Right'+n); return (a+b*[-1,1,1])/2
 AR,EL,WR=jl('Arm'),jl('ForeArm'),jl('Hand')

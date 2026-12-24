@@ -31,8 +31,8 @@ for s,S in enumerate(('Left','Right')):
     N_[:,oth]=sh*par[:,None]; N_[:,other]=WF[:,other]*((1-T1)/np.maximum(1-T0,1e-9)).clip(0,1)[:,None]; N_[:,arm]=WF[:,arm]/np.maximum(T0,1e-9)[:,None]*ar[:,None]; tw=N_[:,iA]*(1-ss(.15,.85,u)); N_[:,iA]-=tw; N_[:,H+1]=tw; N_[:,H]=near*(1-np.abs(2*T1-1))
     g=.8*np.exp(-(((P-[.115,1.40,-.08])/[.075,.085,.09])**2).sum(1))*(P[:,2]<.03)*(P[:,0]>0); tk=[iS,NB.index('Spine2')]; N_[:,H+2]=N_[:,tk].sum(1)*g; N_[:,tk]*=(1-g)[:,None]
     WF=smw(N_,ss(.24,.15,dc)*(P[:,0]>0),12)
-WF/=WF.sum(1,keepdims=True); J4=np.argsort(-WF,1)[:,:4]; W4=np.take_along_axis(WF,J4,1); q_=W4.sum(1); print('四根以外的權重 99% 最大',np.percentile(1-q_,[99,100]).round(3)); W4/=q_[:,None]
-put('w',W4.astype('<f4')); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); Y=lo['p'][:,1]; c_=np.abs(lo['p'][:,0])<.2; put('f',np.c_[1-(1-ss(1.548,1.522,fi.neck(lo['p'])))*fi.front(lo['p']),np.where(c_,ss(1.46,1.49,Y),0)].astype('<f4')); put('j',J4.astype('u1')); put('i',lo['I'].astype('<u2') if len(lo['p'])<65536 else 0/0)
+WF/=WF.sum(1,keepdims=True); J4=np.argsort(-WF,1)[:,:4]; W4=np.take_along_axis(WF,J4,1); q_=W4.sum(1); print('四根以外的權重 99% 最大',np.percentile(1-q_,[99,100]).round(3)); W4=np.maximum(W4-np.sort(WF,1)[:,-5:-4],0); W4/=W4.sum(1,keepdims=True)
+put('w',W4.astype('<f4')); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); Y=lo['p'][:,1]; c_=ss(.27,.12,np.abs(lo['p'][:,0])); put('f',np.c_[1-(1-ss(1.548,1.522,fi.neck(lo['p'])))*fi.front(lo['p']),c_*ss(1.44,1.50,Y)].astype('<f4')); put('j',J4.astype('u1')); put('i',lo['I'].astype('<u2') if len(lo['p'])<65536 else 0/0)
 M=np.tile(np.eye(4),(52,1,1)); M[:,:3,:3]=G['R']; M[:,:3,3]=G['t']; ix['inv']=[ (ibm[b]@M[b]).T.ravel().round(7).tolist() for b in range(52)]; ix['bones']=[str(x) for x in o['names']]
 ix['neck']=1.515; open(f'site/nb_{fi.K}.bin','wb').write(B); json.dump(ix,open(f'site/nb_{fi.K}.json','w')); print(len(B)//1024,'KB')
 W=np.zeros((len(o['p']),52)); [np.add.at(W,(np.arange(len(W)),o['JN'][:,j]),o['W'][:,j]) for j in range(4)]
