@@ -1,5 +1,8 @@
 {
-  "\u8aaa\u660e": "每位選手的體型。lines＝肌肉線條深淺；size＝各部位加粗或縮小，單位公分，0＝底模原樣；stance＝站姿（right 右架、left 左架）；spine＝背溝深淺倍率；thigh＝短褲底下大腿皮膚切在哪個高度（公尺）、往內縮多少",
+  "說明": "每位選手的體型。lines＝肌肉線條深淺；size＝各部位加粗或縮小，單位公分，0＝底模原樣；stance＝站姿（right 右架、left 左架）；spine＝背溝深淺倍率；thigh＝短褲底下大腿皮膚切在哪個高度（公尺）、往內縮多少。照片流程的選手另有：base 底稿、sc 身高比例、skin 膚色 Lab、waist／hem 褲頭和褲腳高度（公尺，中性姿勢）、hip [髖部加寬, 褲腳收窄] 公分、tuck 腰頭底下皮膚多收幾公尺、tight 緊身褲、hair_dark／beard_dark／hair_fill 頭髮鬍渣補深",
   "m": {"lines": 1.3, "stance": "left", "size": {}},
-  "t": {"lines": 1.3, "stance": "right", "size": {}, "thigh": [0.632, 0.022]}
+  "t": {"lines": 1.3, "stance": "right", "size": {}, "thigh": [0.632, 0.022]},
+  "h": {"name": "HOLLOWAY", "base": "t", "base_file": "/tmp/w/site/t0.glb", "bold": "/mnt/project-files/fighters/holloway_work/photo_v3/bold.glb", "sc": [0.955, 0.985, 0.955], "head": 1.0, "lines": 1.1, "stance": "right", "size": {"chest": -0.6, "thigh": -0.6}, "hem": 0.71, "skin": [65, 18, 20.5, 0.15], "hairlen": 0.8, "waist": 1.09, "tight": 1, "hair_fill": 1},
+  "p": {"name": "POIRIER", "base": "m", "base_file": "/tmp/w/site/m0.glb", "bold": "/mnt/project-files/fighters/poirier_work/photo_v3/bold.glb", "sc": [0.93, 0.958, 0.94], "head": 0.96, "lines": 1.3, "stance": "left", "size": {"thigh": -0.2}, "skin": [61.5, 19.5, 22, 0.15], "hairlen": 0.3, "hem": 0.672, "waist": 1.055},
+  "a": {"name": "PEREIRA", "base": "t", "base_file": "/tmp/w/site/t0.glb", "bold": "/mnt/project-files/fighters/pereira_work/photo_v3/bold.glb", "sc": [1.0, 1.055, 1.0], "head": 1.0, "lines": 1.2, "stance": "right", "size": {"waist": 0.8, "thigh": -1.1}, "hem": 0.729, "skin": [57.5, 17.5, 21, 0.2], "hairlen": 0.4, "waist": 1.09, "tight": 1, "hair_dark": 30, "beard_dark": 20, "hip": [1.4, 0.9], "tuck": 0.009}
 }

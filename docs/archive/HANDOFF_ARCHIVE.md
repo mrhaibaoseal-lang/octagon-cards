@@ -4,6 +4,13 @@
 
 ---
 
+## 2026-12-24 · Claude Opus 5.6（抱起摔、絆摔、裸絞、三角絞重做）
+- 四段改成自己擺關鍵格，已放回試看頁：https://claude.ai/artifact/RaGTboToW1sAXp8M9uiFbz （也換成定案身體）。腳本在 `pipeline/stock_test/keyed/`，新增 `tune.py` 自動清重疊、`why.py` 找穿模，做法和坑在同資料夾 README。遊戲本體沒動。
+- 驗證：`check.cjs` 四段全過、都從頭播到尾；兩輪獨立挑錯，指出的必修項目已改，最後一次的修改只有自己近拍看過。沒在真 iPhone 上看過，使用者還沒看。
+- 已知小缺點：降伏技貼身處仍有幾公分小重疊；絆摔的勾腿從背面看不太明顯。
+- 還沒驗證：17 段用的是定案的舊身體，寫實版新身體還沒套上。雙腿抱摔換 Makhachev 新身體時，抱腿那下大腿會陷約 12 公分，等使用者定了體型再對；其他段換身體後也要重跑 `check.cjs`。
+- 下一步：地面打擊、其餘地面轉換、纏抱由新工作串接手，先讀 `pipeline/stock_test/keyed/README.md`。GPT 的騎乘砸拳已定案，不要動。使用者看完三頁 17 段的回饋由「製作纏鬥與地面動畫」工作串處理。
+
 ## 2026-12-24 · Claude Opus 5.6（全防守、推開脫離、十字固重做）
 - 三段照 EA UFC 重擺，已放回試看頁：https://claude.ai/artifact/8PP7Lj59UfRoGXcJioxBr7 。腳本 `pipeline/stock_test/keyed/` 的 `grd.py`、`brk.py`、`tap.py`，做法和坑在同資料夾 README。遊戲本體沒動。
 - 驗證：`check.cjs` 三段全過、八段都從頭播到尾；三輪獨立挑錯，必修項目已改，最後一次的修改只有自己近拍看過。沒在真 iPhone 上看過，使用者還沒看。

@@ -32,14 +32,62 @@ print('s 分布',np.percentile(s,[0,1,5,20]).round(4),'下巴',(.1838+.35*.1268)
 # 離切口多遠：切口附近完全照底稿的脖子（喉嚨那塊皮和新身體都是照底稿接的），往上 6 公分慢慢換成本人的
 Ih=acc(hp['indices']).reshape(-1,3); _,wx=np.unique(np.round(X[:,:3],6),axis=0,return_inverse=True); wx=wx.ravel(); ee=np.sort(np.r_[wx[Ih[:,[0,1]]],wx[Ih[:,[1,2]]],wx[Ih[:,[2,0]]]],1); eu,ec=np.unique(ee,axis=0,return_counts=True); ob=np.unique(eu[ec==1]); ob=np.where(np.isin(wx,ob)&(y<.16))[0]; de=cKDTree(X[ob,:3]).query(X[:,:3])[0]; print('切口點',len(ob),y[ob].min().round(3),y[ob].max().round(3))
 a=np.where(y<.25,ss(.012,C.get('neck_blend',.07),de),1.)[:,None]; base=r-X@A_
-# 後頸和兩側：新身體的皮膚往上鑽進頭的淡出區，照底稿的脖子做的，所以蓋得到的地方頭也要照底稿，兩層才不會互相戳出來
-lp=np.load(f'/tmp/bodies/lo_{K}.npz')['p']; lp=lp[(lp[:,1]>1.5)&(np.abs(lp[:,0])<.09)]; dn=cKDTree(lp).query(r)[0]; bk=ss(.055,.02,X[:,2])*ss(.225,.205,y); a=np.minimum(a[:,0],1-bk*(1-ss(.006,.045,dn)))[:,None]; print('後頸照底稿',(a[:,0]<.1).sum(),'新皮膚最高',lp[:,1].max().round(3))
+if 'hem' not in C:   # 全身照片流程的選手改由 export_n.py 讓墊底的舊皮膚跟著新身體走，不用這步
+    # 後頸和兩側：新身體的皮膚往上鑽進頭的淡出區，照底稿的脖子做的，所以蓋得到的地方頭也要照底稿，兩層才不會互相戳出來
+    lp=np.load(f'/tmp/bodies/lo_{K}.npz')['p']; lp=lp[(lp[:,1]>1.5)&(np.abs(lp[:,0])<.09)]; dn=cKDTree(lp).query(r)[0]; bk=ss(.055,.02,X[:,2])*ss(.225,.205,y); a=np.minimum(a[:,0],1-bk*(1-ss(.006,.045,dn)))[:,None]; print('後頸照底稿',(a[:,0]<.1).sum(),'新皮膚最高',lp[:,1].max().round(3))
 d0=nv-r; p=r+d0*a; print('脖子高度',r[:,1].min().round(3),r[a[:,0]<.02][:,1].max().round(3) if (a<.02).any() else None,'位移最大 cm',(np.linalg.norm(p-r,axis=1).max()*100).round(2))
 I=acc(hp['indices']).reshape(-1,3); P=np.einsum('vij,vj->vi',M,p)+T
 _,wl=np.unique(np.round(X[:,:3],6),axis=0,return_inverse=True); wl=wl.ravel(); fn=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]); o=np.zeros((wl.max()+1,3)); [np.add.at(o,wl[I[:,c]],fn) for c in range(3)]; nn=o/(np.linalg.norm(o,axis=1,keepdims=True)+1e-12); nn=nn[wl]; ref=HD['NORMAL']; w=(1-a)*1.; nn=nn*(1-w)+ref*w; nn/=np.linalg.norm(nn,axis=1,keepdims=True)
 put(hp['attributes']['POSITION'],P); put(hp['attributes']['NORMAL'],nn)
 for E in('Eye_L','Eye_R'):
     a0,ap=mesh(D,acc,E); e1,_=mesh(N,na,E); assert np.allclose(u(a0),u(e1),atol=1e-4) or cKDTree(u(e1)).query(u(a0))[0].max()<1e-3; _,M1,T1=neutral(a0); ii=np.arange(len(u(a0))) if np.allclose(u(a0),u(e1),atol=1e-4) else cKDTree(u(e1)).query(u(a0))[1]; put(ap['attributes']['POSITION'],np.einsum('vij,vj->vi',M1,f(e1['POSITION'][ii].astype(float)))+T1)
+SH,sp_=mesh(D,acc,'Shorts'); rs,Ms,Ts=neutral(SH); print('短褲高度',np.percentile(rs[:,1],[0,5,95,100]).round(3))
+bf=H+f'bare_{K}.npz'; BV=np.load(bf if os.path.exists(bf) else H+f'bare_{B}.npz')['v'].astype(float); BV=BV[np.abs(BV[:,0])<.30]
+def lathe(ax,h0,h1,leg):   # 光身體在（高度，角度）的半徑表，抹平後內插：褲子才不會皺
+    from scipy import ndimage as nd
+    v=BV[(BV[:,1]>h0-.02)&(BV[:,1]<h1+.02)].copy(); v[:,0]=np.abs(v[:,0]) if leg else v[:,0]; cx,cz=ax(v[:,1]); a=np.arctan2(v[:,0]-cx,v[:,2]-cz); r=np.hypot(v[:,0]-cx,v[:,2]-cz); na,nh=48,int((h1-h0)/.01)+1; ga=np.linspace(-np.pi,np.pi,na,False); gh=np.linspace(h0,h1,nh); tr_=cKDTree(np.c_[np.r_[a-2*np.pi,a,a+2*np.pi]*.12,np.tile(v[:,1],3)]); HH,AA=np.meshgrid(gh,ga,indexing='ij'); q=tr_.query(np.c_[AA.ravel()*.12,HH.ravel()],k=24)[1]; g=np.median(np.tile(r,3)[q],1).reshape(nh,na); g=nd.gaussian_filter(g,(1.5,1.5),mode=('nearest','wrap')); g=np.c_[g[:,-2:],g,g[:,:2]]
+    return lambda a,h:nd.map_coordinates(g,[np.interp(h,gh,np.arange(nh)),(a+np.pi)/(2*np.pi)*na+2],order=1,mode='nearest')
+r0=rs.copy(); HI=1.049 if B=='t' else 1.036
+if 'hem' in C:   # 褲管收短：褲腳往上 13 公分以內等比例收到 hem（照片量的，中性身高、未縮放）
+    y0=C['hem']+.13; k_=(y0-C['hem'])/(y0-np.percentile(rs[:,1],1)); rs[:,1]=np.where(rs[:,1]<y0,y0-(y0-rs[:,1])*k_,rs[:,1])
+    # 褲管橫向跟著新高度的大腿粗細走（每條腿自己的軸），不然收短後比大腿還細
+    hp_,kn_=REST['LeftUpLeg']['h'],REST['LeftLeg']['h']; ax2=lambda h_:(np.interp(h_,[kn_[1],hp_[1]],[kn_[0],hp_[0]]),np.interp(h_,[kn_[1],hp_[1]],[kn_[2],hp_[2]])); L_=lathe(ax2,.45,1.0,1)
+    dn_=np.where(rs[:,1]<(.99 if C.get('tight') else y0))[0]; sd_=np.where(r0[dn_,0]>=0,1.,-1.); h1=rs[dn_,1]; x0,z0=ax2(r0[dn_,1]); x1,z1=ax2(h1); a0_=np.arctan2(r0[dn_,0]*sd_-x0,r0[dn_,2]-z0); r0_=np.hypot(r0[dn_,0]*sd_-x0,r0[dn_,2]-z0)
+    dr=L_(a0_,h1)-L_(a0_,r0[dn_,1]); cl=r0_+dr-L_(a0_,h1); mi_=np.maximum(ss(.80,.76,h1),ss(.0,.05,np.abs(r0[dn_,0]))); dr=np.minimum(dr,.045)*mi_; tg_=C.get('tight',0); dr=(dr-np.maximum(cl-(.007 if tg_ else .014),0)*(.88 if tg_ else .75))*(ss(.99,.91,h1) if tg_ else ss(y0,y0-.05,h1)); dr=dr+np.minimum(np.maximum(.008-(r0_+dr-L_(a0_,h1)),0),.02)*ss(y0,y0-.03,h1)*mi_; rs[dn_,0]=(x1-x0+r0[dn_,0]*sd_+np.sin(a0_)*dr).clip(.001,None)*sd_; rs[dn_,2]=r0[dn_,2]+z1-z0+np.cos(a0_)*dr; print('褲管橫向 cm',(dr*100).min().round(1),(dr*100).max().round(1))
+if 'waist' in C:   # 腰頭拉高到 waist：上半等比例往上，橫向跟著那個高度的身體粗細走，權重換成那裡的皮膚（彎腰才不會戳出來）
+    y1=.95; rs[:,1]=np.where(rs[:,1]>y1,y1+(rs[:,1]-y1)*(C['waist']-y1)/(HI-y1),rs[:,1]); up=np.where(rs[:,1]>y1+.005)[0]
+    ax3=lambda h_:(0*h_,0*h_+cz_); cz_=np.median(BV[(BV[:,1]>.98)&(BV[:,1]<1.15)&(np.abs(BV[:,0])<.25)][:,2]); L_=lathe(ax3,.92,1.25,0); a_=np.arctan2(r0[up,0],r0[up,2]-cz_); dr=(L_(a_,rs[up,1])-L_(a_,r0[up,1]))*ss(y1,y1+.05,rs[up,1]); dr=dr-.002*ss(y1+.03,y1+.07,rs[up,1]); rs[up,0]+=np.sin(a_)*dr; rs[up,2]+=np.cos(a_)*dr; print('腰頭橫向移動 cm',(dr*100).min().round(1),(dr*100).max().round(1))
+    lo=np.load(H+f'lo_{B}.npz'); b_=(np.abs(lo['p'][:,0])<.26)&(lo['p'][:,1]>1.0)&(lo['p'][:,1]<1.25); lj,lw=lo['j'][b_],lo['w'][b_]; d_,q_=cKDTree(lo['p'][b_]).query(rs[up],k=6); w_=1/(d_+.004)**2; w_/=w_.sum(1,keepdims=True); WB=np.zeros((len(up),len(names))); [np.add.at(WB,(np.arange(len(up)),lj[q_[:,a],b]),w_[:,a]*lw[q_[:,a],b]) for a in range(6) for b in range(4)]
+    hb_=np.arange(1.0,1.25,.01); WH=np.zeros((len(hb_),len(names)))   # 同一個高度整圈用同一組權重，腰頭才是一個完整的環，不會皺
+    for i_,h_ in enumerate(hb_): g_=np.exp(-((lo['p'][b_][:,1]-h_)/.012)**2); [np.add.at(WH[i_],lj[:,b],g_*lw[:,b]) for b in range(4)]
+    WH/=WH.sum(1,keepdims=True); f0=np.clip((rs[up,1]-1.0)/.01,0,len(hb_)-1.001); i0=f0.astype(int); WB=WH[i0]*(1-(f0-i0))[:,None]+WH[i0+1]*(f0-i0)[:,None]
+    WS=np.zeros((len(rs),len(names))); [np.add.at(WS,(np.arange(len(rs)),SH['JOINTS_0'][:,b].astype(int)),SH['WEIGHTS_0'][:,b].astype(float)) for b in range(4)]; WS/=WS.sum(1,keepdims=True); f_=ss(1.0,1.05,rs[up,1])[:,None]; WS[up]=WS[up]*(1-f_)+WB*f_
+    j4=np.argsort(-WS,1)[:,:4]; w4=np.take_along_axis(WS,j4,1); w4=np.maximum(w4-np.sort(WS,1)[:,-5:-4],0); w4/=w4.sum(1,keepdims=True)
+    def putr(i,a): A=D['accessors'][i]; o=off+D['bufferViews'][A['bufferView']].get('byteOffset',0)+A.get('byteOffset',0); assert A['count']*4*a.itemsize==a.nbytes; raw[o:o+a.nbytes]=a.tobytes()
+    putr(sp_['attributes']['JOINTS_0'],np.ascontiguousarray(j4.astype('u1'))); putr(sp_['attributes']['WEIGHTS_0'],np.ascontiguousarray(w4.astype('<f4'))); Ms=np.einsum('vk,vkij->vij',w4,R[j4]); Ts=np.einsum('vk,vki->vi',w4,t[j4])
+put(sp_['attributes']['POSITION'],np.einsum('vij,vj->vi',Ms,rs)+Ts)
+if C.get('tight'):   # 緊身褲：底稿寬褲的皺摺和褲襠凸起抹平，褲腳和腰頭的邊不動
+    from scipy import sparse as sp
+    Is=acc(sp_['indices']).reshape(-1,3); _,ws=np.unique(np.round(rs,5),axis=0,return_inverse=True); ws=ws.ravel(); n_=ws.max()+1; e_=np.r_[ws[Is[:,[0,1]]],ws[Is[:,[1,2]]],ws[Is[:,[2,0]]]]; e_=e_[e_[:,0]!=e_[:,1]]; A2=sp.csr_matrix((np.ones(len(e_)*2),(np.r_[e_[:,0],e_[:,1]],np.r_[e_[:,1],e_[:,0]])),(n_,n_)); A2.data[:]=1; A2=sp.diags(1/np.maximum(np.asarray(A2.sum(1)).ravel(),1))@A2
+    q_=np.zeros((n_,3)); q_[ws]=rs; yb=q_[:,1]; f_=(ss(yb.min()+.004,yb.min()+.02,yb)*ss(yb.max()-.004,yb.max()-.02,yb))[:,None]
+    for _ in range(C.get('tight')*20): q_=q_+.6*f_*(A2@q_-q_); q_=q_-.61*f_*(A2@q_-q_)*.93
+    q0_=np.zeros((n_,3)); q0_[ws]=rs; fq=np.cross(q_[ws[Is[:,1]]]-q_[ws[Is[:,0]]],q_[ws[Is[:,2]]]-q_[ws[Is[:,0]]]); nq=np.zeros((n_,3)); [np.add.at(nq,ws[Is[:,k]],fq) for k in range(3)]; nq/=np.linalg.norm(nq,axis=1,keepdims=True)+1e-12; q_=q0_+nq*((q_-q0_)*nq).sum(1,keepdims=True)   # 只沿厚度方向動，貼圖（腰牌的字）才不會歪
+    rs=q_[ws]; put(sp_['attributes']['POSITION'],np.einsum('vij,vj->vi',Ms,rs)+Ts)
+if C.get('tight'):   # 緊身褲：褲腳那一圈抹順，權重換成底下皮膚的（抬腿時才不會跟大腿分開、外翻）
+    rg=yb<yb.min()+.006; e2=e_[rg[e_[:,0]]&rg[e_[:,1]]]; A3=sp.csr_matrix((np.ones(len(e2)*2),(np.r_[e2[:,0],e2[:,1]],np.r_[e2[:,1],e2[:,0]])),(n_,n_)); A3.data[:]=1; g3=np.asarray(A3.sum(1)).ravel(); A3=sp.diags(1/np.maximum(g3,1))@A3; o3=(g3>0)[:,None]
+    for _ in range(12): q_=q_+.5*o3*(A3@q_-q_); q_=q_-.5*o3*(A3@q_-q_)*.9
+    rs=q_[ws]; z1=np.load(H+'n1.npz'); N1=[str(x) for x in z1['names']]; W1_=np.load(H+f'n2_{K}.npz')['W3']; bv=np.load(H+f'bare_{K}.npz')['v']; sl=np.where((bv[:,1]>.6)&(bv[:,1]<1.12)&(np.abs(bv[:,0])<.30))[0]; d_,k_=cKDTree(bv[sl]).query(rs,k=40); w_=np.exp(-(d_-d_[:,:1])/.012); w_/=w_.sum(1,keepdims=True); WT=(W1_[sl][k_]*w_[...,None]).sum(1); WN=np.zeros((len(rs),len(names))); WN[:,[names.index(x) for x in N1]]=WT
+    WC=np.zeros((len(rs),len(names))); ja,wa=(j4,w4) if 'waist' in C else (SH['JOINTS_0'].astype(int),SH['WEIGHTS_0'].astype(float)); [np.add.at(WC,(np.arange(len(rs)),ja[:,b]),wa[:,b]) for b in range(4)]; f_=(.8*ss(C['hem']+.10,C['hem']+.02,rs[:,1]))[:,None]; WC=WC*(1-f_)+WN/WN.sum(1,keepdims=True)*f_
+    j4=np.argsort(-WC,1)[:,:4]; w4=np.take_along_axis(WC,j4,1); w4=np.maximum(w4-np.sort(WC,1)[:,-5:-4],0); w4/=w4.sum(1,keepdims=True); putr(sp_['attributes']['JOINTS_0'],np.ascontiguousarray(j4.astype('u1'))); putr(sp_['attributes']['WEIGHTS_0'],np.ascontiguousarray(w4.astype('<f4'))); Ms=np.einsum('vk,vkij->vij',w4,R[j4]); Ts=np.einsum('vk,vki->vi',w4,t[j4]); put(sp_['attributes']['POSITION'],np.einsum('vij,vj->vi',Ms,rs)+Ts)
+# 褲子是內外兩層，內層有些地方貼太近會戳到外面（深色褲看不出來，淺色褲是一顆顆黑點）：內層往裡推 6 公釐，褲腳和腰頭不動
+if C.get('hem'):
+    Is=acc(sp_['indices']).reshape(-1,3); _,ws=np.unique(np.round(rs,5),axis=0,return_inverse=True); ws=ws.ravel(); fs=np.cross(rs[Is[:,1]]-rs[Is[:,0]],rs[Is[:,2]]-rs[Is[:,0]]); ns=np.zeros((ws.max()+1,3)); [np.add.at(ns,ws[Is[:,k]],fs) for k in range(3)]; ns=(ns/(np.linalg.norm(ns,axis=1,keepdims=True)+1e-12))[ws]
+    t_=cKDTree(rs); nbr=t_.query(rs,k=24)[1]; dl=((rs[nbr]-rs[:,None])*ns[:,None]).sum(-1); op=((ns[nbr]*ns[:,None]).sum(-1)<-.3); behind=np.where(op,dl,np.nan)   # 對面那一層
+    ax_=np.where(rs[:,1]>.88,0,np.sign(rs[:,0])*np.interp(rs[:,1],[.55,.88],[.115,.10])); cz=np.interp(rs[:,1],np.linspace(max(.6,C['hem']),1.04,12),[np.median(rs[np.abs(rs[:,1]-q)<.03][:,2]) for q in np.linspace(max(.6,C['hem']),1.04,12)]); rad=np.c_[rs[:,0]-ax_,0*rs[:,0],rs[:,2]-cz]; rad/=np.linalg.norm(rad,axis=1,keepdims=True)+1e-9
+    inn=((ns*rad).sum(1)<0)&op.any(1); lo_,hi_=np.percentile(rs[:,1],[.5,99.5]); k=inn*ss(lo_+.004,lo_+.02,rs[:,1])*ss(hi_-.004,hi_-.02,rs[:,1]); print('短褲內層',inn.mean().round(2)); rs=rs+ns*(.006*k)[:,None]; put(sp_['attributes']['POSITION'],np.einsum('vij,vj->vi',Ms,rs)+Ts)
+# 褲子改過形狀，法線要重算（三角形正反混雜，先照原本的法線翻成同一面）
+if C.get('hem'):
+    Pn=np.einsum('vij,vj->vi',Ms,rs)+Ts; N0=SH['NORMAL'].astype(float); fs=np.cross(Pn[Is[:,1]]-Pn[Is[:,0]],Pn[Is[:,2]]-Pn[Is[:,0]]); fs*=np.where((fs*N0[Is].sum(1)).sum(1)<0,-1,1)[:,None]; lay=(N0*np.einsum('vij,vj->vi',Ms,ns)).sum(1)>0; _,wq=np.unique(np.c_[np.round(rs,5),lay],axis=0,return_inverse=True); wq=wq.ravel(); nn_=np.zeros((wq.max()+1,3)); [np.add.at(nn_,wq[Is[:,k]],fs) for k in range(3)]; nn_=nn_[wq]; l_=np.linalg.norm(nn_,axis=1,keepdims=True); put(sp_['attributes']['NORMAL'],np.where(l_>1e-10,nn_/np.maximum(l_,1e-12),N0))
 # 毛束（底稿那位的瀏海）縮成一點，不畫
 a0,ap=mesh(D,acc,'Tufts'); put(ap['attributes']['POSITION'],np.tile(P[np.argmax(P[:,1])]-[0,.05,0],(len(a0['POSITION']),1)))
 js=json.loads(bytes(raw[20:20+n0]))

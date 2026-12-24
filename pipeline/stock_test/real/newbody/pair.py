@@ -1,0 +1,24 @@
+"""兩位照片流程的選手放進試看頁：python pair.py 紅方代號 藍方代號 → site_<紅><藍>/。右架放 t 的位置、左架放 m 的位置，動作、檢查工具都不用改"""
+import sys,os,re,json,shutil,numpy as np; sys.path[:0]=['/tmp/w']; from texlib import toRGB
+A,B=sys.argv[1:3]; S='/tmp/w/site/'; O=f'/tmp/w/site_{A}{B}/'; C=json.load(open('/tmp/bodies/body.json')); shutil.rmtree(O,ignore_errors=True); os.makedirs(O)
+for f in os.listdir(S):
+    if re.match(r'(nb_|[hpa]\.glb|[hpa]_(rest|Shorts)|[hpa]r_)',f) or f in('t0.glb','m0.glb'): continue
+    os.symlink(S+f,O+f)
+def cp(a,b): os.path.lexists(O+b) and os.remove(O+b); shutil.copy(a,O+b)
+js=open(S+'y2app.js').read()
+def sub(a,b,n=1):
+    global js; assert js.count(a)>=1,a; js=js.replace(a,b)
+nk={}; real=[]
+for s,K in(('t',A),('m',B)):
+    c=C[K]; nw='skin' in c
+    for x in('json','bin'): cp(S+f'nb_{K}.{x}',f'nb_{s}.{x}')
+    if not nw: nk[s]=None; real+=[s] if s=='m' else []; continue
+    assert c['base']==s,'右架放前面、左架放後面'; real.append(s); cp(S+K+'.glb',s+'.glb'); cp(S+K+'_rest.json',s+'_rest.json')
+    for n in('Body','BodyN'): cp(f'/tmp/w/out_real/n{K}r_{n}.webp',f'n{s}r_{n}.webp'); cp(f'/tmp/w/out_real/{K}r_{n}.webp',f'{s}r_{n}.webp')
+    for n in('Head','HeadN','Hair'): cp(f'/tmp/w/out_real/{K}r_{n}.webp',f'{s}r_{n}.webp')
+    from PIL import Image   # 眼白提亮一點，遊戲燈光下才不會發黑
+    os.path.lexists(O+f'{s}r_Eye.webp') and os.remove(O+f'{s}r_Eye.webp'); e=np.asarray(Image.open(S+'h_Eye.webp').convert('RGB')).astype(float); k=np.clip((e.mean(-1)-90)/40,0,1)[...,None]; Image.fromarray((e*(1+.08*k)).clip(0,235).astype('u1')).save(O+f'{s}r_Eye.webp',quality=95)
+    for x in('LR' if s=='t' else 'R'): cp(f'/tmp/w/out_real/{K}_Shorts.webp',f'{s}h_Shorts{x}.webp')
+    nk[s]='#'+''.join('%02x'%round(v*255) for v in toRGB(np.array(c['skin'][:3],float))); old={'t':'[.912, .929, .925]','m':'[.94, .97, .95]'}[s]; sub(f'{s}: {{ sc: {old}',f'{s}: {{ sc: {json.dumps(c["sc"])}'); sub({'t':'"TOPURIA"','m':'"MAKHACHEV"'}[s],f'"{c["name"]}"')
+print(nk); sub("REAL = ['m']",'REAL = '+json.dumps(real)+', NK_ = '+json.dumps({k:v for k,v in nk.items() if v})); sub("nk: RL ? '#cb9a80'","nk: NK_[k] ? NK_[k] : RL ? '#cb9a80'")
+open(O+'y2app.js.tmp','w').write(js); os.path.lexists(O+'y2app.js') and os.remove(O+'y2app.js'); os.rename(O+'y2app.js.tmp',O+'y2app.js')

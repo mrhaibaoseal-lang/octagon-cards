@@ -1,4 +1,4 @@
-# 新身體底模（Makhachev、Topuria 完成）
+# 新身體底模（Makhachev、Topuria、Holloway、Poirier、Pereira 完成）
 
 底模：Blender 官方 human base meshes v1.2.0 的 `GEO-body_male_realistic`（CC0，download.blender.org/demo/asset-bundles/）。模型、貼圖、照片不進這個公開 repo，備份在專案檔案 `fighters/makhachev_work/new_body/work.tar.gz`（解到 /tmp）。
 
@@ -18,6 +18,19 @@
 - `posture`：動捕讓脊椎中段（Spine1→Spine2）往後折 27～37 度，靜止只有約 8 度，側面看起來很駝（使用者圈過兩個人）。每格拉回，肩和頭朝向不變，手用 IK 留在原位；躺著時不動，有門檻，動作本身改好後就幾乎不作用。`prof.cjs` 量脊椎角度，`pst.cjs 起 迄` 量手偏移和抖動（要 `DEV=1` build）。
 - `shoulderShape`：把肩膀彎曲程度拉回綁定姿勢、限制最小厚度（`SMIN`）；手抬高時把斜方肌和三角肌之間的溝填平（`VF`），不填肩頭會變尖凸。
 - 新舊皮膚的交界只在 `fighter.py` 定義（`neck`、`front`、`top`），`n3.py`、`n4.py`、`export_n.py` 都讀它。
+
+## 全身照片流程（Holloway、Poirier、Pereira；之後的新選手用這套）
+身體、刺青、短褲都從一張 UFC 官方全身照（www.ufc.com 的 `*_L_*.png`，透明底，不進 repo）投影，不手畫。
+1. 頭先做好（`pipeline/fighter/README.md`「高解析照片貼圖」）。`body.json` 加一位：`base` 底稿（右架 t、左架 m）、`sc` 身高比例、`skin` 膚色 Lab、`waist`／`hem` 褲頭褲腳高度。
+2. `marks_代號.json` 標關節、五官、短褲外框、手套、要拿掉的商標（全圖像素）。
+3. `one.sh 代號`（約 3 分鐘；兩位同時跑約吃 12 GB，改過 `size` 時先單獨跑一次 `n3.py` 再跑它，褲子才會照新體型）：`newhead.py` 裝頭和改短褲 → `n3.py` → `fitpose.py` 推照片的姿勢和鏡頭 → `photoskin.py` 投影 → `fillskin.py` 補照不到的地方、腰牌 → 上色 → `export_n.py`。
+4. `pg.sh` 用 `pair.py 紅方 藍方` 組成試看頁；`photo_all.sh`＋`compare.py` 出「照片｜模型」同角度並排圖。
+- `size` 的單位是公分不是百分比；填 6 肚子就胖一圈。
+- 脖子不能跟身體一起解：會推出「脖子轉 80 度、頭再反轉回來」，接縫裂、頭縮進肩膀。身體解完再單獨解脖子和頭，各分一半。
+- 褲子表面有起伏，直線（腰牌、字、斜線）要畫在抹平過的座標上，不然是鋸齒。素色褲照片明暗對不起來會變髒塊，用 `cloth` 整條重畫底色和花紋。
+- 沒刺青的地方有照片陰影變成的黑斑：`clean` 框掉，框的高度是中性姿勢公尺，先小框試，別擦到刺青。
+- 腰頭底下的皮膚彎腰時會擠出來蓋過褲頭：`tuck` 多收幾公尺（0.009）。交件前看後腰。
+- 還沒修：Holloway 胸口（他的左側）照片拍不到的刺青是空白；高踢時胯部花紋拉長、後腰褲頭微開；Pereira 頸側放很大有一小段不平、褲頭沒有本人的黑色紋路。
 
 ## 換上照片做的頭（Makhachev 已換，Topuria 待做）
 1. 頭先照 `pipeline/fighter/README.md`「高解析照片貼圖」做好（設定 `configs/makhachev_real.json`，臉型倍率 1.0）。
