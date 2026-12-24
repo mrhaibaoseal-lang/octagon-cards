@@ -1,6 +1,7 @@
 """自己擺關鍵格做雙人動作：骨盆、胸、頭給角度，手腳給落點，其餘用反向運動算。
 接觸點寫「貼在誰的哪根骨頭、哪一側」，皮膚粗細從模型量，換身體後重跑就會重算。
 座標：公尺，x 往前、y 往上；朝向 0 度＝面向 +x，左手邊是 -z。"""
+from scipy.spatial.transform import Rotation as Rot
 import json,struct
 import numpy as np
 SG=1
@@ -99,6 +100,14 @@ def pchip(T,Y,t):
 ch=lambda K,t:pchip([k[0] for k in K],[np.ravel(k[1]) for k in K],t)
 def limb(a,b,c,L1,L2,pole): # a 起點、c 目標；回傳中間關節與終點
     d=c-a; D=np.linalg.norm(d); D2=min(D,(L1+L2)*.995); D2=max(D2,abs(L1-L2)*1.05); d=un(d); x=(L1*L1-L2*L2+D2*D2)/(2*D2); h=np.sqrt(max(L1*L1-x*x,0)); n=pole-d*np.dot(pole,d); return a+d*x+un(n)*h, a+d*D2, D-D2
+ZX=np.array([[0,0,1.],[0,1,0],[1,0,0]]) # (前,上,左) 換成 (左,上,前)
+def ankle(L,F): # 腳掌相對小腿轉過頭時，拉回真人腳踝的範圍；回傳要多轉多少（世界座標）
+    q=Rot.from_matrix(ZX@L.T@F@ZX).as_quat(); t=2*np.degrees(np.arctan2(q[1],q[3])); t=(t+180)%360-180
+    x,y,z=(Rot.from_matrix(ZX@L.T@F@ZX)*Rot.from_euler('y',-t,degrees=True)).as_rotvec(degrees=True)
+    g,h=[min(1,(180-v)/70) for v in(abs(t),min(180,np.hypot(x,z)))] # 接近反方向時慢慢歸零，免得左右翻面
+    a,b,c=np.clip(t,-42,42)*g,np.clip(x,-41,63)*h,np.clip(z,-33,33)*h
+    if abs(a-t)+abs(b-x)+abs(c-z)<1e-6: return np.eye(3)
+    return L@ZX@(Rot.from_rotvec([b,0,c],degrees=True)*Rot.from_euler('y',a,degrees=True)).as_matrix()@ZX@F.T
 def solve(rig,K,t,log=None,ref=False,body_only=False):
     """K[i]：每個人的關鍵格。先算兩人的軀幹和腿，再算手（手可貼在任何人的任何骨頭上）"""
     O=[]
@@ -126,6 +135,7 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
             Rf=FF@fr(hd,up)
             if len(f)>5: Rf=Rf@rot([1,0,0],f[5])
             RT=np.eye(3) if RX is None else RX; R[s+'Foot']=RT@Rf@A[s+'Foot'].T; R[s+'ToeBase']=RT@(rot(l,f[4] if f[4]>95 or f[4]<=0 else max(0,min(f[4],90)-55))@fr(hd,up)@(rot([1,0,0],f[5]) if len(f)>5 else np.eye(3)))@A[s+'ToeBase'].T
+            W=ankle(R[s+'Leg']@A[s+'Leg'],R[s+'Foot']@A[s+'Foot']); R[s+'Foot']=W@R[s+'Foot']; R[s+'ToeBase']=W@R[s+'ToeBase']
         p,Rw=rig.fk(g); O.append(dict(g=g,p=p,R=Rw,miss=miss))
     if body_only: return O
     top=O
