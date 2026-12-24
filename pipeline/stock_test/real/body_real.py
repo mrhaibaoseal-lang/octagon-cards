@@ -25,6 +25,9 @@ def bump(h,m,ok,lim=.9):
 def sv(a,n,q=90):
     im=Image.fromarray((np.clip(a,0,1)*255).astype('u1')); im.save(O+n+'.webp',quality=q,method=4); print(n,im.size,os.path.getsize(O+n+'.webp')//1024,'KB')
 SKIN={'m':(67.5,13.2,19.5,1.),'t':(62.5,14.6,24.,.45)}   # 膚色 Lab、體毛多寡
+try:   # 照片流程的選手：膚色寫在 body.json
+    import json; SKIN.update({k:tuple(v['skin']) for k,v in json.load(open('/tmp/bodies/body.json')).items() if isinstance(v,dict) and 'skin' in v})
+except FileNotFoundError: pass
 def paint(K='m',gain=2.2):
     z=np.load('body_maps.npz' if K=='m' else f'body_maps_{K}.npz'); h=z['h']; l=z['l']; hit=z['hit']; r=h[...,6:9]; cav=h[...,9]; N=l[...,3:]/np.maximum(np.linalg.norm(l[...,3:],axis=-1,keepdims=True),1e-6); m,ok=frame(l[...,:3],N,hit)
     x=np.abs(r[...,0]); y=r[...,1]; zz=r[...,2]; hand=ss(.60,.66,x); arm=ss(.24,.30,x)
@@ -39,6 +42,7 @@ def paint(K='m',gain=2.2):
     S0=SKIN[K[-1]]; c=c*(1-.9*np.exp(-((x-.40)/.035)**2)); L=S0[0]+mel*.9+fine*.45+np.where(c>0,c*1.6,c*4.2)-1.8*arm-2.*foot-2.2*elbow-1.6*knee
     a=S0[1]+hem*.95+fine*.3-np.where(c<0,c,0)*2.2+3.*elbow+2.6*knee+3.4*foot+3.*hand
     b=S0[2]+mel*.8-hem*.35+1.6*arm-1.*foot
+    flat=np.stack([L,a,b],-1)
     # 乳頭
     for s in(-1,1):
         d=np.sqrt((r[...,0]-s*(.148 if new else .112))**2+((zz-(1.333 if new else 1.262))*1.12)**2+(0 if not new else 0)); front=y<-.02; w=ss(.0165,.0075,d+.0010*fine)*front; L-=w*10; a+=w*4.2; b+=w*1.5; w=ss(.0048,.003,d)*front; L-=w*4; a+=w*2
@@ -56,5 +60,7 @@ def paint(K='m',gain=2.2):
     w=np.asarray(im.resize((R,R),Image.Resampling.BOX),'f4')/255*ok; print('體毛',len(pick)); lab_[...,0]-=w*42; lab_[...,1]-=w*5; lab_[...,2]-=w*8
     if os.path.exists(f'ink_{K}.npz'):   # 刺青：ink_t.py 從官方照片攤好的（照片和成品都不進 repo）
         q=np.load(f'ink_{K}.npz'); w=q['w'][...,None]*.96; lab_=lab_*(1-w)+(q['C']*np.array([1,.86,.86])+np.array([2.,0,0]))*w
+    if os.path.exists(f'photo_{K[-1]}.npz') and new:   # photoskin.py＋fillskin.py：刺青、肌肉線條、痣、體毛都取自本人照片
+        q=np.load(f'photo_{K[-1]}.npz'); w=q['w'][...,None]; lab_=lab_*(1-w)+flat*w+q['D']*np.array([1,1.,1.]); lab_[...,0]=lab_[...,0].clip(6,92)
     sv(toRGB(lab_),K+'r_Body',92)
 if __name__=='__main__': baking() if sys.argv[1]=='bake' else paint(sys.argv[2])
