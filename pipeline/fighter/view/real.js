@@ -1,0 +1,12 @@
+// 寫實打光（仿官方棚拍：正面柔光＋兩側白色輪廓光），用照片的鏡頭拍，跟照片並排比長相
+import * as THREE from 'three'; import { GLTFLoader } from './GLTFLoader.js';
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(768,960);R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color('#808080');
+const tex=async(n,c=1)=>{const r=await fetch(`./${n}.webp`),i=await createImageBitmap(await r.blob(),{imageOrientation:'none',premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=new THREE.Texture(i);t.flipY=false;t.anisotropy=8;if(c)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
+const [b,fc,bp,ey,rm]=await Promise.all([new GLTFLoader().loadAsync('./bold.glb'),tex('Real_face'),tex('Real_bump',0),tex('EyeReal'),tex('Real_orm',0)]);
+const M={Skin_:new THREE.MeshPhysicalMaterial({map:fc,bumpMap:bp,bumpScale:.7,roughness:1,roughnessMap:rm,specularIntensity:.75,side:2,shadowSide:2}),Eye_L_:new THREE.MeshPhysicalMaterial({map:ey,roughness:.1,specularIntensity:.8})};M.Eye_R_=M.Eye_L_;
+const G=new THREE.Group();b.scene.traverse(o=>{if(o.isMesh){const m=M[o.material.name];if(!m){o.visible=false;return}o.material=m;o.castShadow=o.receiveShadow=true;o.frustumCulled=false}});S.add(b.scene);
+// 燈跟著鏡頭走（棚拍）
+const L=new THREE.Group();S.add(L);const dl=(x,y,z,i,c='#fff',sh)=>{const l=new THREE.DirectionalLight(c,i);l.position.set(x,y,z);l.target.position.set(0,0,0);L.add(l,l.target);if(sh){l.castShadow=true;l.shadow.mapSize.set(2048,2048);const c=l.shadow.camera;c.left=c.bottom=-.22;c.right=c.top=.22;c.near=.1;c.far=3;l.shadow.bias=-.0006;l.shadow.normalBias=.0015;l.shadow.radius=9}return l};
+dl(.22,.75,1.1,2.15,'#fff6ee',1);dl(-.8,.25,.8,.12);dl(.8,.15,.8,.1);dl(-1.1,.3,-.32,2.6,'#f4f6ff',1);dl(1.1,.3,-.32,2.6,'#f4f6ff',1);S.add(new THREE.HemisphereLight('#ffffff','#8a6a5c',.95));
+window.cam_=k=>fetch('./pose.json').then(r=>r.json()).then(P=>{if(!P[k])return 'data:,';const c=new THREE.PerspectiveCamera(2*Math.atan(480/5760)*180/Math.PI,.8,.05,20);b.scene.matrixAutoUpdate=false;b.scene.matrix.fromArray(P[k]);const o=new THREE.Vector3(0,.27,.03).applyMatrix4(b.scene.matrix);S.updateMatrixWorld(true);L.position.copy(o);L.updateMatrixWorld(true);R.render(S,c);return R.domElement.toDataURL('image/png')});window.shot=()=>'data:,';window.READY=1;

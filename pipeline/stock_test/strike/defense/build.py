@@ -11,8 +11,8 @@ open(S+'rapp.js','w').write(top+p.replace('/*SRC*/',''))
 d=p.replace("/*SRC*/'takes.json'","'strike.json'").replace('/*RETARGET*/',"CB = {}; for (const [k, t] of Object.entries(mo.takes)) CB[k] = retarget(b.scene, { bones: mo.bones, k: K, clips: { a: { ...t.f[0], n: t.n }, b: { ...t.f[1], n: t.n } } }, OURS, rest);").replace('/*PREP*/',"F.forEach((f, i) => { f.trk = {}; for (const k in CB) f.trk[k] = CB[k]['ab'[i]].tracks.map(t => { const j = t.name.lastIndexOf('.'), n = t.name.slice(0, j).replace('mixamorig', ''); return { b: f.B[n], q: t.name.slice(j + 1) == 'quaternion', f: t.createInterpolant() }; }); }); poseAll = T => { const A = AD[TK]; if (A && A.pose) { react(); A.pose(Math.round(T * 60)); } else F.forEach(f => { f.pt = [0, 0]; body(f, T); f.fin(); }); }; window.__dev = { solve, bake, AD };").replace('const fs = [0, 1, 2, 3]',open('solve.js').read()+'const fs = [0, 1, 2, 3]',1)
 open(S+'sapp.js','w').write(top+d)
 h=open(S+'cage_index.html').read(); i=h.index('<div class="mv">'); j=h.index('<div class="ct">')
-NM=[('left','左繞步'),('right','右繞步'),('slip','後仰閃躲'),('check','提膝擋踢')]
+NM=[('left','左繞步'),('right','右繞步'),('slip','後仰閃躲'),('check','提膝擋踢'),('wob','站不穩')]
 h=h[:i]+'<div class="mv">'+''.join(f'<button data-t="{k}">{n}</button>' for k,n in NM)+'</div>'+h[j:]
 import re
-h=re.sub(r'content="兩位.*?"','content="兩位手繪風格鬥選手的站立防守和移動動畫試看：左右繞步、後仰閃躲、提膝擋低踢。可以播放、慢動作、拖時間條、左右拖曳換角度、開聲音。"',h).replace('籠邊纏鬥試看','站立防守與移動試看')
+h=re.sub(r'content="兩位.*?"','content="兩位手繪風格鬥選手的站立防守和移動動畫試看：左右繞步、後仰閃躲、提膝擋低踢、站不穩。可以播放、慢動作、拖時間條、左右拖曳換角度、開聲音。"',h).replace('籠邊纏鬥試看','站立防守與移動試看')
 open(S+'r.html','w').write(h.replace('./app.js','./rapp.js')); open(S+'s.html','w').write(h.replace('./app.js','./sapp.js'))

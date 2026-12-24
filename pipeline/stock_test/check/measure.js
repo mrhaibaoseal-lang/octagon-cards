@@ -25,7 +25,7 @@ window.measureTake = (take, opt) => {
   const samples = (i, [a, b]) => { const p = at(i, a), q = at(i, b); return [0, .25, .5, .75, 1].map(t => p.clone().lerp(q, t)); };
   const JOINTS = ['Hips', 'Head', 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'];
 
-  const out = { take, n: N, hits: [...(D.hits || []).map(h => Array.isArray(h) ? h[0] : h.t), D.floor || NaN].filter(Number.isFinite), wall: D.wall ?? null, people: F.map(() => ({ twist: {}, arms: { Left: [], Right: [] }, joints: [], pose: [], touch: { Left: [], Right: [] } })), limbs: [] };
+  const out = { take, n: N, hits: [...(D.hits || []).map(h => Array.isArray(h) ? h[0] : h.t), D.floor || NaN].filter(Number.isFinite), wall: D.wall ?? null, jump: D.jump ?? null, people: F.map(() => ({ twist: {}, arms: { Left: [], Right: [] }, joints: [], pose: [], touch: { Left: [], Right: [] } })), limbs: [] };
   for (let n = 0; n < N; n++) {
     G.set(take, n / 60, 0);
     const caps = F.map((_, i) => LIMBS.map(l => samples(i, l)));

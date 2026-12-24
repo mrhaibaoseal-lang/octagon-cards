@@ -1,10 +1,37 @@
 {
- "_note": "共用預設值＝Makhachev 認可版。每位選手只寫跟這裡不同的欄位。高度、寬度用他的臉當尺，換人時 cfg.canon() 會照五官位置自動換算。顏色 stop 是 RGB，lab 是 CIELAB。",
+ "_note": "共用預設值＝Makhachev 認可版。每位選手只寫跟這裡不同的欄位。高度、寬度用他的臉當尺，換人時 cfg.canon() 會照五官位置自動換算。顏色 stop 是 RGB，lab 是 CIELAB。 hair.fade_y 可寫兩個數字，或兩串對應 line_deg 的數字；beard.strokes 是 [筆數倍率, 長度倍率]，鬍渣用小的。",
  "photos": [],
  "traits": [],
  "head": {
+  "photo": null, "real": null,
+  "lip_shape": null,
   "exaggerate": 1.15,
-  "eye_symmetry": 0.85
+  "eye_symmetry": 0.85,
+  "marks": [],
+  "skin": [
+   0,
+   0,
+   0
+  ],
+  "ear": [
+   1,
+   0
+  ],
+  "lid": 1.0,
+  "brow": [
+   1,
+   0,
+   [
+    30,
+    20,
+    18
+   ]
+  ],
+  "lips": null,
+  "reroll": 0,
+  "despeckle": true,
+  "mouth_back": 0.004,
+  "calm": 0.6
  },
  "hair": {
   "density": 1.0,
@@ -99,9 +126,23 @@
     62,
     58
    ]
-  ]
+  ],
+  "bump": [
+   0,
+   110
+  ],
+  "tufts": [
+   0,
+   0.006,
+   0.0009
+  ],
+  "back_soft": 0.014,
+  "line_soft": 0.0022,
+  "facet_soft": 0.85,
+  "side_soft": 0.004
  },
  "beard": {
+  "stache": null,
   "density": 1.0,
   "mustache": 1.0,
   "soul_patch": 0.8,
@@ -182,6 +223,22 @@
     22,
     16
    ]
+  ],
+  "strokes": [
+   1.0,
+   1.0
+  ],
+  "corner": [
+   1.6,
+   0
+  ],
+  "soul_bottom": 0.2,
+  "off_ear": true,
+  "gradient": 0,
+  "jaw_fade": [
+   40,
+   70,
+   0
   ]
  },
  "eyes": {
@@ -194,6 +251,56 @@
    94,
    62,
    34
+  ],
+  "white": [
+   168,
+   146,
+   140
+  ],
+  "socket": 0.7,
+  "lash": 1.0,
+  "crease": [
+   0.005,
+   0.7
+  ],
+  "glint": 0.9,
+  "corner": 0.0035
+ },
+ "check": {
+  "hair_photos": [
+   0,
+   1
+  ]
+ },
+ "shape": {
+  "on": true,
+  "full": [
+   0,
+   1,
+   2
+  ],
+  "forehead": [
+   3,
+   4,
+   5
+  ],
+  "jaw": [
+   0,
+   1,
+   2
+  ],
+  "smooth": 100
+ },
+ "view": {
+  "cool": [
+   0.8,
+   0.86,
+   0.6
+  ],
+  "pink": [
+   0.88,
+   0.93,
+   0.5
   ]
  }
 }
