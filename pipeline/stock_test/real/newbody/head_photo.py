@@ -16,3 +16,5 @@ Image.fromarray((np.clip(toRGB(l),0,1)*255).astype('u1')).save(f'out_real/{K}r_H
 B=np.asarray(Image.open(D+'Real_bump.webp').convert('L'),'f4')/255-.5; H=np.clip(G(B,.8),-.08,.08)*40*.000012*(1-sc)+n3(P,.0022,80,2)*.00002*(1-sc)+n3(P,.0016,81,2)*.00010*np.clip(sc,0,1); n=bump(H,mm,ok,.7); kk=(1-nk)[...,None]; n=n*kk+np.array([.5,.5,1.])*(1-kk); Image.fromarray((n*255).astype('u1')).save(f'out_real/{K}r_HeadN.webp',quality=90,method=4)
 sc=np.maximum(sc,ss(.1,.4,bm)*(P[...,1]>.25))*dkh; bm=ss(.1,.4,bm)*dkh; hl=np.clip(G(sc,2),0,1)*C.get('hairlen',.4)*ss(.35,.9,sc); Image.fromarray(((lambda q:np.stack([np.maximum(hl,q*C.get('beardlen',.10)),np.maximum(sc,q*.7),np.maximum(sc,q*.7)],-1))(bm*ss(.188,.198,y)).clip(0,1)*255).astype('u1')).resize((1024,1024),Image.Resampling.BOX).save(f'out_real/{K}r_Hair.webp',lossless=True)
 print(K,'頭貼圖完成')
+# 眼珠：眼白壓暗偏暖（真人的眼白不是純白，太亮會像瞪大眼）
+a=np.asarray(Image.open(D+'EyeReal.webp').convert('RGB'),'f4'); w=np.clip((a.mean(-1)-95)/60,0,1)[...,None]; Image.fromarray((a*(1-w)+a*np.array([.74,.68,.64])*w).astype('u1')).save(f'out_real/{K}r_Eye.webp',quality=94)

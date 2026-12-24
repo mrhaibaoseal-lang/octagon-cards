@@ -6,7 +6,7 @@ from glb import load
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation as Ro
 K=sys.argv[1]; C=json.load(open(H+'body.json'))[K]; B=C['base']; S='/tmp/w/site/'; BF=C.get('base_file',S+f'{B}.glb')
-OLD={'t':'/tmp/tpx/tp/v3/bold.glb','m':'/mnt/project-files/fighters/makhachev_work/v2_hair/bold.glb'}[B]; OSC={'t':[.912,.929,.925],'m':[.94,.97,.95]}[B]
+OLD={'t':'/tmp/tpk/tp/v3/bold.glb','m':'/mnt/project-files/fighters/makhachev_work/v2_hair/bold.glb'}[B]; OSC={'t':[.912,.929,.925],'m':[.94,.97,.95]}[B]
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 D,acc=load(BF); O,oa=load(OLD); N,na=load(C['bold']); REST=json.load(open(S+f'{B}_rest.json'))
 raw=bytearray(open(BF,'rb').read()); n0=struct.unpack('<I',raw[12:16])[0]; off=28+n0

@@ -19,10 +19,12 @@
 - `shoulderShape`：把肩膀彎曲程度拉回綁定姿勢、限制最小厚度（`SMIN`）；手抬高時把斜方肌和三角肌之間的溝填平（`VF`），不填肩頭會變尖凸。
 - 新舊皮膚的交界只在 `fighter.py` 定義（`neck`、`front`、`top`），`n3.py`、`n4.py`、`export_n.py` 都讀它。
 
-## 換上照片做的頭（Makhachev 已換，Topuria 待做）
-1. 頭先照 `pipeline/fighter/README.md`「高解析照片貼圖」做好（設定 `configs/makhachev_real.json`，臉型倍率 1.0）。
+## 換上照片做的頭（Makhachev、Topuria 都換了）
+1. 頭先照 `pipeline/fighter/README.md`「高解析照片貼圖」做好（設定 `configs/makhachev_real.json`、`topuria_real.json`，臉型倍率 1.0）。
 2. `newhead.py 代號` 把 `bold.glb` 裝到共用骨架，`head_photo.py 代號` 把照片貼圖轉成 `代號r_Head／HeadN／Hair`，眼珠另存 `代號r_Eye`。設定是 `newhead.json`（執行時放 `/tmp/nh/body.json`）。
 3. `hd.js` 的 `REAL` 加代號。原始檔備份在專案檔案 `fighters/makhachev_work/photo_v3/`。
+- 頭和身體的脖子重疊處（`lay.cjs` 分層上色，一眼看出哪一層戳出來）：頭往鏡頭推 14 公釐、一定蓋在身體上；新身體的上緣不往前推；頭的下緣在後頸要很快變不透明，因為新身體只蓋到頭底下約 1 公分；`HeadBack` 要跟新身體上緣差不多深，太深後頸會出現黑點。換頭後這幾項都要重看。
+- 兩層皮膚的落差會讓環境遮蔽畫出髒斑，所以脖子周圍的遮蔽幾乎關掉（`hd.js` 的 `nk`）。
 - 後頸髒塊的根源是環境遮蔽把頭的淡出層和身體兩層皮膚的落差當成凹凸：淡出的三角形不寫深度就好，貼圖和法線都沒壞。查這類問題用逐項關掉的方式最快（關遮蔽、關某一層、關某盞燈）。
 
 ## 檢查
@@ -38,4 +40,4 @@
 ## 還沒好
 - 雙腿抱摔時頭貼著對方的腰，會陷 2～4 公分。
 - 腋下後緣還有一點小摺角。
-- 頭轉到極限時（轉身肘），下巴下方 0.3 公尺近拍還有一小段鋸齒邊；後頸和頭交界有小黑點（舊頭就有）；沒在真 iPhone 上測，運算比舊身體重。
+- 頭轉到極限時（轉身肘），下巴下方 0.3 公尺近拍還有一小段鋸齒邊；Topuria 脖子側面貼近看還有一小塊接痕、喉嚨有點凸；沒在真 iPhone 上測，運算比舊身體重。
