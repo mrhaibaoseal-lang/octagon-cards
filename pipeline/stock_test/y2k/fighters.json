@@ -1,0 +1,33 @@
+{
+ "t": {
+  "name": "TOPURIA",
+  "skin": [
+   66,
+   15.5,
+   26
+  ],
+  "neck": "#d99a78",
+  "tattoo": true,
+  "hair": "photo",
+  "photo": "src/t_head_photo.webp",
+  "corners": [
+   "L",
+   "R"
+  ]
+ },
+ "m": {
+  "name": "MAKHACHEV",
+  "skin": [
+   69,
+   14.5,
+   23
+  ],
+  "neck": "#dfa589",
+  "tattoo": false,
+  "hair": "paint",
+  "photo": "src/m_head_photo.png",
+  "corners": [
+   "R"
+  ]
+ }
+}

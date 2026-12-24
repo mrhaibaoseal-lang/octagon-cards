@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-23 · Claude Opus 5.6（站立第 3 批：轉身後踢、後旋踢、轉身肘、飛膝、假動作、進場、勝利慶祝）
+- 七段都用真人動捕，試看頁做好等使用者看：https://claude.ai/artifact/Nj8LPktRu8kgAZ5RLoTe6M 。遊戲本體沒動。
+- 腳本、片段編號、做法：`pipeline/stock_test/strike3/README.md`；備份與可進 Unity 的 GLB：專案檔案 `gameplay/站立第3批試作/`。
+- 驗證：`check.cjs` 七段無 ✗、`regress.cjs` 對照組全對、正面側面和手機直式從頭播放看過。沒在真 iPhone 上跑、聲音沒聽過。
+- 下一步：等新身體底模定案，從 `strike.json` 重套，再修穿模、手指、脖子。
+
 ## 2026-12-23 · Claude Opus 5.6（第一批三位的頭：Holloway、Poirier、Pereira）
 - 使用者看過三輪：頭型不像、Pereira 眼皮腫、人中鬍子不像、「越改越不像」。最後換作法：臉型不再放大（`exaggerate` 1.0），五官用本人照片的細節（`photoface.py`），不再手畫加重。盲比三位都是新版比較像；還沒給使用者看。
 - 驗證：頭型輪廓、眼皮、五官比例、上唇鬍都是硬性檢查，三位全過；Makhachev 重建完全相同。沒在真 iPhone 上跑。

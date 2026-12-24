@@ -24,5 +24,5 @@ NM=[('back','轉身後踢'),('heel','後旋踢'),('spinelb','轉身肘'),('fly',
 h=h[:i]+'<div class="mv">'+''.join(f'<button data-t="{k}">{n}</button>' for k,n in NM)+'</div>'+h[j:]
 import re
 h=re.sub(r'content="兩位.*?"','content="兩位手繪風格鬥選手的動畫試看：轉身後踢、後旋踢、轉身肘、飛膝、假動作、進場、勝利慶祝。可以播放、慢動作、拖時間條、左右拖曳換角度、開聲音。"',h).replace('籠邊纏鬥試看','轉身踢、飛膝和進場試看')
-h=h.replace('左右拖曳畫面可以換角度</p>','左右拖曳畫面可以換角度。進場走路動捕：100STYLE（Ian Mason，CC BY 4.0）</p>')
+h=h.replace('左右拖曳畫面可以換角度</p>','左右拖曳畫面可以換角度。轉身後踢：肩膀凹陷要等換新身體才修得好，先看動作。轉身肘：這一下打在對手護臉的手臂上。進場走路動捕：100STYLE（Ian Mason，CC BY 4.0）</p>')
 open(S+'r.html','w').write(h.replace('./app.js','./rapp.js')); open(S+'s.html','w').write(h.replace('./app.js','./sapp.js'))
