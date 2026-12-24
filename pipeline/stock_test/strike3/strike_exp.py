@@ -11,11 +11,11 @@ TAKES={
  # spin：出招的人會轉身，腳的方向照真人；jump：真的騰空；raw：這些人整段照真人的腿（走路、慶祝）；lie：全程躺著或趴著的人
 'back':dict(clip='1253',a=22.80,b=24.05,at=23.30,spin=1,lead=(1,.24),near=.31,shove=.42,sv=.02,hits=[(23.31,0,'RightFoot','body',2,0,'back')]),
  'heel':dict(clip='1702',a=53.42,b=54.86,at=54.2,spin=1,near=.0,step=[(1,0,.80,1.01),(1,1,1.02,1.20)],hits=[(54.27,0,'RightFoot','head',2,0,'heel')]),
- 'spinelb':dict(clip='1596',a=40.72,b=42.02,at=41.2,spin=1,near=.14,pin=[(0,1,0,.13),(0,0,.45,.90)],step=[(0,1,.62,.88),(0,0,.90,1.24)],stepin=(.17,(40.80,41.10),(41.33,41.60)),hits=[(41.235,0,'RightElbow','head',2,0)]),
+ 'spinelb':dict(clip='1596',a=40.72,b=42.02,at=41.2,spin=1,near=.075,pin=[(0,1,0,.13),(0,0,.45,.90)],step=[(0,1,.62,.88),(0,0,.90,1.24)],stepin=(.17,(40.80,41.10),(41.33,41.60)),hits=[(41.235,0,'RightElbow','head',2,0)]),
  'fly':dict(clip='1788',a=53.72,b=55.05,at=54.4,jump=(54.22,54.66),near=.0,shove=.32,sv=.0,step=[(1,1,.80,.94),(1,0,.95,1.14)],hits=[(54.50,0,'LeftKnee','head',2,0,'fly')]),
  'feint':dict(clip='1571',a=1.08,b=2.36,at=1.6,swap=1,near=.14,miss=[(1.50,0,'LeftHand')],hits=[(1.925,0,'LeftHand','head',1,0)]),
- 'enter':dict(clip='W:SwingShoulders:2.2:6.6',a=.50,b=3.78,at=2.1,raw=(0,),solo=1,view=-90,hits=[]),
- 'win':dict(clip='1788',a=70.12,b=71.95,at=70.6,raw=(0,),lie=1,fall=(66.0,1),view=-128,fast=[(70.50,71.00,.5)],hits=[]),
+ 'enter':dict(clip='W:SwingShoulders:2.2:6.6',a=.50,b=3.78,at=2.1,raw=(0,1),solo=1,view=-90,hits=[]),
+ 'win':dict(clip='1788',a=70.12,b=71.95,at=70.6,raw=(0,1),lie=1,solo=1,view=-25,fast=[(70.50,71.00,.5)],hits=[]),
 }
 def plant(F,fa,tag,kick=None,after=0):
     """踩地就釘住：不動的時段位置固定；慢慢漂的改成抬腳走一小步。不會貼地滑"""
@@ -82,6 +82,7 @@ if __name__=='__main__':
     out={'bones':N,'h0':.976,'takes':{}}
     for k,c in TAKES.items():
         m_=two(c['clip'])[0][1]; E={}; exec(HEAD.replace("i,t0,t1='1800',1.,62.",f"i,t0,t1='{c['clip']}',.1,{len(m_)/60-.2}").replace("print(","(lambda *a:0)("),E)
+        if c.get('solo'): E=dict(E,D=[E['D'][0]]*2)   # 單人招：看不見的另一人直接用同一份，免得檢查到沒出場的人
         th=E['th']; f0=int(c['at']*60); s,T=warp(c); n=int(T[-1]*60); sr=np.interp(np.arange(n)/60,T,s)*60; sw=c.get('swap',0); ang=(np.median(th) if c.get('solo') else th[f0])+np.pi*sw+np.radians(c.get('view',0)); Y=Ro.from_euler('y',ang).as_matrix()
         X0,X1=E['D'][0][1],E['D'][1][1]; cc=(X0[f0,0] if c.get('solo') else (X0[f0,0]+X1[f0,0])/2)*[1,0,1]
         sr0=sr; lin=lambda A:(lambda a,z:A[a]*(1-z)+A[np.minimum(a+1,len(A)-1)]*z)(sr.astype(int),(sr%1).reshape((-1,)+(1,)*(A.ndim-1)))
