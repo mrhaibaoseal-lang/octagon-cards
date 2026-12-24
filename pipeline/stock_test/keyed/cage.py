@@ -22,7 +22,7 @@ def breathe(K,t0,T):
     for i,k in enumerate(K):
         for n,amp in(('P',(.004,.010,.003)),('C',(1.5,2.2,.8)),('H',(1.,2.,.6))):
             L=k[n]; b=[x for x in L if x[0]<=t0]; e=[x[1] for x in L if x[0]>t0] or [L[-1][1]]; m=np.ravel(e[0]).astype(float); t=t0+.24; q=0; out=[]
-            while t<T+.12: a=(1 if q%2 else -1)*(1 if i==0 else -.8); out.append((round(min(t,T),3),tuple(np.round(m+a*np.array(amp),4)))); t+=.27+.03*i; q+=1
+            while t<T+.12: a=(1 if q%2 else -1)*(1 if i==0 else -.8); out.append((round(min(t,T),3),tuple(np.round(m+a*np.r_[amp,np.zeros(len(m)-3)],4)))); t+=.27+.03*i; q+=1
             k[n]=b+out
     return K
 def nape2(t,s,al=.72): return (t,('b',0,'Spine2',al,(-.9,0,-.6*s),.035),(1,'Spine2',(.1,-.3,1.*s)),(0,'Spine2',(-.15,-.9,.45*s)),(0,'Spine2',(.8,0,.6*s)),.7)

@@ -2,7 +2,7 @@
 拳頭舉到高過頭、離對方臉約 1 公尺；肩膀從後甩到前約 55～70 度；0.17 秒內打到，最快 7～8 m/s；打中後上身再往下跟 0.08 秒。
 s=+1 左手、-1 右手；me 是打的人，it 是被打的人。朝向都以打的人面向 yaw 為準。"""
 from grips import *
-from cage import adj
+from cage import adj,breathe
 E=lambda me,v,s:(me,'Spine2',(v[0],v[1],v[2]*s))
 def hk(t,p,e,f,n,g=0): return (t,p,e,f,n,g)
 def rdy(t,me,s,x=.30,y=.12,z=.17): # 沒出拳的手：握拳擋在自己下巴前
