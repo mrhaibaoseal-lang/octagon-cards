@@ -29,6 +29,18 @@ k=C.get('head',1.)*np.array(OSC)/np.array(C['sc']); eye=np.array([0,.305,.0966,1
 JD=C['jaw']*np.load(H+f'jaw_{K}.npy') if C.get('jaw') and os.path.exists(H+f'jaw_{K}.npy') else 0.   # 下顎照照片輪廓修（jawfit.py）
 LQ=np.load(json.load(open('/tmp/bodies/body.json')).get('_w','/home/user/w/')+{'h':'holloway','p':'poirier','a':'pereira'}[K]+'_n/base.npz')['lm'] if C.get('chin') else None
 if C.get('chin'): Q_=nS['POSITION'][i].astype(float); yl,yc=LQ[57,1]-.003,LQ[8,1]; cw=ss(yl,yc+.004,Q_[:,1])*ss(yc-.055,yc-.02,Q_[:,1])*ss(-.005,.045,Q_[:,2])*ss(.085,.035,np.abs(Q_[:,0])); JD=JD+np.c_[0*cw,-C['chin']*cw,0*cw]; print('下巴加長 cm',C['chin']*100,'點數',(cw>.5).sum())   # 五官點對完照片後，下巴還差多少就補多少
+if C.get('ear_from') or C.get('chin_w'):   # 耳朵借另一位選手的乾淨耳形（同一套頂點）；下巴前端加寬（比例）
+    b_=lambda k_:np.load('/home/user/w/'+{'h':'holloway','p':'poirier','a':'pereira'}[k_]+'_n/base.npz'); bp=b_(K); Q_=nS['POSITION'][i].astype(float); vi=cKDTree(bp['v']).query(Q_)[1]
+    if C.get('ear_from'):   # [借誰, 大小, 外張, 腫塊公尺]：bold.glb 的頂點排列每位都一樣，直接一對一換，不能用最近點去配
+        F_=C['ear_from']; hS=mesh(*load(json.load(open(H+'body.json'))[F_[0]]['bold']),'Skin')[0]; assert np.allclose(u(hS),u(nS),atol=1e-4); ph=hS['POSITION'][i].astype(float); bh=b_(F_[0]); ew=(bh['ears'][cKDTree(bh['v']).query(ph)[1]]>.5)&(np.abs(ph[:,0])>.06); dE=np.zeros_like(Q_)
+        for sg in(-1,1):
+            I_=np.where(ew&(ph[:,0]*sg>0))[0]; O_=np.where(~ew&(ph[:,0]*sg>0))[0]; dr=cKDTree(ph[O_]).query(ph[I_])[0]; rg_=I_[dr<.004]; a_=ph[rg_]; c_=Q_[rg_]; ca,cc=a_.mean(0),c_.mean(0); s_=F_[1]*np.sqrt(((c_-cc)**2).sum()/((a_-ca)**2).sum()); T_=(ph[I_]-ca)*s_*np.array([F_[2],1,1])+cc
+            c0=(T_[:,1:].min(0)+T_[:,1:].max(0))/2; h_=np.ptp(T_[:,1:],axis=0)/2; e2=(T_[:,1:]-c0)/h_; lump=np.zeros(len(T_))   # 餃子耳的腫塊：[高, 前後, 大小, 高度]，座標以耳朵一半為 1
+            for y_,z_,r_,a__ in C.get('ear_lumps',[]): lump=np.maximum(lump,a__*np.exp(-(((e2[:,0]-y_)/r_)**2+((e2[:,1]-z_)/r_)**2)))
+            T_[:,0]+=sg*lump*F_[3]*ss(1.0,.75,np.linalg.norm(e2,axis=1)); dE[I_]=(T_-Q_[I_])*ss(.0,.008,dr)[:,None]
+        JD=JD+dE; print('換耳朵 點數',ew.sum(),'最多移動 cm',(np.linalg.norm(dE,axis=1).max()*100).round(2))
+    if C.get('chin_w'):
+        L_=bp['lm']; yl,yc=L_[57,1],L_[8,1]; x_=Q_[:,0]; w_=ss(yl+.004,yl-.012,Q_[:,1])*ss(yc-.03,yc-.008,Q_[:,1])*ss(.03,.07,Q_[:,2])*ss(.004,.022,np.abs(x_))*ss(.075,.040,np.abs(x_)); JD=JD+np.c_[np.sign(x_)*C['chin_w']*w_,0*w_,0*w_]
 if C.get('lid'):   # 上眼皮往下蓋（公尺），只動上眼皮那一條
     from scipy.spatial import cKDTree as KT_
     LQ=np.load('/home/user/w/'+{'h':'holloway','p':'poirier','a':'pereira'}[K]+'_n/base.npz')['lm']; Q_=nS['POSITION'][i].astype(float); wl=np.zeros(len(Q_))

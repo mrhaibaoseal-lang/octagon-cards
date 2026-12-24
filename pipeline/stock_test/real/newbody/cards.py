@@ -77,14 +77,14 @@ if H_:
     S,SN,SU,SD=S[keep],SN[keep],SU[keep],SD[keep]; n=len(S); tr=cKDTree(Q[I[ok].ravel()]); allt=cKDTree(Q)
     top=ss(.35,.8,SN[:,1]); ns=lambda s_:nd.map_coordinates(np.random.default_rng(s_).normal(size=(40,40,40)),(S/.016+20).T,order=1,mode='grid-wrap')
     yaw=ns(3)*.42+rg.normal(size=n)*.16; fl=np.c_[np.sin(yaw)*(.35+.65*top)*.9,-.95*(1-top)-.05,.75*top+.42*(1-top)*np.sign(S[:,2]+.03)]; fl-=SN*(fl*SN).sum(1,keepdims=True); fl/=np.linalg.norm(fl,axis=1,keepdims=True)
-    ln=(H_['len']*top+H_.get('side',.010)*(1-top))*(.8+.4*rg.random(n))*(.5+.5*ss(.45,.85,SD)); lift=(H_['lift']*top+H_.get('side_lift',.0014)*(1-top))*(.7+.6*rg.random(n)+.35*ns(5)).clip(.3,None)*(.4+.6*ss(-.045,.01,S[:,2])); wd=H_.get('w',.010)*(.75+.5*rg.random(n)); side=np.cross(SN,fl); col=np.clip(px(SU)*(.75+.5*rg.random((n,1))),0,1)
+    ln=(H_['len']*top+H_.get('side',.010)*(1-top))*np.where(S[:,2]>.045,.45+.9*rg.random(n),.8+.4*rg.random(n))*(.5+.5*ss(.45,.85,SD)); lift=(H_['lift']*top+H_.get('side_lift',.0014)*(1-top))*(.7+.6*rg.random(n)+.35*ns(5)).clip(.3,None)*(.4+.6*ss(-.045,.01,S[:,2])); wd=H_.get('w',.010)*(.75+.5*rg.random(n)); side=np.cross(SN,fl); col=np.clip(px(SU)*(.88+.24*rg.random((n,1))),0,1); col=col*.2+col.mean(1,keepdims=True)*np.array([1.04,1.,.97])*.8
     R_=4; vs=[]; ns_=[]; uv=[]; cc=[]; tri=[]; tile=rg.integers(0,3,n); fp=rg.random(n)<.5
     base=S.copy(); cur=S+SN*.0006; pts=[cur]
     for q in range(1,R_): # 沿著頭皮走，再抬高
         u=q/(R_-1); p=S+fl*(ln*u)[:,None]; dd,ii=allt.query(p,k=6); w_=1/(dd+1e-4); w_/=w_.sum(1,keepdims=True); hn=(NQ[ii]*w_[...,None]).sum(1); hn/=np.linalg.norm(hn,axis=1,keepdims=True); off=((p[:,None]-Q[ii])*hn[:,None]).sum(-1); p=p-hn*(off*w_).sum(1)[:,None]; pts.append(p+hn*(lift*(1-(1-u)**1.6)*(1-.25*u*u)+.0006)[:,None])
     for q,p in enumerate(pts):
         u=q/(R_-1); hw=wd/2*(1-.25*u)
-        for sg in(-1,1): vs.append(p+side*(sg*hw)[:,None]); nn=SN*.8+fl*.35+side*(sg*.35); ns_.append(nn/np.linalg.norm(nn,axis=1,keepdims=True)); uu=np.where(fp,-sg,sg)*.5+.5; uv.append(np.c_[(tile+.03+.94*uu)/8,np.full(n,.004+.992*u)]); cc.append(np.c_[col*(.6+.4*u)*(.55+.45*ss(-.5,.35,SN[:,2:])),np.ones(n)])
+        for sg in(-1,1): vs.append(p+side*(sg*hw)[:,None]); nn=SN*.9+fl*.2+side*(sg*.12); ns_.append(nn/np.linalg.norm(nn,axis=1,keepdims=True)); uu=np.where(fp,-sg,sg)*.5+.5; uv.append(np.c_[(tile+.03+.94*uu)/8,np.full(n,.004+.992*u)]); cc.append(np.c_[col*(.6+.4*u)*(.55+.45*ss(-.5,.35,SN[:,2:])),np.ones(n)])
     idx=np.arange(n); [tri.append(np.c_[(2*q)*n+idx,(2*q+1)*n+idx,(2*q+2)*n+idx,(2*q+1)*n+idx,(2*q+3)*n+idx,(2*q+2)*n+idx]) for q in range(R_-1)]
     add('hair',np.concatenate(vs),np.concatenate(ns_),np.concatenate(uv),np.concatenate(cc),np.concatenate(tri)); print('髮片',n,'片',n*6,'面')
 st=0; J2=[]
@@ -98,7 +98,7 @@ SS=3; Z=512*SS; al=Image.new('L',(Z,Z),0); lu=Image.new('L',(Z,Z),190); da,dl=Im
 for k in range(4):
     x0=k*Z/8; w0=Z/8
     for _ in range([34,28,24,8][k]):
-        xa=x0+w0*(.08+.84*rg.random()); sp=w0*.16*rg.normal(); e=(.62+.38*rg.random())*Z; g=int(110+130*rg.random()); u=np.linspace(0,1,14); xx=(xa+sp*u*u+w0*.03*np.sin(u*5+rg.random()*6)).clip(x0+w0*.02,x0+w0*.98); yy=u*e
+        xa=x0+w0*(.08+.84*rg.random()); sp=w0*.16*rg.normal(); e=(.62+.38*rg.random())*Z; g=int(165+75*rg.random()); u=np.linspace(0,1,14); xx=(xa+sp*u*u+w0*.03*np.sin(u*5+rg.random()*6)).clip(x0+w0*.02,x0+w0*.98); yy=u*e
         for i in range(13): w_=max(1,int(round(SS*((2.1 if k<3 else 2.8)*(1-u[i])**.6+.45)))); da.line([xx[i],yy[i],xx[i+1],yy[i+1]],fill=255,width=w_); dl.line([xx[i],yy[i],xx[i+1],yy[i+1]],fill=g,width=w_+2)
 for lo,nl in((0,46),(1,30)):
     for k in range(nl):
