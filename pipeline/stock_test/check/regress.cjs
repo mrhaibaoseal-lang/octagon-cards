@@ -13,6 +13,8 @@ const CASES = [
   ['站立_第3版', ANY, ['脖子太長'], null, '使用者說脖子長得不合理'],
   ['地面_第2版', 'mnt', ['手臂轉圈', '穿進對方'], null, '使用者說側壓轉騎乘的手臂又轉一圈'],
   ['地面_第2版', 'tap', ['手臂轉圈'], null, '十字固的手臂轉圈'],
+  ['籠邊_頭歪', 'turn', ['頭歪太多'], null, '使用者說頭歪太誇張'],
+  ['地面_單腿抱摔', 'sgl', ['手臂穿過頭'], null, '使用者說單腿抱摔完全不行；手臂穿過對方的頭'],
   ['籠邊_撫平前', ANY, ['手抽動'], null, '使用者說手一直抽動'],
 ];
 const cache = {}, load = f => cache[f] ||= JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, f + '.json.gz'))));
