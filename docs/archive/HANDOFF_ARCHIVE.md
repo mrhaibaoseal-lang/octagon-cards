@@ -4,6 +4,13 @@
 
 ---
 
+## 2026-12-24 · Claude Opus 5.6（纏抱十段、腳踝和髖關節修正）
+- 新增進入纏抱、單邊抱轉雙邊抱、抱頭頂膝、纏抱短拳、纏抱肘擊、繞到背後抱住、搶手脫離、過肩摔、單腿抱摔、防摔接斷頭台：https://claude.ai/artifact/DZAm8dogFLJkZFJ5YaWUDA 。腳本和坑在 `pipeline/stock_test/keyed/README.md`「第七批」。遊戲本體沒動。
+- 新增 `romk.py` 查關節活動範圍，`kf.py` 會自動拉回轉過頭的腳踝；地面打擊、地面轉換兩頁已換成修正版（打身體除外）。防摔 `spr` 的腳本也改了，但它那一頁還是舊動作。
+- 驗證：`check.cjs`（含新的「手臂穿過腿」）、`romk.py` 全過，頁面從頭播到尾，自己兩個角度近看過。沒有另外找人挑錯，沒在真 iPhone 上看過，使用者還沒看。
+- 打身體（`bod`）不要改：使用者要拿給 GPT 重做，檔案回來用 `grapple/ground/impglb.py` 接。
+- 下一步：等使用者看纏抱；計畫裡還剩木村鎖、斷頭台收尾、肩固、腳跟勾、昏迷追擊、裁判。
+
 ## 2026-12-24 · Claude Opus 5.6（Holloway、Poirier、Pereira 接上新身體）
 - 三位的身體、刺青、短褲都從本人官方全身照投影，接上照片做的頭。成品圖在專案檔案 `fighters/batch1/body_vs_photos.jpg`、`body_motion.jpg`；GLB、貼圖備份在 `fighters/<名字>_work/new_body/`。遊戲本體沒動。
 - 做法和坑：`pipeline/stock_test/real/newbody/README.md`「全身照片流程」，新選手照這套做。
