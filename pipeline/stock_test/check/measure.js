@@ -34,7 +34,17 @@ window.measureTake = (take, opt) => {
   const samples = (i, [a, b]) => { const p = at(i, a), q = at(i, b); return [0, .25, .5, .75, 1].map(t => p.clone().lerp(q, t)); };
   const JOINTS = ['Hips', 'Head', 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'];
 
-  const out = { take, n: N, hits: [...(D.hits || []).map(h => Array.isArray(h) ? h[0] : h.t), D.floor || NaN].filter(Number.isFinite), wall: D.wall ?? null, jump: D.jump ?? null, people: F.map(() => ({ twist: {}, arms: { Left: [], Right: [] }, joints: [], toes: [], pose: [], touch: { Left: [], Right: [] } })), limbs: [] };
+  /* 手臂的骨頭中線離大腿、小腿中線幾公尺，太近才列。不靠外皮：短褲有內外兩層、裡面的腿切掉了，用外皮判斷會漏 */
+  const ARMS = SIDES.flatMap(s => [[s + 'Arm', s + 'ForeArm'], [s + 'ForeArm', s + 'Hand'], [s + 'Hand', s + 'HandMiddle1']]), LEGS = SIDES.flatMap(s => [[s + 'UpLeg', s + 'Leg', .15], [s + 'Leg', s + 'Foot', 0]]);
+  const crossings = () => {
+    const found = [], legs = F.map((_, j) => LEGS.map(([a, b, skip]) => { const q = at(j, b).clone(), p = at(j, a).clone().lerp(q, skip); return [p, q.sub(p)]; }));
+    F.forEach((_, i) => ARMS.forEach(([a, b]) => { const p = at(i, a).clone(), q = at(i, b).clone();
+      legs.forEach((L, j) => L.forEach(([from, along], k) => { let d = 9; for (let u = 0; u <= 1; u += .125) { const x = p.clone().lerp(q, u).sub(from), w = Math.max(0, Math.min(1, x.dot(along) / along.lengthSq())); d = Math.min(d, x.addScaledVector(along, -w).length()); }
+        if (d < .045) found.push([`${i}|${a}|${i == j ? '自己' : '對方'}|${LEGS[k][0]}`, d]); })); }));
+    return found;
+  };
+
+  const out = { take, n: N, cross: {}, hits: [...(D.hits || []).map(h => Array.isArray(h) ? h[0] : h.t), D.floor || NaN].filter(Number.isFinite), wall: D.wall ?? null, jump: D.jump ?? null, people: F.map(() => ({ twist: {}, arms: { Left: [], Right: [] }, joints: [], toes: [], pose: [], touch: { Left: [], Right: [] } })), limbs: [] };
   for (let n = 0; n < N; n++) {
     G.set(take, n / 60, 0);
     /* 鏡頭會跟著人走、擂台在動，腳有沒有滑要換到擂台座標看 */
@@ -73,6 +83,7 @@ window.measureTake = (take, opt) => {
     const row = [];
     if (n % 2 == 0) LIMBS.forEach((a, x) => LIMBS.forEach((b, y) => { let m = 9; for (const p of caps[0][x]) for (const q of caps[1][y]) m = Math.min(m, p.distanceTo(q)); const o = (a[2] + b[2] - m) * 100; if (o > 1.5) row.push([x, y, o]); }));
     out.limbs.push(row);
+    if (n % 2 == 0) crossings().forEach(([who, d]) => { const c = out.cross[who] ||= { d: 9, n: 0, t: 0 }; c.n++; if (d < c.d) { c.d = d; c.t = n; } });
   }
   out.limbNames = LIMBS.map(l => l[0]);
   if (opt.skin) out.skin = measureSkin(take, opt.skin);
