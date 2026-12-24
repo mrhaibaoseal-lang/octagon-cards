@@ -37,7 +37,8 @@ put('w',W4.astype('<f4')); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/
 M=np.tile(np.eye(4),(52,1,1)); M[:,:3,:3]=G['R']; M[:,:3,3]=G['t']; ix['inv']=[ (ibm[b]@M[b]).T.ravel().round(7).tolist() for b in range(52)]; ix['bones']=[str(x) for x in o['names']]
 ix['neck']=1.515; open(f'site/nb_{fi.K}.bin','wb').write(B); json.dump(ix,open(f'site/nb_{fi.K}.json','w')); print(len(B)//1024,'KB')
 W=np.zeros((len(o['p']),52)); [np.add.at(W,(np.arange(len(W)),o['JN'][:,j]),o['W'][:,j]) for j in range(4)]
-r=np.linalg.solve(np.einsum('vb,bij->vij',W,G['R']),(o['p']-W@G['t'])[...,None])[...,0]; F=o['I'].reshape(-1,3); c=r[F]; slope=fi.neck; k=(slope(c).min(1)>1.503)&(((np.abs(c[...,0]).max(1)<.072)&(c[...,2].min(1)>.058)&(fi.front(c).max(1)>.12))|((np.abs(c[...,0]).max(1)<.064)&(c[...,1].min(1)>1.578)&(c[...,2].min(1)>.05))); ix['ni']=F[k].ravel().tolist()
+UL='hem' in fi.CFG or fi.CFG.get('under')   # 墊底的舊脖子跟新身體走（照片流程的選手；其他人在 body.json 加 under:1）
+r=np.linalg.solve(np.einsum('vb,bij->vij',W,G['R']),(o['p']-W@G['t'])[...,None])[...,0]; F=o['I'].reshape(-1,3); c=r[F]; slope=fi.neck; k=(slope(c).min(1)>1.503)&(((np.abs(c[...,0]).max(1)<.082)&(c[...,2].min(1)>.042))|((np.abs(c[...,0]).max(1)<.064)&(c[...,1].min(1)>1.578))) if UL else (slope(c).min(1)>1.503)&(((np.abs(c[...,0]).max(1)<.072)&(c[...,2].min(1)>.058)&(fi.front(c).max(1)>.12))|((np.abs(c[...,0]).max(1)<.064)&(c[...,1].min(1)>1.578)&(c[...,2].min(1)>.05))); ix['ni']=F[k].ravel().tolist()
 import os
 FA=float(os.environ.get('FA','.5'))   # 喉嚨那段反過來由新皮膚帶（1＝完全），低頭時才不會鼓出一袋
 # 交接線（1.545 以上）照原本表面走；往下 11 公分內的位移用雙調和內插（事先解好每個頂點吃交接線幾成），不會擠出皺片
@@ -60,11 +61,14 @@ json.dump(ix,open(f'site/nb_{fi.K}.json','w')); print('脖子',k.sum(),'貼合�
 
 # 反過來：原本脖子的下緣（斜方肌一帶）動起來會自己折到，改成貼在新身體上，越往上越照原本
 T=lo['T']; ct=lo['p'][T]; ok=(ct[...,1].max(1)>1.38)&(np.abs(ct[...,0]).max(1)<.21); T=T[ok]; A,Bb,C=(lo['p'][T[:,j]] for j in range(3)); e0=Bb-A; e1=C-A; d00=(e0*e0).sum(1); d01=(e0*e1).sum(1); d11=(e1*e1).sum(1); de=d00*d11-d01**2+1e-18; fn=np.cross(e0,e1); fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12
-U=np.unique(F[k]); on=o['n'] if 'n' in o.files else None; sl=slope(r[U]); m=(1-ss(1.522+.018*FA,1.556+.029*FA,sl))*np.maximum(fi.front(r[U]),ss(1.572,1.560,r[U][:,1])); q_=m>0; ov=U[q_]; of=[]; ti=[];bc=[];ds=[]
+U=np.unique(F[k]); on=o['n'] if 'n' in o.files else None; sl=slope(r[U]); m=(1-ss(1.522+.018*FA,1.556+.029*FA,sl))*np.maximum(fi.front(r[U]),ss(1.572,1.560,r[U][:,1])); m=np.maximum(m,UL*ss(1.622,1.600,r[U][:,1])*(1-fi.front(r[U]))) if UL else m;   # 後頸兩側墊底的那片也跟著新身體，不然轉頭會從脖子旁邊翹出來、後頸露出黑洞
+q_=m>0; ov=U[q_]; of=[]; ti=[];bc=[];ds=[]
 for v in ov:
     q=r[v]-A; d20=(q*e0).sum(1); d21=(q*e1).sum(1); b1=(d11*d20-d01*d21)/de; b2=(d00*d21-d01*d20)/de; b=np.c_[1-b1-b2,b1,b2].clip(0); b/=b.sum(1,keepdims=True); g=b[:,:1]*A+b[:,1:2]*Bb+b[:,2:]*C; D=((g-r[v])**2).sum(1); j=D.argmin(); of.append((r[v]-g[j]).round(5).tolist()); ti+=T[j].tolist(); bc+=b[j].round(4).tolist(); ds.append(D[j]**.5)
 print('舊脖子貼合',len(ov),'距離 mm 中位/最大',np.round(np.percentile(ds,[50,95,100])*1000,1))
-ix['ok']=dict(v=ov.tolist(),o=[of[i] if ds[i]>.002 else [0,0,0] for i in range(len(of))],m=m[q_].round(4).tolist(),s=(.004*(1-ss(1.520,1.545,sl[q_]))).round(5).tolist(),t=ti,b=bc); json.dump(ix,open(f'site/nb_{fi.K}.json','w'))
+# 裙邊側面的外緣完全跟著新身體、再沉進皮膚下，轉頭聳肩時才不會翹出一片鋸齒
+kf=F[k]; rk=r.round(5); _,wk=np.unique(rk,axis=0,return_inverse=True); wk=wk.ravel(); tk=wk[kf]; ek=np.sort(np.r_[tk[:,[0,1]],tk[:,[1,2]],tk[:,[2,0]]],1); uk,ck=np.unique(ek,axis=0,return_counts=True); fk=np.zeros(wk.max()+1,int); fk[wk]=np.arange(len(wk)); rim=r[fk[np.unique(uk[ck==1])]]; rim=rim[(np.abs(rim[:,0])>.045)&(rim[:,1]<1.585)|(rim[:,1]<1.53)]; dr=cKDTree(rim).query(r[ov])[0]; e_=ss(.020,.003,dr)*(1. if UL else 0.); m_=np.maximum(m[q_],e_); o_=np.array([of[i] if ds[i]>.002 else [0,0,0] for i in range(len(of))])*(1-e_)[:,None]; s__=np.maximum(.004*(1-ss(1.520,1.545,sl[q_])),.007*e_); print('裙邊外緣點',len(rim),'影響',(e_>0).sum())
+ix['ok']=dict(v=ov.tolist(),o=o_.round(5).tolist(),m=m_.round(4).tolist(),s=s__.round(5).tolist(),t=ti,b=bc); json.dump(ix,open(f'site/nb_{fi.K}.json','w'))
 if len(sys.argv)>3:
     ds=np.array(ds); print('遠的',np.c_[r[ov],slope(r[ov]),m[q_],ds*1000][ds>.004].round(3))
     hi_=U[(np.abs(r[U,0])>.07)]; print('側邊',np.c_[r[hi_],slope(r[hi_])][np.argsort(r[hi_,1])].round(3)[::3])
