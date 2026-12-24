@@ -15,6 +15,12 @@ ub=G(np.clip(bm,0,1),12)*ss(.190,.200,y)*ss(.232,.224,y); l[...,0]-=9*ub; l[...,
 J,acc=load(f'site/{K}.glb'); pr=J['meshes'][[x for x in J['nodes'] if x.get('name')=='Head'][0]['mesh']]['primitives'][0]; A=pr['attributes']; T=acc(pr['indices']).reshape(-1,3); L,hit=ras(T,acc(A['TEXCOORD_0']).astype(float)[T],np.c_[acc(A['POSITION']),acc(A['NORMAL'])].astype('f4'),R); N=L[...,3:]/np.maximum(np.linalg.norm(L[...,3:],axis=-1,keepdims=True),1e-6); mm,ok=frame(L[...,:3],N,hit)
 ud=G(ss(-.45,-.9,N[...,1])*(P[...,1]<.215)*(P[...,2]>.03)*hit,5); l[...,0]*=1-.30*ud   # 下巴底部被身體擋住，照不到地墊的反光；遊戲的光不會算這個，先畫進底色
 gr=1+.35*n3(P,.0018,82,2); l[...,0]-=(C.get('hair_dark',0)*ss(.2,.9,sc)+C.get('beard_dark',0)*np.clip(bm/.42,0,1)*ss(.186,.198,y))*gr.clip(.3,1.7); l[...,1:]*=1-.35*(C.get('beard_dark',0)>0)*np.clip(bm/.42,0,1)[...,None]   # 照片的頭髮、鬍渣比臉照深的選手
+if C.get('mouth_photo'):   # 嘴巴周圍和鬍子直接用全身照（facephoto.py），不靠手動加深
+    fz=np.load(f'/tmp/bodies/face_{K}.npz'); fl_=fz['lab'].astype('f4'); lb=np.load(f'/tmp/bodies/lmi_{K}.npy'); LP=np.load(W+'base.npz')['lm']; ln,lc,lm_=LP[33],LP[8],LP[[48,54]]
+    w_=fz['w'].astype('f4')*ss(ln[1]+.004,ln[1]-.004,P[...,1])*ss(lc[1]-.004,lc[1]+.006,P[...,1])*ss(.056,.040,np.abs(P[...,0]))*(P[...,2]>.04); w_=G(w_,3)*(w_>0)
+    lip=(np.abs(P[...,1]-LP[[48,54,51,57],1].mean())<.016)&(np.abs(P[...,0])<.034); rf=(w_>.9)&~lip; rf&=fl_[...,0]>np.percentile(fl_[rf][:,0],60); mr=np.median(fl_[rf],0); print('照片嘴邊膚色',mr.round(1))
+    t_=fl_.copy(); t_[...,0]=S0[0]+(fl_[...,0]-mr[0])*C['mouth_photo']; t_[...,1:]=S0[1:]+(fl_[...,1:]-mr[1:])*.8; l=l*(1-w_[...,None])+t_*w_[...,None]
+    uc=.8*G(ss(-.5,-.85,N[...,1])*(P[...,1]<lc[1]+.012)*(P[...,2]>.02)*hit,4)[...,None]; l=l*(1-uc)+(S0-np.array([7,0,0]))*uc   # 照片裡下巴底下沒有鬍子
 Image.fromarray((np.clip(toRGB(l),0,1)*255).astype('u1')).save(f'out_real/{K}r_Head.webp',quality=93,method=4)
 B=np.asarray(Image.open(D+'Real_bump.webp').convert('L'),'f4')/255-.5; H=(B*40*.000020 if FP else np.clip(G(B,.8),-.08,.08)*40*.000012)*(1-sc)+n3(P,.0022,80,2)*.00002*(1-sc)+n3(P,.0016,81,2)*.00010*np.clip(sc,0,1); n=bump(H,mm,ok,.7); kk=(1-nk)[...,None]; n=n*kk+np.array([.5,.5,1.])*(1-kk); Image.fromarray((n*255).astype('u1')).save(f'out_real/{K}r_HeadN.webp',quality=90,method=4)
 if not FP: sc=np.maximum(sc,ss(.1,.4,bm)*(P[...,1]>.25))*dkh; bm=ss(.1,.4,bm)*dkh   # 黑髮濃鬍：照片裡夠暗的才算毛

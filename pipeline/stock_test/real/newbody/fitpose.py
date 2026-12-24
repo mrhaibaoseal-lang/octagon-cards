@@ -6,8 +6,8 @@ from scipy.optimize import least_squares
 from scipy.spatial import cKDTree
 from scipy import ndimage as nd
 K=sys.argv[1]; G=Rig(K); MK=json.load(open(H+f'marks_{K}.json')); im=Image.open(MK['photo']).convert('RGBA'); A=np.asarray(im)[...,3]>128; Hh,Ww=A.shape; DS=4; F=MK.get('dist',4.2)/1.8*Hh*1.0
-DOF=[('Hips',3,1.),('Spine1',3,.07),('Spine2',3,.07),('Neck',3,.10),('Head',3,.3)]
-for s in('Left','Right'): DOF+=[(s+'Shoulder',3,.15),(s+'Arm',3,.8),(s+'ForeArm',3,.6),(s+'Hand',3,.3),(s+'UpLeg',3,.35),(s+'Leg',3,.25),(s+'Foot',3,.35)]
+DOF=[('Hips',3,1.),('Spine1',3,.02),('Spine2',3,.02),('Neck',3,.10),('Head',3,.3)]
+for s in('Left','Right'): DOF+=[(s+'Shoulder',3,.06),(s+'Arm',3,.8),(s+'ForeArm',3,.6),(s+'Hand',3,.3),(s+'UpLeg',3,.35),(s+'Leg',3,.25),(s+'Foot',3,.35)]
 n=sum(d for _,d,_ in DOF); pri=np.concatenate([[1/s]*d for _,d,s in DOF]+[[0,0,0]])
 def un(x):
     o={}; i=0
@@ -50,7 +50,7 @@ if __name__=='__main__':
     from scipy.spatial.transform import Rotation as Rn
     iN=3*[b for b,_,_ in DOF].index('Neck'); fc=[(a_,i_,v_) for (a_,i_),v_ in zip(vt,vv) if a_!='Body']; tot=(Rn.from_rotvec(x[iN:iN+3])*Rn.from_rotvec(x[iN+3:iN+6])).as_rotvec(); h0=np.r_[tot/2,tot/2]
     def r2(h):
-        y_=x.copy(); y_[iN:iN+6]=h; rot,rt=un(y_); R,t=G.fk({**G.fist,**rot},rt); q=cam(np.array([G.pose(G.parts[a_],R,t,[i_])[0][0] for a_,i_,_ in fc]))[:,:2]-np.array([v_ for *_,v_ in fc]); return np.r_[(q-q.mean(0)*.6).ravel()/12,(h-h0)/.12,(h[:3]-h[3:])/.25]
+        y_=x.copy(); y_[iN:iN+6]=h; rot,rt=un(y_); R,t=G.fk({**G.fist,**rot},rt); q=cam(np.array([G.pose(G.parts[a_],R,t,[i_])[0][0] for a_,i_,_ in fc]))[:,:2]-np.array([v_ for *_,v_ in fc]); return np.r_[(q-q.mean(0)*.85).ravel()/12,(h-h0)/1.5,(h[:3]-h[3:])/.25]
     h=least_squares(r2,h0,max_nfev=40).x; print('脖子、頭轉角（度）',np.degrees(np.linalg.norm(h[:3])).round(),np.degrees(np.linalg.norm(h[3:])).round(),'原本脖子',np.degrees(np.linalg.norm(x[iN:iN+3])).round()); x[iN:iN+6]=h
     # 體型：輪廓往外差幾公分 → 建議的 size（正＝照片比較粗）
     P,T,Z,I,own=rend(x); m=I>=0; gm=nd.gaussian_filter(m.astype(float),2); my,mx=np.gradient(gm); b=np.argwhere(m&~nd.binary_erosion(m)); b=b[(b[:,1]>2)&(b[:,1]<m.shape[1]-3)&(b[:,0]>2)&(b[:,0]<m.shape[0]-3)]; bn=np.c_[mx[b[:,0],b[:,1]],my[b[:,0],b[:,1]]]; bn/=np.linalg.norm(bn,axis=1,keepdims=True)+1e-9; d,i=tr.query(np.c_[b[:,::-1],bn*18]); ok=d<30; tri=T[I[b[:,0],b[:,1]]]; vi=tri[:,0]; nb=len(B['p']); s=ok&(vi<nb); off=-((E[i[s]][:,::-1]-b[s][:,::-1])*bn[s]).sum(1)*DS*DST/F*100
