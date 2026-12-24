@@ -22,5 +22,5 @@ def pose_arms(m,keys,cl=None,s=1.5):
             G.append((1-u)*pos(a)+u*pos(b)); Pl.append((1-u)*np.array(a[3],float)+u*np.array(b[3],float)); W.append((1-u)*a[4]+u*b[4])
         G,Pl,W=[G1(np.array(x),s,axis=0,mode='nearest') for x in(G,Pl,W)]
         for n in range(m.n):
-            C=m.D('Spine2',n); m.setD(sd+'Shoulder',n,C*(cl[sd] if cl else m.D0['Spine2'][0].inv()*m.D0[sd+'Shoulder'][0])); m.fk(n); miss=max(miss,arm(m,n,sd,m.P[n,m.ix['Spine2']]+C.apply(G[n]),C.apply(Pl[n]),W[n]))
+            C=m.D('Spine2',n); cl=='keep' or m.setD(sd+'Shoulder',n,C*(cl[sd] if cl else m.D0['Spine2'][0].inv()*m.D0[sd+'Shoulder'][0])); m.fk(n); miss=max(miss,arm(m,n,sd,m.P[n,m.ix['Spine2']]+C.apply(G[n]),C.apply(Pl[n]),W[n]))
     return miss*100
