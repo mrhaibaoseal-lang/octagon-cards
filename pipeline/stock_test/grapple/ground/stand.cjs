@@ -1,4 +1,4 @@
-// 兩人分開站著時：抬頭看對手的臉、聳肩、脖子收短（作法取自 strike/solve.js 的 look、shrug）。在 calm1 之後跑：node stand.cjs 段名；只改 Neck、Head、肩和上臂，手肘以下不動
+// 兩人分開站著時：抬頭看對手的臉、聳肩、脖子收短（作法取自 strike/solve.js 的 look、shrug）。在 calm1 之後跑：node stand.cjs 段名（SITE=試看頁資料夾 時直接改那裡的 takes.json）；只改 Neck、Head、肩和上臂，手肘以下不動
 const fs = require('fs'), k = process.argv[2]; process.env.DEVJS = '';
 require('./devr.cjs')(async g => {
   const r = await g.evaluate(k => {
@@ -22,5 +22,5 @@ require('./devr.cjs')(async g => {
     return JSON.stringify([G.MO.takes[k], W.filter(x => x > .5).length]);
   }, k);
   if (!r) return console.log(k, '沒有分開站著的時候，不用改');
-  const [t, c] = JSON.parse(r), d = JSON.parse(fs.readFileSync(`t_${k}.json`)); d.takes[k] = t; fs.writeFileSync(`t_${k}.json`, JSON.stringify(d)); console.log(k, '改了', c, '格');
+  const [t, c] = JSON.parse(r), o = process.env.SITE ? process.env.SITE + '/takes.json' : `t_${k}.json`, d = JSON.parse(fs.readFileSync(o)); d.takes[k] = t; fs.writeFileSync(o, JSON.stringify(d)); console.log(k, '改了', c, '格');
 }, k);

@@ -1,6 +1,8 @@
 """第一批地面：重排快慢、標撞擊與聲音。先 node bake.cjs，再 python3 mpunch.py。W() 是原本秒數→新秒數"""
 S=open('punch.py').read(); a=S.index('g=d['); b=S.index("for k,c in CFG.items():"); head=S[:a]; tail=S[b:]
 CFG={
+ 'sgl':dict(sp=[(0,1.15),(.45,1.2),(.9,1.9),(3.4,1.9),(3.85,.95),(4.25,1.15),(4.6,1.35),(4.8,1),(6,1)],hits=[(.46,.3),(4.72,1)],zoom=[4.3,.5],
+   snd=[(.05,'e',.6),(.2,'w1',.5),(.46,'h10',.5),(1.2,'s',.4),(1.9,'s',.4),(2.7,'s',.4),(3.4,'s',.35),(4.1,'e',.75),(4.71,'b21',1),(4.73,'b20',.9),(4.82,'o',.6)]),
  'dbl':dict(sp=[(0,1.0),(.22,.6),(.42,1.5),(.80,.75),(.98,1.35),(1.35,1.5),(1.64,1.1),(1.8,.9),(2.5,.9)],hits=[(.86,.3),(1.66,1)],zoom=[1.55,.6],
    snd=[(.1,'s',.35),(.42,'e',.7),(.44,'w1',.6),(.86,'h10',.5),(1.0,'e',.7),(1.65,'b21',1),(1.66,'b20',.9),(1.72,'o',.6)]),
  'spr':dict(sp=[(0,1.0),(.22,.6),(.42,1.5),(.80,.65),(.94,1.35),(1.12,.9),(1.4,1),(2.7,1)],hits=[(1.10,.9),(1.44,.2)],zoom=[1.1,.6],
@@ -22,5 +24,5 @@ CFG={
 }
 tail=tail.replace("t['mx']=res","t['mz']=res(t['mz'],1).round(3).ravel().tolist(); t['wd']=res(t['wd'],1).round(3).ravel().tolist(); t['ot']=[W(s) for s in t['ot']]; t['mx']=res")
 tail=tail.replace("json.dump(d,","for k in ('grd','mnt','arm'): d['takes'][k]['hit']=0\njson.dump(d,",1)
-tail=tail.replace('for k,c in CFG.items():','for k,c in CFG.items():\n    if k not in d["takes"]: continue').replace("for k in ('grd','mnt','arm')","for k in set(d['takes'])-{'dbl','spr'}")
+tail=tail.replace('for k,c in CFG.items():','for k,c in CFG.items():\n    if k not in d["takes"]: continue').replace("for k in ('grd','mnt','arm')","for k in set(d['takes'])-{'dbl','spr','sgl'}")
 exec(head+tail)

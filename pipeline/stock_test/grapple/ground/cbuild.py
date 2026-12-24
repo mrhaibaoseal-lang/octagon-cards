@@ -1,7 +1,7 @@
 """建頁面：python3 cbuild.py（修正用 g.html）、--rel（試看頁 r.html）。底層直接取自「纏鬥試看」的 app.js"""
 import sys; REL='--rel' in sys.argv
 s=open('site/app.js').read(); top=s[:s.index('/* 雙人成對動畫試看')]; g=open('cgrap.js').read(); fx=open('fix.js' if REL else 'cfix_dev.js').read()
-NM=[('dbl','雙腿抱摔'),('spr','防摔'),('grd','全防守'),('mnt','側壓轉騎乘'),('brk','推開脫離'),('gnp','地面砸拳'),('up','倒地起身'),('tap','十字固')]
+NM=[('dbl','雙腿抱摔'),('sgl','單腿抱摔'),('spr','防摔'),('grd','全防守'),('mnt','側壓轉騎乘'),('brk','推開脫離'),('gnp','地面砸拳'),('up','倒地起身'),('tap','十字固')]
 g=g.replace("let TK = 'lift'","let TK = 'dbl'")
 if REL:
     g=g.replace("js('grap.json')","js('takes.json')"); i=g.index("  for (const [k, t] of Object.entries(mo.takes)) { const m"); j=g.index("\n",i)+1; g=g[:i]+g[j:]; g=g.replace("  const k0 = Object.keys(CB)[0]; F","  F"); a=g.index(" f.trk = {};"); b=g.index(" f.i = i;"); g=g[:a]+g[b:]; g=g.replace("CB[k0]['ab'[i]]","{ tracks: [], duration: 1 }")

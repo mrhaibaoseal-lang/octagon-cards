@@ -20,19 +20,31 @@ window.measureTake = (take, opt) => {
     return [((2 * Math.atan2(along, d.w) * DEG + 540) % 360) - 180, 2 * Math.acos(Math.min(1, Math.hypot(along, d.w))) * DEG];
   };
 
+  /* 頭相對胸口折了幾度，綁定姿勢為 0：[側歪, 總彎] */
+  const rot = m => { const q = new Quat(); m.decompose(new V3(), q, new V3()); return q; };
+  const bindInv = Object.fromEntries(['Spine2', 'Head'].map(b => [b, rot(bindWorld(b)).invert()]));
+  const headBend = f => {
+    const moved = b => rot(f.B[b].matrixWorld).multiply(bindInv[b]);
+    const up = new V3(0, 1, 0).applyQuaternion(moved('Spine2').invert().multiply(moved('Head')));
+    return [Math.atan2(Math.abs(up.x), Math.hypot(up.y, up.z)) * DEG, Math.acos(clamp(up.y)) * DEG];
+  };
+
   /* 肢體膠囊：[起點, 終點, 半徑] */
   const LIMBS = SIDES.flatMap(s => [[s + 'UpLeg', s + 'Leg', .075], [s + 'Leg', s + 'Foot', .05], [s + 'Foot', s + 'ToeBase', .04], [s + 'Arm', s + 'ForeArm', .05], [s + 'ForeArm', s + 'Hand', .04], [s + 'Hand', s + 'HandMiddle1', .045]]).concat([['Neck', 'Head', .1], ['Hips', 'Spine1', .12], ['Spine1', 'Neck', .14]]);
   const samples = (i, [a, b]) => { const p = at(i, a), q = at(i, b); return [0, .25, .5, .75, 1].map(t => p.clone().lerp(q, t)); };
   const JOINTS = ['Hips', 'Head', 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'];
 
-  const out = { take, n: N, hits: [...(D.hits || []).map(h => Array.isArray(h) ? h[0] : h.t), D.floor || NaN].filter(Number.isFinite), wall: D.wall ?? null, jump: D.jump ?? null, people: F.map(() => ({ twist: {}, arms: { Left: [], Right: [] }, joints: [], pose: [], touch: { Left: [], Right: [] } })), limbs: [] };
+  const out = { take, n: N, hits: [...(D.hits || []).map(h => Array.isArray(h) ? h[0] : h.t), D.floor || NaN].filter(Number.isFinite), wall: D.wall ?? null, jump: D.jump ?? null, people: F.map(() => ({ twist: {}, arms: { Left: [], Right: [] }, joints: [], toes: [], pose: [], touch: { Left: [], Right: [] } })), limbs: [] };
   for (let n = 0; n < N; n++) {
     G.set(take, n / 60, 0);
+    /* 鏡頭會跟著人走、擂台在動，腳有沒有滑要換到擂台座標看 */
+    let ring = null; if (G.SB?.userData?.cage) { G.SB.updateMatrixWorld(true); ring = G.SB.userData.cage.matrixWorld.clone().invert(); }
     const caps = F.map((_, i) => LIMBS.map(l => samples(i, l)));
     F.forEach((f, i) => {
       const P = out.people[i], A = b => at(i, b), chest = A('Spine2');
       for (const t of TWIST) (P.twist[t.bone] ||= []).push(twistSwing(i, t));
       P.joints.push(JOINTS.map(b => A(b).toArray()));
+      if (ring) P.toes.push(SIDES.map(s => { const w = A(s + 'ToeBase'), q = w.clone().applyMatrix4(ring); return [q.x, w.y, q.z]; }));
       for (const s of SIDES) {
         const dir = (a, b) => A(s + b).sub(A(s + a)).normalize();
         const square = (v, axis) => v.addScaledVector(axis, -v.dot(axis)).normalize().toArray();
@@ -54,6 +66,7 @@ window.measureTake = (take, opt) => {
         tilt: Math.acos(clamp(up.y)) * DEG, hip: A('Hips').y,
         look: (Math.asin(clamp(to.y)) - Math.asin(clamp(face[9] / Math.hypot(face[8], face[9], face[10])))) * DEG, // 正＝看太低
         neck: A('Head').sub(A('LeftArm').add(A('RightArm')).multiplyScalar(.5)).dot(nu) * 100,
+        head: headBend(f),
         waist: flat(A('LeftUpLeg').sub(A('RightUpLeg'))).angleTo(flat(A('LeftArm').sub(A('RightArm')))) * DEG,
       });
     });
@@ -75,17 +88,18 @@ const measureSkin = (take, step) => {
   const thin = (L, k) => { const s = Math.max(1, Math.floor(L.length / k)); return L.filter((_, i) => i % s == 0); };
   const probes = (re, k) => names.map(L => L.map(N => thin(N.flatMap((b, i) => re.test(b) ? [i] : []), k)));
   const SETS = [['手臂', probes(/Hand|ForeArm/, 60)], ['腿', probes(/Leg$|Foot/, 60)], ['頭', probes(/^Head$/, 60)]];
+  const SELF = ['Left', 'Right'].map(d => [d == 'Left' ? '左手臂' : '右手臂', probes(RegExp(`^${d}(Hand|ForeArm)`), 50)]);
   const tris = meshes.map((L, i) => L.map((x, m) => { const N = names[i][m], I = x.geometry.index ? x.geometry.index.array : N.map((_, q) => q), o = []; for (let j = 0; j < I.length; j += 3) if (/Hips|Spine|LowerBack|Neck|Shoulder|UpLeg/.test(N[I[j]])) o.push(I[j], I[j + 1], I[j + 2]); return o; }));
   const out = [];
   for (let t = 0; t <= (D.n - 1) / 60 + 1e-6; t += step) {
     G.set(take, t, 0);
     const pos = meshes.map(L => L.map(x => { const n = x.geometry.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { x.getVertexPosition(i, p); p.applyMatrix4(x.matrixWorld); a[i * 3] = p.x; a[i * 3 + 1] = p.y; a[i * 3 + 2] = p.z; } return a; }));
-    const row = { t: +t.toFixed(2), in: [], low: [0, ''], out: [-9, ''] };
+    const row = { t: +t.toFixed(2), in: [], self: [], low: [0, ''], out: [-9, ''] };
     pos.forEach((L, i) => L.forEach((a, m) => { for (let q = 0; q < a.length / 3; q++) { const who = '紅藍'[i] + names[i][m][q]; if (a[q * 3 + 1] < row.low[0]) row.low = [a[q * 3 + 1], who]; if (D.wall != null && a[q * 3] - D.wall > row.out[0]) row.out = [a[q * 3] - D.wall, who]; } }));
-    for (const [a, b] of [[0, 1], [1, 0]]) {
+    for (const [a, b] of [[0, 1], [1, 0], [0, 0], [1, 1]]) { // 最後兩組是自己的手插進自己的軀幹、大腿
       const lo = [9, 9, 9], hi = [-9, -9, -9];
       pos[b].forEach((B, q) => { for (const u of tris[b][q]) for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], B[u * 3 + c]); hi[c] = Math.max(hi[c], B[u * 3 + c]); } });
-      for (const [name, set] of SETS) {
+      for (const [name, set] of a == b ? SELF : SETS) {
         let bad = 0, all = 0, deep = 0;
         pos[a].forEach((A, m) => { for (const i of set[a][m]) {
           all++; const x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2];
@@ -98,7 +112,7 @@ const measureSkin = (take, step) => {
           } });
           if (Math.abs(wind) / (2 * Math.PI) > .5) { bad++; deep = Math.max(deep, near); }
         } });
-        row.in.push(['紅藍'[a] + name, all ? bad / all : 0, deep * 100]);
+        (a == b ? row.self : row.in).push(['紅藍'[a] + name, all ? bad / all : 0, deep * 100]);
       }
     }
     out.push(row);

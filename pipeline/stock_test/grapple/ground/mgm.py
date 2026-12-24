@@ -1,5 +1,5 @@
 """第一批地面動作：GrappleMap 整串姿勢 → site/grap.json。python3 mgm.py [只做哪幾段]"""
-import sys,json
+import sys,json; sys.path.insert(0,'/tmp/m')
 _a=sys.argv; sys.argv=['x']; _s=open('/tmp/m/gm/gmexp.py').read(); exec(_s[:_s.index('# dt＝')]); sys.argv=_a
 E=load()
 exec(open('/tmp/m/mcfg.py').read())
@@ -39,6 +39,8 @@ def mix(h,Q,j,o):
 out={'bones':N,'h0':.976,'takes':{}}
 for k,c in TAKES.items():
     if len(sys.argv)>1 and k not in sys.argv[1:]: continue
+    if 'h4' in c:
+        from h4d import h4d; out['takes'][k]=h4d(c); continue
     if 'ih' in c: out['takes'][k]=human(k,c); continue
     print('==',k); K=None; t=[0.]; marks=[]; P0=c.get('p0',.3)
     for (e,a,b,d),h in zip(c['e'],c['hold']):
