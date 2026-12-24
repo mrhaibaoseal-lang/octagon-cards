@@ -15,7 +15,7 @@ s=sub(s,('R.render(SB, cam)','draw()',s.count('R.render(SB, cam)')),
  ("R.setSize(innerWidth, innerHeight, false); };","R.setSize(innerWidth, innerHeight, false); if (ready) { sizeY(); if (MD > 1) sizeHD(); if (!play) camera(Math.min(now, (D.n - 1) / 60)); } };",1),
  ("if (b.id == 'play') play","if (b.dataset.y) { if (b.dataset.b) NEWB = +b.dataset.b; setStyle(b.dataset.y); if (!play) frz(Math.min(now, (D.n - 1) / 60)); } if (b.id == 'play') play",1),
  ("UF[imp.o.i].value = (H ? .34 : .20)","UF[imp.o.i].value = (MD ? [0, .10, .05, 0][MD] : H ? .34 : .20)",1),
- ("window.__g = {","window.__g = { style: setStyle, body: setBody, shn: v => { SITR = v; }, HL, get FACE() { return FACE; },",1))
+ ("window.__g = {","window.__g = {"+(" tune: s => eval(s)," if os.environ.get("DEV") else "")+" style: setStyle, body: setBody, shn: v => { SITR = v; }, HL, get FACE() { return FACE; },",1))
 open(S+'y2app.js','w').write(s)
 h=open(S+'dr.html').read(); i=h.index('<header>'); j=h.index('</header>')+9
 HUD='''<div class="st" role="group" aria-label="畫面風格"><button data-y="3" data-b="1">新身體</button><button data-y="3" data-b="0">舊身體</button><button data-y="1">2000 年</button></div><div id="hud" aria-hidden="true"><div class="p"><img id="f0" alt=""><div><b id="n0"></b><i><u id="l0"></u><s id="h0"></s></i></div></div><div class="t"><em>ROUND 1</em><strong id="tm">5:00</strong></div><div class="p r"><img id="f1" alt=""><div><b id="n1"></b><i><u id="l1"></u><s id="h1"></s></i></div></div></div><div id="ko" aria-hidden="true">K.O.</div>'''

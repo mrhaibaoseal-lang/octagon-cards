@@ -2,12 +2,12 @@
 
 > 格式見 `AGENTS.md` §1：最新在最上方，每筆約 5 行，只留 3 筆。舊方向的紀錄在 `docs/archive/HANDOFF_LEGACY.md` 與 `HANDOFF_ARCHIVE.md`。
 
-## 2026-12-24 · Claude Opus 5.6（寫實精細版：Makhachev 新身體底模完成）
+## 2026-12-24 · Claude Opus 5.6（寫實精細版：Makhachev、Topuria 新身體完成）
 - 使用者說「身體是從建模就有問題了」→ 換成 Blender 官方 human base meshes（CC0）雕成的新身體，沿用原本的頭、手、手套、短褲、mixamorig 骨架和動作。引擎同意用 Unity，畫風等他看完再選。
-- 肩膀是必過項目（他圈過轉身後踢肩膀凹掉）：加輔助骨和形狀還原，八招每招抽 8 個時間點，最扁處 0.92 以上（舊身體 0.73）。輔助骨和還原只在試看頁，GLB 還沒有，搬 Unity 要重做或烤成修正形狀。
-- 試看頁已更新、等使用者看：https://claude.ai/artifact/RhHgzNBAEaJxLh85e3kwyZ 。沒在真 iPhone 上跑。遊戲本體沒動。
-- 做法：`pipeline/stock_test/real/newbody/README.md`；備份：專案檔案 `fighters/makhachev_work/new_body/`。
-- 下一步：同一個底模做 Topuria（刺青重貼），再把體型、肌肉做成每位選手的設定檔。
+- 換選手流程和體型設定做好了：`pipeline/stock_test/real/newbody/README.md`、`body.json`。備份和兩人的 GLB：專案檔案 `fighters/<makhachev|topuria>_work/new_body/`。
+- 肩膀是必過項目（他圈過轉身後踢肩膀凹掉）：兩人八招取樣最扁處 0.92（舊身體 0.73），肩頭尖凸、脖子裂片、頭頂破洞都修了。這些修正在試看頁程式裡，GLB 沒有，搬 Unity 要重做。
+- 試看頁等使用者看：https://claude.ai/artifact/RhHgzNBAEaJxLh85e3kwyZ 。沒在真 iPhone 上跑。遊戲本體沒動。
+- 下一步：使用者選定畫風和體型 → 把肩膀修正烤進模型、減面，搬進 Unity。
 
 ## 2026-12-24 · Claude Opus 5.6（站立動作用新標準重驗穿模，含手腳插進自己身體）
 - 第 3 批修了轉身肘、勝利慶祝（改單人）、進場（抬頭）：https://claude.ai/artifact/Nj8LPktRu8kgAZ5RLoTe6M 。被擊倒修了倒地後浮空：https://claude.ai/artifact/PRwt3cBF6r7X3wcejjgNYe 。其他 13 段沒有看得出來的穿模，沒改。

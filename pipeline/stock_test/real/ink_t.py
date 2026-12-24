@@ -4,8 +4,9 @@ from PIL import Image
 from scipy import ndimage as nd
 from scipy.interpolate import RBFInterpolator
 from texlib import *
+M_=sys.argv[2] if len(sys.argv)>2 else 't'
 im=Image.open(sys.argv[1]).convert('RGBA'); A=np.asarray(im,'f4')[...,3]/255; F=toLab(lab(im)); H_,W_=A.shape
-z=np.load('body_maps_t.npz'); hit=z['hit']; r=z['h'][...,6:9]; rn=z['l'][...,3:]; R=2048
+z=np.load(f'body_maps_{M_}.npz'); hit=z['hit']; r=z['h'][...,6:9]; rn=z['l'][...,3:]; R=2048
 # 胸口：照片座標（全圖）對身體 (x,z)。Y 是裁切圖的座標，加 500
 # 去掉照片的打光：邊緣白光換回膚色、大範圍明暗拉平、背景補成最近的皮膚
 e=nd.binary_erosion(A>.98,iterations=7); I=nd.distance_transform_edt(~e,return_distances=False,return_indices=True); F=F[tuple(I)]
@@ -33,4 +34,4 @@ Y=np.interp(t,[-.12,.0,.52,1.0],[100,150,640,1050]); L_=np.interp(Y,B[:,0],B[:,1
 u=ph*sg; lim=np.pi/2; m=np.where(np.abs(u)>lim,np.sign(u)*(np.pi-np.abs(u)),u); X=(L_+R_)/2+m/lim*(R_-L_)/2*.90   # 照片只拍到前半圈，背面用鏡射接上，兩條接縫都連續
 g=np.c_[X,Y+500]; pa=np.stack([s(F[...,k_],g) for k_ in range(3)],1); wa=ss(-.13,-.04,t)*ss(.19,.215,q[:,0]); rd=ss(1.45,1.75,np.abs(u))*ss(14,26,pa[:,1]); pa=pa*(1-rd[:,None])+np.array([36,6,9.])*rd[:,None]   # 紅字只留正面，背面鏡射的改成一般墨色
 C0=C[arm]; w0=w[arm]; b=wa*(1-.0*w0); b=np.where(w0>.5,b*ss(.20,.235,q[:,0]),b); C[arm]=C0*(1-b[:,None])+pa*b[:,None]; w[arm]=np.maximum(w0*(1-b),b)
-np.savez('ink_t.npz',C=C,w=w); v=toRGB(C)*w[...,None]+.8*(1-w[...,None]); Image.fromarray((np.clip(v,0,1)*255).astype('u1')).resize((1024,1024)).save('/tmp/inkuv.jpg')
+np.savez(f'ink_{M_}.npz',C=C,w=w); v=toRGB(C)*w[...,None]+.8*(1-w[...,None]); Image.fromarray((np.clip(v,0,1)*255).astype('u1')).resize((1024,1024)).save('/tmp/inkuv.jpg')

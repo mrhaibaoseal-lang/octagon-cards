@@ -24,7 +24,7 @@ def bump(h,m,ok,lim=.9):
     a=-np.gradient(h,axis=1)*R*m; b=-np.gradient(h,axis=0)*R*m; s=np.hypot(a,b); k=np.where(ok,np.tanh(s/lim)*lim/np.maximum(s,1e-9),0); q=np.stack([a*k,b*k,np.ones_like(a)],-1); q/=np.linalg.norm(q,axis=-1,keepdims=True); ix=nd.distance_transform_edt(~ok,return_distances=False,return_indices=True); return q[tuple(ix)]*.5+.5
 def sv(a,n,q=90):
     im=Image.fromarray((np.clip(a,0,1)*255).astype('u1')); im.save(O+n+'.webp',quality=q,method=4); print(n,im.size,os.path.getsize(O+n+'.webp')//1024,'KB')
-SKIN={'m':(67.5,13.2,19.5,1.),'n':(67.5,13.2,19.5,1.),'t':(62.5,14.6,24.,.45)}   # 膚色 Lab、體毛多寡
+SKIN={'m':(67.5,13.2,19.5,1.),'t':(62.5,14.6,24.,.45)}   # 膚色 Lab、體毛多寡
 def paint(K='m',gain=2.2):
     z=np.load('body_maps.npz' if K=='m' else f'body_maps_{K}.npz'); h=z['h']; l=z['l']; hit=z['hit']; r=h[...,6:9]; cav=h[...,9]; N=l[...,3:]/np.maximum(np.linalg.norm(l[...,3:],axis=-1,keepdims=True),1e-6); m,ok=frame(l[...,:3],N,hit)
     x=np.abs(r[...,0]); y=r[...,1]; zz=r[...,2]; hand=ss(.60,.66,x); arm=ss(.24,.30,x)
@@ -36,7 +36,7 @@ def paint(K='m',gain=2.2):
     mel=n3(r,.11,1,3); hem=n3(r,.045,5,3); fine=n3(r,.009,9,2)
     limb=lambda q,a,b:np.exp(-((q-a)/b)**2)
     elbow=limb(x,.40,.035)*(x<.5); knee=limb(zz,.49,.05)*(y<-.02)*(x<.3); foot=ss(.14,.05,zz)
-    S0=SKIN[K]; c=c*(1-.9*np.exp(-((x-.40)/.035)**2)); L=S0[0]+mel*.9+fine*.45+np.where(c>0,c*1.6,c*4.2)-1.8*arm-2.*foot-2.2*elbow-1.6*knee
+    S0=SKIN[K[-1]]; c=c*(1-.9*np.exp(-((x-.40)/.035)**2)); L=S0[0]+mel*.9+fine*.45+np.where(c>0,c*1.6,c*4.2)-1.8*arm-2.*foot-2.2*elbow-1.6*knee
     a=S0[1]+hem*.95+fine*.3-np.where(c<0,c,0)*2.2+3.*elbow+2.6*knee+3.4*foot+3.*hand
     b=S0[2]+mel*.8-hem*.35+1.6*arm-1.*foot
     # 乳頭

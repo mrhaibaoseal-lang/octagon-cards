@@ -1,6 +1,7 @@
-import numpy as np,json
+import sys,numpy as np,json; sys.path.insert(0,'/tmp/bodies')
+from fighter import f as fl,REST as rest
 from scipy.spatial.transform import Rotation as Ro
-z=np.load('n1.npz'); N=[str(x) for x in z['names']]; par=[str(x) for x in z['par']]; h=z['h']; t=z['t']; W=z['W']; rest=json.load(open('/tmp/w/site/m_rest.json')); H1=np.array([rest[n]['h'] for n in N]); ix={n:i for i,n in enumerate(N)}
+z=np.load('n1.npz'); N=[str(x) for x in z['names']]; par=[str(x) for x in z['par']]; h=z['h']; t=z['t']; W=z['W']; H1=np.array([rest[n]['h'] for n in N]); ix={n:i for i,n in enumerate(N)}
 nxt={'Hips':'Spine','Spine':'Spine1','Spine1':'Spine2','Spine2':'Neck','Neck':'Head'}
 for s in('Left','Right'): nxt.update({s+'Shoulder':s+'Arm',s+'Arm':s+'ForeArm',s+'ForeArm':s+'Hand',s+'UpLeg':s+'Leg',s+'Leg':s+'Foot',s+'Foot':s+'ToeBase'})
 KT=1.075
@@ -32,4 +33,4 @@ for i,n in enumerate(N):
 Rg=[(R,H1[i]-R@h2[i]) for i,R in enumerate(Rg)]; xr=lbs(x1,W,Rg); print('範圍',xr.min(0).round(3),xr.max(0).round(3)); print('轉角',{n:round(np.degrees(Ro.from_matrix(Rg[i][0]).magnitude()),1) for i,n in enumerate(N) if n.startswith('Left')})
 from scipy.spatial import cKDTree
 d,i3=cKDTree(z['v1']).query(z['v3'],k=4,workers=-1); a=1/(d+1e-5)**2; a/=a.sum(1,keepdims=True); W3=(W[i3]*a[...,None]).sum(1); y1=lbs(z['v3'],W3,A); yr=lbs(y1,W3,Rg); print('腳底',xr[:,1].min())
-np.savez('n2.npz',W3=W3.astype('f4'),y1=y1,yr=yr,x1=x1,xr=xr,Rg=np.array([a for a,_ in Rg]),tg=np.array([b for _,b in Rg]),As=np.array([a for a,_ in A]),ts=np.array([b for _,b in A]))
+np.savez(fl('n2'),W3=W3.astype('f4'),y1=y1,yr=yr,x1=x1,xr=xr,Rg=np.array([a for a,_ in Rg]),tg=np.array([b for _,b in Rg]),As=np.array([a for a,_ in A]),ts=np.array([b for _,b in A]))

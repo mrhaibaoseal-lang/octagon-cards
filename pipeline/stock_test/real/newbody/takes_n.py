@@ -8,4 +8,6 @@ for src,k in((s,'back'),(g,'dbl'),(g,'gnp')):
         if k=='dbl': t['hits']=[]
         if k!='back': t['snd']=src['takes'][k]['snd']
         m['takes'][k+'_'+w]=t
+# 被擊倒：站立工作串的新版（倒地後背貼墊子，不浮空）。ko_m 直接用；ko_t 只差在出手的人不同，抄同樣的下降量
+k=json.load(open('/mnt/project-files/gameplay/站立試作/site/takes.json'))['takes']['ko']; KO=m['takes']['ko_m']; print('ko',type(k['f']),type(KO['f']))
 json.dump(m,open('site/duo_takes.json','w'),separators=(',',':'))

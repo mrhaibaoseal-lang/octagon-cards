@@ -55,3 +55,13 @@ print('毛',n); a_im=np.asarray(im.resize((R,R),Image.Resampling.LANCZOS)); ix=n
 # 凹凸：照片細紋＋毛孔＋毛流
 m,okf=frame(o[...,:3].astype('f4'),N0,hit); L=ph[...,0]; hb=np.clip(G(L,.9)-G(L,5),-12,12)*wp*(1-ew)*(1-bd); H=hb*.000016+hh*.00030*np.clip(bd*1.3,0,1)+n3(P,.0022,80,2)*.000030*(1-bd); nm=bump(H,m,okf&(y>.200),.7); kk=ss(.198,.212,y)[...,None]; nm=nm*kk+np.array([.5,.5,1.])*(1-kk); np.save('head_nm.npy',nm.astype('f4')); sv(nm,'mr_HeadN',90)
 ln=np.clip(np.where(beardD>hairD,.75*beardD,hairD*(.30+.45*fade*ss(.30,.35,y))*(.25+.75*ss(line,line+.030,y))),0,1); ln=G(ln,2); hm_=np.clip(np.maximum(bd,ss(40,28,G(ph[...,0],1.5))*wp*(1-ew)*(1-lips)*(y>.21)*(zz<.125)),0,1); Image.fromarray((np.stack([ln,G(hm_,1),G(hm_,1)],-1)[tuple(ix)]*255).astype('u1')).resize((1024,1024),Image.Resampling.BOX).save(O+'mr_Hair.webp',lossless=True)
+# 頭頂有一小塊展開圖沒畫到（露出膚色三角形）：從旁邊的頭髮整塊搬過來補
+def crown():
+    from PIL import ImageDraw
+    p,_,u,T=geo('m_Head'); k=np.linalg.norm(p[T].mean(1)-[.099,1.656,.104],axis=1)<.012; k&=u[T].mean(1)[:,0]>.5; q0=Image.open(O+'mr_Head.webp').convert('RGB'); W_=q0.width; m=Image.new('L',(W_,W_),0); d=ImageDraw.Draw(m)
+    for t in u[T[k]]*W_: d.polygon([tuple(x) for x in t],fill=255,outline=255,width=9)
+    Lm=np.asarray(q0.convert('L'),float); m=(np.asarray(m)>0)&(nd.gaussian_filter(Lm,3)>42); m=nd.binary_dilation(m,iterations=2); a=nd.gaussian_filter(m.astype(float),1.2)
+    for n,ql in(('mr_Head',92),('mr_HeadN',90),('mr_Hair',95)):
+        im=Image.open(O+n+'.webp'); s=im.width/W_; A=np.asarray(im).astype(float); w=np.asarray(Image.fromarray((a*255).astype('u1')).resize(im.size),float)/255; dx,dy=int(round(-40*s)),int(round(75*s)); B=np.roll(A,(-dy,-dx),(0,1)); w=w[...,None] if A.ndim==3 else w; Image.fromarray((A*(1-w)+B*w).round().astype('u1'),im.mode).save(O+n+'.webp',quality=ql,method=4)
+    print('補頭頂',m.sum(),'像素')
+crown()

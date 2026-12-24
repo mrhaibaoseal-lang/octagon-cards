@@ -1,6 +1,7 @@
 """新身體 → GLB：沿用原本的骨架節點，Body 換成新身體（自己的綁定矩陣，手腳張開）。python3 glb_n.py 輸出.glb"""
-import numpy as np,json,struct,sys
-b=open('site/m.glb','rb').read(); n=struct.unpack('<I',b[12:16])[0]; J=json.loads(b[20:20+n]); B=bytearray(b[28+n:]); lo=np.load('/tmp/bodies/lo.npz'); ix=json.load(open('site/nb.json')); nm=[J['nodes'][j]['name'].replace('mixamorig:','') for j in J['skins'][0]['joints']]; bn=[x.replace('mixamorig','').strip(':') for x in ix['bones']]; mp=np.array([nm.index(x) for x in bn],'u1')
+import numpy as np,json,struct,sys,os
+K=os.environ.get('FT','m')
+b=open(f'site/{K}.glb','rb').read(); n=struct.unpack('<I',b[12:16])[0]; J=json.loads(b[20:20+n]); B=bytearray(b[28+n:]); lo=np.load(f'/tmp/bodies/lo_{K}.npz'); ix=json.load(open(f'site/nb_{K}.json')); nm=[J['nodes'][j]['name'].replace('mixamorig:','') for j in J['skins'][0]['joints']]; bn=[x.replace('mixamorig','').strip(':') for x in ix['bones']]; mp=np.array([nm.index(x) for x in bn],'u1')
 def acc(a,ct,ty,tgt=None,mm=False):
     B.extend(b'\0'*(-len(B)%4)); v=dict(buffer=0,byteOffset=len(B),byteLength=a.nbytes); 
     if tgt: v['target']=tgt
