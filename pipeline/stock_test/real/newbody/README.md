@@ -18,6 +18,12 @@
 - `shoulderShape`：把肩膀彎曲程度拉回綁定姿勢、限制最小厚度（`SMIN`）；手抬高時把斜方肌和三角肌之間的溝填平（`VF`），不填肩頭會變尖凸。
 - 新舊皮膚的交界只在 `fighter.py` 定義（`neck`、`front`、`top`），`n3.py`、`n4.py`、`export_n.py` 都讀它。
 
+## 換上照片做的頭（Makhachev 已換，Topuria 待做）
+1. 頭先照 `pipeline/fighter/README.md`「高解析照片貼圖」做好（設定 `configs/makhachev_real.json`，臉型倍率 1.0）。
+2. `newhead.py 代號` 把 `bold.glb` 裝到共用骨架，`head_photo.py 代號` 把照片貼圖轉成 `代號r_Head／HeadN／Hair`，眼珠另存 `代號r_Eye`。設定是 `newhead.json`（執行時放 `/tmp/nh/body.json`）。
+3. `hd.js` 的 `REAL` 加代號。原始檔備份在專案檔案 `fighters/makhachev_work/photo_v3/`。
+- 後頸髒塊的根源是環境遮蔽把頭的淡出層和身體兩層皮膚的落差當成凹凸：淡出的三角形不寫深度就好，貼圖和法線都沒壞。查這類問題用逐項關掉的方式最快（關遮蔽、關某一層、關某盞燈）。
+
 ## 檢查
 - `shm.cjs 動作@秒 …` 肩膀最扁處，要 ≥ 0.90（兩人八招 256 個取樣最低 0.92）。`eight.sh`、`../joints.cjs` 近拍；脖子要用 0.3 公尺的大小看，0.6 看不到裂片：`neck44.cjs`（一次多格）、`sep.cjs`（拆開看頭、新皮膚、舊脖子哪一片壞）。改過脖子要把所有動作都拍一輪。
 - `tune.cjs` 同鏡頭比多組參數（要 `DEV=1` build）。`flt.cjs` 躺地時背部離地。`ui_n.cjs` 手機畫面。`fps.cjs` 每格運算（容器內舊 21、新 35 毫秒，只能比相對）。

@@ -1,0 +1,21 @@
+{
+ "m": {
+  "name": "MAKHACHEV",
+  "base": "m",
+  "base_file": "/tmp/nh/m0.glb",
+  "bold": "/tmp/hm/v3/bold.glb",
+  "sc": [
+   0.94,
+   0.97,
+   0.95
+  ],
+  "head": 1.0,
+  "skin": [
+   67.5,
+   13.2,
+   19.5
+  ],
+  "hairlen": 0.9,
+  "beardlen": 1.0
+ }
+}
