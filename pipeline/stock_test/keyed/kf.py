@@ -65,12 +65,12 @@ class Rig:
             s.A[sd+'Shoulder']=s.B[s.i[sd+'Shoulder']].T@s.B[s.i['Spine2']]@s.A['Spine2']
         s.len={n:np.linalg.norm(s.t[s.i[c]]) for n,c in(('LeftUpLeg','LeftLeg'),('LeftLeg','LeftFoot'),('RightUpLeg','RightLeg'),('RightLeg','RightFoot'),('LeftArm','LeftForeArm'),('LeftForeArm','LeftHand'),('RightArm','RightForeArm'),('RightForeArm','RightHand'))}
         s.rel=lambda c,p: s.B[s.i[p]].T@s.B[s.i[c]]
-        s.ch={'Hips':'Spine','Spine2':'Neck','LeftUpLeg':'LeftLeg','RightUpLeg':'RightLeg','LeftLeg':'LeftFoot','RightLeg':'RightFoot','Head':None,'LeftArm':'LeftForeArm','RightArm':'RightForeArm'}
+        s.ch={'Hips':'Spine','Spine':'Spine1','Spine2':'Neck','LeftUpLeg':'LeftLeg','RightUpLeg':'RightLeg','LeftLeg':'LeftFoot','RightLeg':'RightFoot','Head':None,'LeftArm':'LeftForeArm','RightArm':'RightForeArm'}
         s.rc={}; s.V0=s.mesh(s.bp,s.B)/S_
     def skin(s,bone,al,d): # 皮膚離骨頭多遠（從模型量）
         k=(bone,round(al,2),tuple(np.round(d,2)))
         if k not in s.rc:
-            R=s.B[s.i[bone]]@s.A[bone]; p=s.bp[s.i[bone]]; L=.24 if bone in('Head',) else np.linalg.norm(s.t[s.i[s.ch[bone]]]); ax=np.array([0,1,0]) if bone in('Hips','Spine2','Head') else np.array([0,-1,0])
+            R=s.B[s.i[bone]]@s.A[bone]; p=s.bp[s.i[bone]]; L=.24 if bone in('Head',) else np.linalg.norm(s.t[s.i[s.ch[bone]]]); ax=np.array([0,1,0]) if bone in('Hips','Spine','Spine2','Head') else np.array([0,-1,0])
             near={'Hips':('Hips','Spine','LeftUpLeg','RightUpLeg'),'Spine2':('Spine2','Spine1','LeftShoulder','RightShoulder','Neck')}.get(bone,(bone,)); m=np.isin(s.dom,near); v=(s.V0[m]-p)@R-ax*al*L; h=np.abs(v@ax)<.035; v=v[h]; v-=np.outer(v@ax,ax); r=np.linalg.norm(v,axis=1); c=(v@un(d))/(r+1e-9); q=r[c>.93]; s.rc[k]=float(np.percentile(q,85)) if len(q)>3 else (float(np.percentile(r,50)) if len(r) else .06)
         return s.rc[k]
     def fk(s,G): # G：骨頭世界旋轉；回傳位置
@@ -123,7 +123,7 @@ def solve(rig,K,t,log=None,ref=False):
     def tgt(x):
         kind=x[0]
         if kind=='w': return np.array(x[1],float)
-        _,who,bone,al,d,gap=x; o=O[who]; R=o['R'][rig.i[bone]]@rig.A[bone]; q=o['p'][rig.i[bone]]; c=rig.ch.get(bone); L=.24 if bone=='Head' else np.linalg.norm(rig.t[rig.i[c]]); ax=np.array([0,1,0]) if bone in('Hips','Spine2','Head') else np.array([0,-1,0])
+        _,who,bone,al,d,gap=x; o=O[who]; R=o['R'][rig.i[bone]]@rig.A[bone]; q=o['p'][rig.i[bone]]; c=rig.ch.get(bone); L=.24 if bone=='Head' else np.linalg.norm(rig.t[rig.i[c]]); ax=np.array([0,1,0]) if bone in('Hips','Spine','Spine2','Head') else np.array([0,-1,0])
         d=un(d); return (q+R@(ax*al*L+d*(rig.skin(bone,al,d)+gap)))*S_
     def dirv(v,o): # 方向：直接給世界向量，或 (誰,骨頭,向量)
         return O[v[0]]['R'][rig.i[v[1]]]@rig.A[v[1]]@np.array(v[2],float) if isinstance(v[0],int) and isinstance(v[1],str) else np.array(v,float)
@@ -184,6 +184,13 @@ def core(rig,O):
         P=X[i*4:i*4+4]; w=wind(P,M[1-i],rig.fw)>.5
         for n,x in zip(('頭','胸','腰','骨盆'),w):
             if x: r.append((f"{'紅藍'[i]}{n}→對方",99))
+    # 只量頭心會漏掉「額頭、臉插進對方肩膀」：再抽樣頭皮的點
+    if not hasattr(rig,'hv'): rig.hv=np.where(rig.dom=='Head')[0][::25]
+    for i in(0,1):
+        H=M[i][rig.hv]; j=M[1-i]
+        if ((H>j.min(0))&(H<j.max(0))).all(1).any():
+            x=(wind(H,j,rig.fw)>.5).mean()*100
+            if x>12: r.append((f"{'紅藍'[i]}頭皮→對方",round(x)))
     low=[m[:,1].min()*100 for m in M]
     return r,low,M
 def bake(rig,K,T,name,meta):
