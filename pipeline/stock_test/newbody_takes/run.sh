@@ -15,3 +15,4 @@ node dumpn.cjs dn2.json; python3 rom.py dn2.json; python3 slide.py dn2.json   # 
 # 手：兩拳黏在一起、挨打沒反應的時段改成架勢／抱頭／護肚子；高踢抬頭；重擺的手臂平滑
 node dumpn.cjs dh.json; cp site/duo_takes.json x.json; python3 guard.py x.json dh.json site/duo_takes.json; node dumpn.cjs dh2.json; cp site/duo_takes.json x.json; python3 soft.py x.json dh2.json site/duo_takes.json; node dumpn.cjs dh3.json; python3 rom.py dh3.json
 cp site/duo_takes.json takes_done.json; for k in ck/*_[mt]; do cat $k; done
+node dumpn.cjs dh3.json; cp site/duo_takes.json x.json; python3 gaze.py x.json dh3.json site/duo_takes.json high_m:0.08-1.2 high_t:0.08-1.2 feint_m:0.85-3 feint_t:0.85-3; node dumpn.cjs dh4.json; python3 rom.py dh4.json   # 頭轉回去看對手
