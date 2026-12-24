@@ -18,6 +18,8 @@ s=sub(s,('R.render(SB, cam)','draw()',s.count('R.render(SB, cam)')),
  ("window.__g = {","window.__g = {"+(" tune: s => eval(s)," if os.environ.get("DEV") else "")+" style: setStyle, body: setBody, shn: v => { SITR = v; }, HL, get FACE() { return FACE; },",1))
 # 喉嚨的法線：手繪版故意不讓它朝下，寫實打光會變成亮斑；平滑範圍放大，下巴到脖子的明暗才連續
 s=sub(s,('rest, S = .022','rest, S = .05',1),('Math.max(o.y, .24)','Math.max(o.y, -.15)',1))
+# 手指資料每格有 10 個數字（左右手各 5 指）；舊的讀法當成 2 個，會讀到別格的手指，手型亂跳
+s=sub(s,('L1(A.g, x, 2, j)','(A.g.length > D.n * 5 ? L1(A.g, x, 10, j * 5 + k) : L1(A.g, x, 2, j))',1))
 open(S+'y2app.js','w').write(s)
 h=open(S+'dr.html').read(); i=h.index('<header>'); j=h.index('</header>')+9
 HUD='''<div class="st" role="group" aria-label="畫面風格"><button data-y="3" data-b="1">新身體</button><button data-y="3" data-b="0">舊身體</button><button data-y="1">2000 年</button></div><div id="hud" aria-hidden="true"><div class="p"><img id="f0" alt=""><div><b id="n0"></b><i><u id="l0"></u><s id="h0"></s></i></div></div><div class="t"><em>ROUND 1</em><strong id="tm">5:00</strong></div><div class="p r"><img id="f1" alt=""><div><b id="n1"></b><i><u id="l1"></u><s id="h1"></s></i></div></div></div><div id="ko" aria-hidden="true">K.O.</div>'''
