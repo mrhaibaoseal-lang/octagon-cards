@@ -26,3 +26,25 @@ def breathe(K,t0,T):
             k[n]=b+out
     return K
 def nape2(t,s,al=.72): return (t,('b',0,'Spine2',al,(-.9,0,-.6*s),.035),(1,'Spine2',(.1,-.3,1.*s)),(0,'Spine2',(-.15,-.9,.45*s)),(0,'Spine2',(.8,0,.6*s)),.7)
+
+def adj(K,TW):
+    """套用 tune.py 找到的小幅修正：每項是 (誰,欄位,t0,t1,{第幾個數:加多少})"""
+    import copy
+    K=copy.deepcopy(K)
+    for w,f,t0,t1,D in TW:
+        f0,_,sub=f.partition('.'); L=K[w][f0]
+        for i,k in enumerate(L):
+            if not t0-1e-6<=k[0]<=t1+1e-6: continue
+            k=list(k)
+            if not sub: v=[float(q) for q in np.ravel(k[1])]
+            elif sub=='e': st=isinstance(k[2][1],str); v=list(map(float,k[2][-1] if st else k[2]))
+            else:
+                q=list(k[1]); 
+                if q[0]!='b': continue
+                j={'p':4,'g':5,'a':3}[sub]; v=list(map(float,q[j])) if sub=='p' else [float(q[j])]
+            for z,x in D.items(): v[z]+=x
+            if not sub: k[1]=tuple(v)
+            elif sub=='e': k[2]=(*k[2][:-1],tuple(v)) if st else tuple(v)
+            else: q[j]=tuple(v) if sub=='p' else v[0]; k[1]=tuple(q)
+            L[i]=tuple(k)
+    return K

@@ -123,6 +123,8 @@ def solve(rig,K,t,log=None,ref=False):
     def tgt(x):
         kind=x[0]
         if kind=='w': return np.array(x[1],float)
+        if kind=='a': # 抓在別人的前臂上：(誰,左右,沿前臂比例,方向（那人胸口座標）,離骨頭多遠)
+            _,who,sd,al,d,gap=x; o=O[who]; e,q=[o['p'][rig.i[sd+z]] for z in('ForeArm','Hand')]; return (e+(q-e)*al)*S_+o['R'][rig.i['Spine2']]@rig.A['Spine2']@un(d)*gap
         _,who,bone,al,d,gap=x; o=O[who]; R=o['R'][rig.i[bone]]@rig.A[bone]; q=o['p'][rig.i[bone]]; c=rig.ch.get(bone); L=.24 if bone=='Head' else np.linalg.norm(rig.t[rig.i[c]]); ax=np.array([0,1,0]) if bone in('Hips','Spine','Spine2','Head') else np.array([0,-1,0])
         d=un(d); return (q+R@(ax*al*L+d*(rig.skin(bone,al,d)+gap)))*S_
     def dirv(v,o): # 方向：直接給世界向量，或 (誰,骨頭,向量)
