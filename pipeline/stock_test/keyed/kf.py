@@ -26,6 +26,7 @@ def slerp(a,b,t):
     ax=np.array([r[2,1]-r[1,2],r[0,2]-r[2,0],r[1,0]-r[0,1]]); return a@rot(ax,g*t)
 class Rig:
     def __init__(s,path,bones):
+        path,_,sc=path.partition('@'); s.S=np.array([float(x) for x in sc.split(':')]) if sc else S_ # 這位選手的整體縮放：m.glb@.94:.97:.95，沒寫用預設
         b=open(path,'rb').read(); L=struct.unpack('<I',b[12:16])[0]; g=json.loads(b[20:20+L]); o=20+L; B=b[o+8:]; N=g['nodes']
         def acc(i):
             a=g['accessors'][i]; v=g['bufferViews'][a['bufferView']]; c={'SCALAR':1,'VEC3':3,'VEC4':4,'VEC2':2,'MAT4':16}[a['type']]; T={5126:'<f4',5123:'<u2',5121:'u1',5125:'<u4'}[a['componentType']]
@@ -69,7 +70,7 @@ class Rig:
         s.len={n:np.linalg.norm(s.t[s.i[c]]) for n,c in(('LeftUpLeg','LeftLeg'),('LeftLeg','LeftFoot'),('RightUpLeg','RightLeg'),('RightLeg','RightFoot'),('LeftArm','LeftForeArm'),('LeftForeArm','LeftHand'),('RightArm','RightForeArm'),('RightForeArm','RightHand'))}
         s.rel=lambda c,p: s.B[s.i[p]].T@s.B[s.i[c]]
         s.ch={'Hips':'Spine','Spine':'Spine1','Spine2':'Neck','LeftUpLeg':'LeftLeg','RightUpLeg':'RightLeg','LeftLeg':'LeftFoot','RightLeg':'RightFoot','Head':None,'LeftArm':'LeftForeArm','RightArm':'RightForeArm'}
-        s.rc={}; s.V0=s.mesh(s.bp,s.B)/S_
+        s.rc={}; s.V0=s.mesh(s.bp,s.B)/s.S
     def skin(s,bone,al,d): # 皮膚離骨頭多遠（從模型量）
         k=(bone,round(al,2),tuple(np.round(d,2)))
         if k not in s.rc:
@@ -88,7 +89,7 @@ class Rig:
     def mesh(s,p,R):
         M=np.array([[(np.c_[R[k],p[k]]@I[k]) for k in range(len(s.J))] for I in s.IBs]); h=np.c_[s.V,np.ones(len(s.V))]; o=np.zeros((len(s.V),3))
         for c in range(4): o+=s.W[:,c:c+1]*np.einsum('nij,nj->ni',M[s.SK,s.JJ[:,c]],h)
-        return o*S_
+        return o*s.S
 def pchip(T,Y,t):
     T=np.asarray(T,float); Y=np.asarray(Y,float)
     if len(T)==1: return Y[0]
@@ -108,14 +109,15 @@ def ankle(L,F): # 腳掌相對小腿轉過頭時，拉回真人腳踝的範圍�
     a,b,c=np.clip(t,-42,42)*g,np.clip(x,-41,63)*h,np.clip(z,-33,33)*h
     if abs(a-t)+abs(b-x)+abs(c-z)<1e-6: return np.eye(3)
     return L@ZX@(Rot.from_rotvec([b,0,c],degrees=True)*Rot.from_euler('y',a,degrees=True)).as_matrix()@ZX@F.T
+pair=lambda r:tuple(r) if isinstance(r,(list,tuple)) else (r,r) # 兩個人可以是不同身體：[紅方 Rig, 藍方 Rig]
 def solve(rig,K,t,log=None,ref=False,body_only=False):
     """K[i]：每個人的關鍵格。先算兩人的軀幹和腿，再算手（手可貼在任何人的任何骨頭上）"""
-    O=[]
+    O=[]; RG=pair(rig)
     for i,k in enumerate(K):
-        R={}; A=rig.A; hp=ch(k['P'],t); Rp=body(*ch(k['Pd'],t)); Rc=body(*ch(k['C'],t)); Rh=body(*ch(k['H'],t)); RX=None
+        rig=RG[i]; R={}; A=rig.A; hp=ch(k['P'],t); Rp=body(*ch(k['Pd'],t)); Rc=body(*ch(k['C'],t)); Rh=body(*ch(k['H'],t)); RX=None
         if 'RX' in k: # 整個人繞 x 軸滾：(角度, 軸心 y, 軸心 z, 滾完軸心在 y, z)；骨盆、胸、頭、腳、膝蓋方向都寫滾之前的樣子
             x=ch(k['RX'],t); RX=rot([1,0,0],x[0]); mv=lambda q:RX@(np.asarray(q,float)-[0,x[1],x[2]])+[0,x[3],x[4]]; hp=mv(hp); Rp,Rc,Rh=RX@Rp,RX@Rc,RX@Rh
-        p0=hp/S_
+        p0=hp/rig.S
         R['Hips']=Rp@A['Hips'].T
         bS=[rig.rel(n,'Hips') for n in('Spine','Spine1','Spine2')]; c0=R['Hips']@bS[2]; c1=Rc@A['Spine2'].T
         for n,w,b in zip(('Spine','Spine1','Spine2'),(.33,.7,1),bS): R[n]=slerp(c0,c1,w)@bS[2].T@b
@@ -126,7 +128,7 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
         for s in('Left','Right'):
             f=ch(k['F'+s[0]],t); a=p[rig.i[s+'UpLeg']]; pole=ch(k['K'+s[0]],t); fp=f[:3]
             if RX is not None: pole=RX@pole; fp=mv(fp)
-            kn,an,m=limb(a,None,fp/S_,rig.len[s+'UpLeg'],rig.len[s+'Leg'],pole); miss[s+'腿']=m
+            kn,an,m=limb(a,None,fp/rig.S,rig.len[s+'UpLeg'],rig.len[s+'Leg'],pole); miss[s+'腿']=m
             for n,u,v in((s+'UpLeg',a,kn),(s+'Leg',kn,an)):
                 d=un(v-u); h=un(np.cross(kn-a,an-kn)); 
                 if np.linalg.norm(np.cross(un(kn-a),un(an-kn)))<.03: h=un(np.cross(d,-un(pole)))
@@ -142,26 +144,26 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
     def tgt(x,O=None):
         kind=x[0]; O=top if O is None else O
         if kind=='c': # 某人骨頭座標裡的一點（公尺；前,上,左），站架、舉拳這種沒碰到東西的手用
-            _,who,v=x; o=O[who]; return o['p'][rig.i['Spine2']]*S_+o['R'][rig.i['Spine2']]@rig.A['Spine2']@np.array(v,float)
+            _,who,v=x; o=O[who]; rig=RG[who]; return o['p'][rig.i['Spine2']]*rig.S+o['R'][rig.i['Spine2']]@rig.A['Spine2']@np.array(v,float)
         if kind=='f': # 停在某一刻的位置：拳頭打中後不跟著對方的頭跑
-            c=rig.__dict__.setdefault('frz',{}); k=(id(K[0]),x[1])
-            if k not in c: c[k]=solve(rig,K,x[1],body_only=True)
+            c=RG[0].__dict__.setdefault('frz',{}); k=(id(K[0]),x[1])
+            if k not in c: c[k]=solve(RG,K,x[1],body_only=True)
             return tgt(x[2],c[k])
         if kind=='e': # 肘擊：(手肘落點, 前臂方向)，換算成手腕位置
-            return tgt(x[1],O)+un(dirv(x[2],None,O))*rig.len['LeftForeArm']*.925
+            return tgt(x[1],O)+un(dirv(x[2],None,O))*RG[0].len['LeftForeArm']*.925
         if kind=='w': return np.array(x[1],float)
         if kind=='a': # 抓在別人的前臂上：(誰,左右,沿前臂比例,方向（那人胸口座標）,離骨頭多遠)
-            _,who,sd,al,d,gap=x; o=O[who]; e,q=[o['p'][rig.i[sd+z]] for z in('ForeArm','Hand')]; return (e+(q-e)*al)*S_+o['R'][rig.i['Spine2']]@rig.A['Spine2']@un(d)*gap
-        _,who,bone,al,d,gap=x; o=O[who]; R=o['R'][rig.i[bone]]@rig.A[bone]; q=o['p'][rig.i[bone]]; c=rig.ch.get(bone); L=.24 if bone=='Head' else np.linalg.norm(rig.t[rig.i[c]]); ax=np.array([0,1,0]) if bone in('Hips','Spine','Spine2','Head') else np.array([0,-1,0])
-        d=un(d); return (q+R@(ax*al*L+d*(rig.skin(bone,al,d)+gap)))*S_
+            _,who,sd,al,d,gap=x; o=O[who]; rig=RG[who]; e,q=[o['p'][rig.i[sd+z]] for z in('ForeArm','Hand')]; return (e+(q-e)*al)*rig.S+o['R'][rig.i['Spine2']]@rig.A['Spine2']@un(d)*gap
+        _,who,bone,al,d,gap=x; o=O[who]; rig=RG[who]; R=o['R'][rig.i[bone]]@rig.A[bone]; q=o['p'][rig.i[bone]]; c=rig.ch.get(bone); L=.24 if bone=='Head' else np.linalg.norm(rig.t[rig.i[c]]); ax=np.array([0,1,0]) if bone in('Hips','Spine','Spine2','Head') else np.array([0,-1,0])
+        d=un(d); return (q+R@(ax*al*L+d*(rig.skin(bone,al,d)+gap)))*rig.S
     def dirv(v,o,O=None): # 方向：直接給世界向量，或 (誰,骨頭,向量)
         O=top if O is None else O
-        return O[v[0]]['R'][rig.i[v[1]]]@rig.A[v[1]]@np.array(v[2],float) if isinstance(v[0],int) and isinstance(v[1],str) else np.array(v,float)
+        return O[v[0]]['R'][RG[v[0]].i[v[1]]]@RG[v[0]].A[v[1]]@np.array(v[2],float) if isinstance(v[0],int) and isinstance(v[1],str) else np.array(v,float)
     for i,k in enumerate(K):
-        o=O[i]; R=o['g']['R']; A=rig.A; o['fg']={}
+        rig=RG[i]; o=O[i]; R=o['g']['R']; A=rig.A; o['fg']={}
         for s in('Left','Right'):
             H=k['H'+s[0]]; T=[h[0] for h in H]; j=min(max(np.searchsorted(T,t,'right')-1,0),len(T)-1); n=min(j+1,len(T)-1); w=0 if n==j else np.clip((t-T[j])/(T[n]-T[j]),0,1); w=w*w*(3-2*w)
-            mix=lambda f:(1-w)*f(H[j])+w*f(H[n]); wp=mix(lambda h:tgt(h[1]))/S_; sa=rig.fk(o['g'])[0][rig.i[s+'Arm']]*S_; el=mix(lambda h:un(tgt(h[1][2][1] if h[1][0]=='f' else h[1][1])-sa) if h[2]=='e' else un(dirv(h[2],o))); o['fg'][s]=mix(lambda h:np.array(h[5] if hasattr(h[5],'__len__') else [h[5]]*5,float))
+            mix=lambda f:(1-w)*f(H[j])+w*f(H[n]); wp=mix(lambda h:tgt(h[1]))/rig.S; sa=rig.fk(o['g'])[0][rig.i[s+'Arm']]*rig.S; el=mix(lambda h:un(tgt(h[1][2][1] if h[1][0]=='f' else h[1][1])-sa) if h[2]=='e' else un(dirv(h[2],o))); o['fg'][s]=mix(lambda h:np.array(h[5] if hasattr(h[5],'__len__') else [h[5]]*5,float))
             sh=rig.i[s+'Shoulder']; ar=rig.i[s+'Arm']; p,Rw=rig.fk(o['g']); a=p[ar]; c=p[sh]; reach=(rig.len[s+'Arm']+rig.len[s+'ForeArm']); d=np.linalg.norm(wp-a); ax=np.cross(un(a-c),un(wp-c)); ang=np.degrees(np.arcsin(min(1,np.linalg.norm(ax)))); amt=min(25,ang)*np.clip((d/reach-.55)/.4,0,1)
             if amt>.1: R[s+'Shoulder']=rot(ax,amt)@R[s+'Shoulder']
             p,Rw=rig.fk(o['g']); a=p[ar]; e,wr,m=limb(a,None,wp,rig.len[s+'Arm'],rig.len[s+'ForeArm'],el); o['miss'][s+'手']=m
@@ -180,7 +182,7 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
                 tb,Hb=hand(H[n]); r=rig.__dict__.setdefault('handref',{}); q2=[]
                 for m,tw,HH,g2 in((j,ta,Ha,1-w),(n,tb,Hb,w)):
                     key=(id(H),m)
-                    if key not in r: r[key]=solve(rig,K,T[m],ref=True)[i]['hr'][s]
+                    if key not in r: r[key]=solve(RG,K,T[m],ref=True)[i]['hr'][s]
                     t0,D0=r[key]; u=np.clip((g2-.5)/.5,0,1); u=u*u*(3-2*u); dt=(tw-t0+180)%360-180
                     q2.append((t0+u*dt,Hn@slerp(D0,Hn.T@HH,u)))
                 (ta,Ha),(tb,Hb)=q2
@@ -200,45 +202,49 @@ def inside(P,V,F,T): # 先用最近的頂點篩掉離皮膚 14 公分以上的�
     if near.any(): r[near]=wind(P[near],V,F)>.5
     return r
 def core(rig,O):
-    if not hasattr(rig,'fw'): d=rig.dom[rig.F[:,0]]; h=np.char.find(d.astype(str),'Hand')>=0; rig.fw=rig.F[~h]; rig.fo=rig.F[np.array([any(x in q for x in('Hips','Spine','Neck','Head','UpLeg')) and 'Hand' not in q or q.endswith('Leg') for q in d])]
-    M=[rig.mesh(o['p'],o['R']) for o in O]; r=[]
+    RG=pair(rig)
+    for rig in RG:
+      if not hasattr(rig,'fw'): d=rig.dom[rig.F[:,0]]; h=np.char.find(d.astype(str),'Hand')>=0; rig.fw=rig.F[~h]; rig.fo=rig.F[np.array([any(x in q for x in('Hips','Spine','Neck','Head','UpLeg')) and 'Hand' not in q or q.endswith('Leg') for q in d])]
+    M=[RG[i].mesh(o['p'],o['R']) for i,o in enumerate(O)]; r=[]
     from scipy.spatial import cKDTree
     TR=[cKDTree(m[::2]) for m in M]
     for i,o in enumerate(O):
         for s,z in(('Left','左'),('Right','右')):
             for n,a,b,st in(('上臂','Arm','ForeArm',.6),('前臂','ForeArm','Hand',0),('手','Hand','HandMiddle1',0),('大腿','UpLeg','Leg',.3),('小腿','Leg','Foot',0)):
-                P,Q=[o['p'][rig.i[s+x]]*S_ for x in(a,b)]; L=np.linalg.norm(Q-P)*100
+                P,Q=[o['p'][rig.i[s+x]]*RG[i].S for x in(a,b)]; L=np.linalg.norm(Q-P)*100
                 for who in(i,1-i):
                     if who==i and n in('大腿','小腿'): continue
                     a0=st if who==i else .1; X=P+(Q-P)*(a0+(1-a0)*(np.arange(6)+.5)/6)[:,None]; lo,hi=M[who].min(0),M[who].max(0)
                     if ((X<lo)|(X>hi)).any(1).all(): continue
-                    w=inside(X,M[who],rig.fo if who==i else rig.fw,TR[who])
+                    w=inside(X,M[who],RG[who].fo if who==i else RG[who].fw,TR[who])
                     if w.any(): r.append((f"{'紅藍'[i]}{z}{n}→{'自己' if who==i else '對方'}",round(w.mean()*(1-a0)*L)))
         # 頭心、胸、骨盆離對方身體
-    X=np.array([O[i]['p'][rig.i[n]]*S_ for i in(0,1) for n in('Head','Spine2','Spine','Hips')])
+    X=np.array([O[i]['p'][rig.i[n]]*RG[i].S for i in(0,1) for n in('Head','Spine2','Spine','Hips')])
     for i in(0,1):
-        P=X[i*4:i*4+4]; w=inside(P,M[1-i],rig.fw,TR[1-i])
+        P=X[i*4:i*4+4]; w=inside(P,M[1-i],RG[1-i].fw,TR[1-i])
         for n,x in zip(('頭','胸','腰','骨盆'),w):
             if x: r.append((f"{'紅藍'[i]}{n}→對方",99))
     # 只量頭心會漏掉「額頭、臉插進對方肩膀」：再抽樣頭皮的點
-    if not hasattr(rig,'hv'): rig.hv=np.where(rig.dom=='Head')[0][::25]
+    for rig in RG:
+      if not hasattr(rig,'hv'): rig.hv=np.where(rig.dom=='Head')[0][::25]
     for i in(0,1):
-        H=M[i][rig.hv]; j=M[1-i]
+        H=M[i][RG[i].hv]; j=M[1-i]
         if ((H>j.min(0))&(H<j.max(0))).all(1).any():
-            x=inside(H,j,rig.fw,TR[1-i]).mean()*100
+            x=inside(H,j,RG[1-i].fw,TR[1-i]).mean()*100
             if x>12: r.append((f"{'紅藍'[i]}頭皮→對方",round(x)))
     low=[m[:,1].min()*100 for m in M]
     return r,low,M
 def bake(rig,K,T,name,meta):
-    n=int(round(T*60))+1; f=[dict(q=[],p=[],g=[],st=[]) for _ in K]; X=[]
+    RG=pair(rig); n=int(round(T*60))+1; f=[dict(q=[],p=[],g=[],st=[]) for _ in K]; X=[]
     for t in range(n):
-        O=solve(rig,K,t/60); X.append(O)
+        O=solve(RG,K,t/60); X.append(O)
         for i,o in enumerate(O):
+            rig=RG[i]
             for b in rig.keys:
                 k=rig.i[b]; q=m2q(o['R'][k] if rig.par[k]<0 else o['R'][rig.par[k]].T@o['R'][k]); j=len(f[i]['q'])-len(rig.keys)*4
                 if j>=0 and np.dot(q,f[i]['q'][j:j+4])<0: q=-q
                 f[i]['q']+=[round(float(x)*1e4,1) for x in q]
             f[i]['st'].append(round(float(ch(K[i]['ST'],t/60)[0]),3) if 'ST' in K[i] else 0)
             f[i]['p']+=[round(float(x),4) for x in o['g']['p']]; f[i]['g']+=[round(float(x)*100) for s in('Left','Right') for x in o['fg'][s]]
-    c=[np.mean([o['p'][rig.i['Hips']]*S_ for o in O],0) for O in X]; z=[0]*n
+    c=[np.mean([o['p'][RG[i].i['Hips']]*RG[i].S for i,o in enumerate(O)],0) for O in X]; z=[0]*n
     return dict(meta,n=n,th=z,c=[0]*(2*n),name=name,raw=1,mat=1,f=f),X

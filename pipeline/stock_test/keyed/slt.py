@@ -1,5 +1,5 @@
 from cln import *
-import dbl
+import dblold as dbl
 # 單腿抱摔：紅潛下去抱住藍的前腳，站起來把腿抬高，推著藍單腳跳兩步，再壓上去把人摔倒
 d=.72; T=3.4; a,b=dbl.K
 pre=lambda k,n,t1: [x for x in k[n] if x[0]<=t1]

@@ -14,6 +14,9 @@ def grid(a): g = np.zeros((S, S) + a.shape[1:], np.float32); g[ys, xs] = a; retu
 def blur(a, s): return GF(grid(a), s)[ys, xs]
 noise = lambda s: (lambda n: n / n.std())(GF(rg.normal(size=(S, S)), s))[ys, xs]
 use = PH.get('use', [[0, 1.], [1, 1.], [2, 1.]]); d, w = pf.project(tri, W, T, use, PH.get('wide', 150), 1., PH.get('dark')); uh = PH.get('hair', use); dh, wh = (d, w) if uh == use else pf.project(tri, W, T, uh, PH.get('wide', 150), 1., PH.get('dark'))
+if PH.get('mirror'):        # 側面照只有一邊：另一邊拍不到的地方借鏡像
+    from scipy.spatial import cKDTree
+    i_ = np.where((w < .6) & (np.abs(p[:, 0]) > .02) & (q[:, 1] < PH['mirror']))[0]; _, k_ = cKDTree(p[::2]).query(p[i_] * [-1, 1, 1], eps=.3, workers=4); k_ *= 2; g_ = np.zeros(len(p)); g_[i_] = np.maximum(w[k_] - w[i_], 0); D_ = d.copy(); D_[i_] = d[k_]; g_ = np.clip(blur(g_, 6), 0, 1); t_ = (g_ / np.maximum(g_ + np.clip(w, 0, 1), 1e-3))[:, None]; d = d * (1 - t_) + D_ * t_; w = np.clip(w + g_, 0, 1)
 if PH.get('neck'): nk_ = ss(PH['neck'][0], PH['neck'][1], q[:, 1] - .045 * ss(.055, .02, q[:, 2]) * (q[:, 1] < .25)); w = w * nk_; wh = wh * nk_    # 肩上有腰帶、衣領時，這個高度以下不用照片
 if PH.get('dark'):          # 鬍子下緣以下是脖子：照片裡下巴的影子不是鬍子，不用
     BQ = CF['beard']; tq = np.degrees(np.arctan2(np.abs(q[:, 0]), q[:, 2] - .030)); bq = np.interp(tq, BQ['deg'], BQ['bottom_y']); nk_ = np.where((q[:, 1] < .262) & (tq > 20), ss(bq - .010, bq - .001, q[:, 1]), 1.); w = w * nk_; wh = wh * nk_
@@ -22,6 +25,7 @@ base = np.tile(rm, (len(p), 1)).astype(float); r2 = lambda c, s: np.exp(-((np.c_
 red = r2(lm[30], .016) + .8 * r2(np.r_[abs(lm[46, 0]), lm[30, 1], lm[46, 2]], .024); base[:, 1] += 3 * red; base[:, 0] -= 1.5 * red; base[:, 0] += .7 * noise(1.) + 1.0 * noise(7)
 # 照片拍不到的地方（下巴底、頸側）：照鬍渣密度補短鬍
 st = np.maximum(bm, blur(bm, 16)) * (1 - np.clip(w, 0, 1)) * (np.clip(.95 + .10 * noise(1.2), 0, 1.4) if PH.get('dark') else np.clip(.75 + .35 * noise(.8), 0, 1.4)); beard = np.array(PH.get('beard', [22, 5, 7])); base += (beard - base) * np.clip(st * PH.get('under', .8), 0, .9)[:, None]
+if PH.get('strand'): sn_ = GF(rg.normal(size=(S, S)), (3.2, .8))[ys, xs]; base[:, 0] += PH['strand'] * sn_ / sn_.std() * np.clip(st, 0, 1)    # 補的鬍子加一根根的明暗，不然是一整片平塗
 sc_ = np.clip(sc if sc.max() > 0 else hair, 0, 1) ** PH.get('fade', 1.); hb = blur(ss(0, .1, sc_), 36) if uh != use else 0 * w    # 靠近頭髮的皮膚只用髮型相同的照片
 d = d * (1 - hb)[:, None] + dh * hb[:, None]; w = np.clip(w, 0, 1) * (1 - hb) + np.clip(wh, 0, 1) * hb; P_ = lm[np.r_[17:68]]; far = ss(.010, .026, np.min(np.stack([((p - c) ** 2).sum(1) for c in P_]), 0) ** .5) * (1 - .85 * ss(.15, .5, bm))    # 臉頰、額頭：照片裡的大塊明暗是打光，不是膚色，減輕；五官和鬍渣照留
 soft = np.stack([blur(d[:, c] * w, 14) for c in range(3)], 1) / (blur(w, 14)[:, None] + 1e-3); mane = blur(ss(-16, -30, d[:, 0]) * ss(0, .3, w), 8) if PH.get('dark') else 0.; far = far * (1 - mane); d = d - soft * (far * np.maximum(PH.get('flat', .35), .85 * ss(lm[17:27, 1].max() + .004, lm[17:27, 1].max() + .016, p[:, 1])) * ss(0, .3, w))[:, None]
@@ -41,7 +45,7 @@ else:                       # 剃短的頭：頭皮顏色用 hair.py 量的，�
 hc += PH.get('hair_tint', [0, 0, 0]); out = out + (hc - out) * k[:, None]
 if PH.get('dark'):          # 濃鬍、黑髮：顏色收成同一種近黑的棕（減明暗時會偏藍），鬢角把頭髮和鬍子接起來
     mc = np.array(PH.get('mane', [14, 3, 4])); dkm = ss(48, 26, blur(out[:, 0], 2.5)); out[:, 1:] += (np.outer(np.clip(out[:, 0], 12, 60), mc[1:] / mc[0]) - out[:, 1:]) * dkm[:, None]; out[:, 0] -= PH.get('mane_dark', 0) * dkm; out[:, 0] = np.maximum(out[:, 0], 5 + 2 * noise(1.))
-    th_ = np.degrees(np.arctan2(np.abs(q[:, 0]), q[:, 2] - .030)); br = blur(np.maximum(sc_, bm) * (1 - ss(.2, .6, np.load('mask.npz')['ear'])), 10) * ss(58, 73, th_ + 3 * noise(5)) * ss(100, 92, th_) * ss(.235, .25, q[:, 1]) * ss(.33, .315, q[:, 1])
+    th_ = np.degrees(np.arctan2(np.abs(q[:, 0]), q[:, 2] - .030)); br = blur(np.maximum(sc_, bm) * (1 - ss(.2, .6, np.load('mask.npz')['ear'])), 10) * ss(58, 73, th_ + 3 * noise(5)) * ss(100, 92, th_) * ss(.235, .25, q[:, 1]) * ss(*PH.get('burn_top', [.33, .315]), q[:, 1])
     tx = np.tile(mc * [.75, .8, .8], (len(p), 1)).astype(float); tx[:, 0] += 3 * noise(1.2) + 2 * noise(4); out += (tx - out) * np.clip(ss(.12, .85, br + .16 * noise(1.2) * ss(.03, .2, br) + .12 * noise(3.5) * ss(.05, .3, br)), 0, 1)[:, None]
     # 顴骨下面沒鬍子的地方：照片對不準會留一道黑痕，亮度拉回皮膚
     ck = ss(.30, .04, blur(np.maximum(bm, sc_), 12)) * ss(.243, .257, q[:, 1]) * ss(.302, .288, q[:, 1]) * ss(36, 43, th_) * ss(66, 60, th_); out[:, 0] += np.maximum(PH.get('cheek', 65) - blur(out[:, 0], 5), 0) * ck
