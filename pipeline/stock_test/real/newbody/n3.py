@@ -26,12 +26,27 @@ bc=np.array([(i,j,5-i-j) for i in range(6) for j in range(6-i)])/5; r_=np.einsum
 if FTR.K=='m': a_=(r[:,1]<1.46)|(np.abs(r[:,0])>.19); b_=(r_[:,1]>=1.46)&(np.abs(r_[:,0])<=.19); r_=np.r_[r[a_],r_[b_]]; q_=np.r_[rn[a_],q_[b_]]
 r,rn=r_,q_; tr=cKDTree(np.c_[r,rn*.05])
 el,wr=FTR.EL,FTR.WR; fa=(wr-el)/np.linalg.norm(wr-el); m=np.c_[ax,y[:,1:]]; t=(m-el)@fa/np.linalg.norm(wr-el)
-mask=np.maximum.reduce([ss(1.455,1.515,y[:,1])*ss(.185,.125,ax)*ss(1.67,1.62,y[:,1]),ss(.62,.82,t)*(ax>.4),tor*ss(1.115,1.045,y[:,1])*(y[:,1]>.95),ss(.555,.62,y[:,1])*(y[:,1]<.74)*(ax<.3)]); s_=np.where(mask>0)[0]
+mn_=ss(1.455,1.515,y[:,1])*ss(.185,.125,ax)*ss(1.67,1.62,y[:,1]); yb=y.copy()
+mask=np.maximum.reduce([mn_,ss(.62,.82,t)*(ax>.4),tor*ss(1.115,1.045,y[:,1])*(y[:,1]>.95),(0. if 'hem' in FTR.CFG else 1.)*ss(.555,.62,y[:,1])*(y[:,1]<.74)*(ax<.3)]); s_=np.where(mask>0)[0]
+bare_=sm(y,20); np.savez(FTR.f('bare'),v=bare_.astype('f4'))   # 沒縮進手套短褲的光身體，newhead.py 用來定短褲粗細
 PL=[(250,.3)]*5+[(120,.5)]*3+[(40,1),(25,1),(12,1),(6,1),(3,1)]
 for k_,st_ in PL:   # 反覆貼近原本的表面，每次抹平位移，肌肉線條不會被拉壞。脖子差到 2～3 公分，要先用大範圍、小步走，一次到位會把斜方肌擠成碎片
     n=nor(sm(y,min(k_,30)),q3) if k_>20 else nor(y,q3); dd,ii=tr.query(np.c_[y[s_],n[s_]*.05],k=4,workers=-1); w=1/(dd+.001)**2; w/=w.sum(1,keepdims=True); tg=np.zeros((len(y),4)); e=(r[ii]*w[...,None]).sum(1)-y[s_]; g_=((rn[ii[:,0]]*n[s_]).sum(1)>.5)*np.exp(-(np.linalg.norm(e,axis=1)/.05)**2)+1e-3; tg[s_]=np.c_[n[s_]*((e*n[s_]).sum(1).clip(-.03,.03)*g_)[:,None],g_]; tg=sm(tg,k_); tg=tg[:,:3]/np.maximum(tg[:,3:],1e-3);   # 對不到的點（下巴、耳朵）不算，跟著旁邊走
     y=y+st_*tg*mask[:,None]
-m=np.c_[np.abs(y[:,0]),y[:,1:]]; t=(m-el)@fa/np.linalg.norm(wr-el); y=y-nor(y,q3)*(.0045*ss(.79,.85,t)*(ax>.4)+.015*ss(.625,.69,y[:,1])*(y[:,1]<.8)*(ax<.3))[:,None]   # 手腕縮進手套裡
+# 鎖骨到脖子根：位移不能用遮罩硬切（會在胸口和上背留下一道橫的台階、把鎖骨磨掉），改成從脖子到胸口的平滑內插，原本雕好的鎖骨和斜方肌保留
+Dn=y-yb; zone=(yb[:,1]>1.33)&(ax<.235)&(yb[:,1]<1.60)&(mn_<.985); zi=np.where(zone)[0]; fx=np.where(~zone&((L3@zone.astype('f4'))>0)|(~zone&((L3@(L3@zone.astype('f4')))>0)))[0]; Lz=(sp.identity(len(y))-L3).tocsr().astype('f8'); al=np.unique(np.r_[zi,fx]); B_=Lz[al]; Q_=(B_.T@B_).tocsr(); D0=Dn.copy(); D0[fx[mn_[fx]<.5]]=0; Dn_=sp.linalg.spsolve(Q_[zi][:,zi].tocsc(),-(Q_[zi][:,fx]@D0[fx])); y[zi]=yb[zi]+Dn_; print('脖子根平滑',len(zi),'最大位移 cm',np.linalg.norm(Dn_,axis=1).max().round(4)*100)
+# 側腰的摺痕抹平（底模自己的姿勢折出來的）
+def soft(y,m,k): m=sm(m[:,None],12); return y*(1-m)+sm(y,k)*m
+ax=np.abs(y[:,0]); y=soft(y,ss(1.05,1.075,y[:,1])*ss(1.165,1.135,y[:,1])*ss(.075,.105,ax)*(ax<.25)*ss(.07,.03,y[:,2]),70)
+ax=np.abs(y[:,0]); y=soft(y,ss(.135,.165,ax)*ss(.235,.205,ax)*ss(1.25,1.29,y[:,1])*ss(1.43,1.39,y[:,1])*ss(.05,.01,y[:,2]),60)   # 腋下後緣（闊背肌邊）的小尖角
+# 背溝：真人放鬆時約 1～1.5 公分深，底模 2.3、雕完 3.4，太深會像裂縫。照每個高度的背脊最高點壓淺，並收窄
+ax=np.abs(y[:,0]); back=(y[:,2]<np.interp(y[:,1],[.95,1.1,1.3,1.5],[-.01,.03,0,-.02]))&(ax<.13); hs=np.arange(.96,1.52,.01); zc=[]; zb=[]
+for h_ in hs: m_=back&(np.abs(y[:,1]-h_)<.008); zb.append(np.median(y[m_&(ax<.008),2])); zc.append(np.median([np.percentile(y[m_&(y[:,0]*s_>.03)&(ax<.10),2],4) for s_ in (1,-1)]))
+from scipy.ndimage import gaussian_filter1d as g1
+zc,zb=g1(np.array(zc),2),g1(np.array(zb),2); C_=np.interp(y[:,1],hs,zc); D0=np.maximum(np.interp(y[:,1],hs,zb-zc),1e-4); want=np.interp(y[:,1],[1.0,1.1,1.2,1.36,1.44,1.5],np.array([.007,.009,.012,.013,.009,.004])*FTR.CFG.get('spine',1)); f_=(y[:,2]-C_)/D0; k_=np.minimum(1,want/D0); new=C_+D0*k_*np.sign(f_)*np.abs(f_)**1.35
+wz=back*ss(.115,.06,ax)*ss(.97,1.02,y[:,1])*ss(1.51,1.46,y[:,1])*(f_>0); dz=sm((wz*(new-y[:,2]))[:,None],10)[:,0]; dz*=np.maximum(ss(.125,.09,ax)*back,0); y[:,2]+=dz; fill=np.clip(-dz/.012,0,1); d=d*(1-.6*fill); cav=cav*(1-.6*fill)
+print('背溝深 公分',np.round(np.interp([1.08,1.15,1.22,1.29,1.36,1.42],hs,(zb-zc)*100),1),'→',np.round(want[np.array([np.argmin(np.abs(y[:,1]-a)+ax*9) for a in (1.08,1.15,1.22,1.29,1.36,1.42)])]*100,1))
+m=np.c_[np.abs(y[:,0]),y[:,1:]]; t=(m-el)@fa/np.linalg.norm(wr-el); y=y-nor(y,q3)*(.0045*ss(.79,.85,t)*(ax>.4)+(.024 if 'hem' in FTR.CFG else FTR.THIGH[1])*ss(*((FTR.CFG['hem']+.004,FTR.CFG['hem']+.040) if 'hem' in FTR.CFG else (FTR.THIGH[0]-.03,FTR.THIGH[0]+.035)),y[:,1])*(y[:,1]<.8)*(ax<.3)+.009*ss(1.05,1.025,y[:,1])*(y[:,1]>.9)*(ax<.3))[:,None]   # 手腕縮進手套裡
 nk_=(mask>.9)&(y[:,1]>1.5)&(y[:,1]<1.56); ws_=(mask>.9)&(y[:,1]>1.02)&(y[:,1]<1.06); D_=cKDTree(r); print('離原本表面 脖子',np.percentile(D_.query(y[nk_])[0],[50,95]).round(4),'腰',np.percentile(D_.query(y[ws_])[0],[50,95]).round(4))
 np.savez(FTR.f('hi'),v=y.astype('f4'),q=q3,n=nor(y,q3).astype('f4'),cav=cav.astype('f4'),d=d.astype('f4'))
 # 遊戲用：第 1 級細分
@@ -42,7 +57,7 @@ for _ in range(3):
     if len(b_)==0: break
     A_=(sp.identity(len(x))-L1).tocsr(); g_=np.where(~bad)[0]; x[b_]=sp.linalg.spsolve(A_[b_][:,b_].tocsc(),-(A_[b_][:,g_]@x[g_])).reshape(-1,3); x[b_]+=(r[kr.query(x[b_],k=6)[1]].mean(1)-x[b_])*.7
 print('重新內插',len(b_)); dn,di=kr.query(x); jaw=((FTR.top(x)>-.003)&(np.abs(x[:,0])<.13)&((dn>.006)|((nor(x,q1)*rn[di]).sum(1)<.5)))[q1].any(1)   # 底模自己的下巴：離原本脖子表面太遠的面切掉
-c=x[q1].mean(1); cx=np.abs(c[:,0]); tc=t1[q1].mean(1); keep=~jaw&~((FTR.top(c)>0)&(cx<.25))&~((cx>.4)&(tc>.815))&~((c[:,1]>.655)&(x[q1][...,1].min(1)<1.008)&(cx<.28)); q=q1[keep]; u=z['u1'][keep]
+c=x[q1].mean(1); cx=np.abs(c[:,0]); tc=t1[q1].mean(1); keep=~jaw&~((FTR.top(c)>0)&(cx<.25))&~((cx>.4)&(tc>.815))&~((c[:,1]>(FTR.CFG['hem']+.030 if 'hem' in FTR.CFG else FTR.THIGH[0]))&(x[q1][...,1].min(1)<FTR.CFG.get('waist',1.049)-.041)&(cx<.28)); q=q1[keep]; u=z['u1'][keep]
 
 F=old['I'].reshape(-1,3); _,wl=np.unique(np.round(old['p'],5),axis=0,return_inverse=True); wl=wl.ravel(); e=wl[F]; g=sp.coo_matrix((np.ones(len(F)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,2]])),(wl.max()+1,)*2); lab=sp.csgraph.connected_components(g,directed=False)[1][wl] if hasattr(sp,'csgraph') else None
 hb=[i for i,a in enumerate(on) if 'Hand' in a]; hw=WO[:,hb].sum(1); H=[l for l in np.unique(lab) if hw[lab==l].mean()>.9]; fh=F[np.isin(lab[F[:,0]],H)]; th_=((np.c_[np.abs(ro[:,0]),ro[:,1:]]-el)@fa/np.linalg.norm(wr-el))[fh].mean(1); print('手的 t',np.percentile(th_,[0,5,50,100]).round(2)); fh=fh[th_>1.10]; print('手的零件',len(H),len(fh)); hv=np.unique(fh); re_=np.full(len(ro),-1); re_[hv]=np.arange(len(hv))
@@ -51,10 +66,10 @@ used=np.unique(q); m2=np.full(len(x),-1); m2[used]=np.arange(len(used)); q=m2[q]
 for i,a in enumerate(N): WW[:len(used),on.index(a)]=W1[used,i]
 WW[len(used):]=WO[hv]
 on_n=np.zeros_like(ro); f_=np.cross(ro[F[:,1]]-ro[F[:,0]],ro[F[:,2]]-ro[F[:,0]]); [np.add.at(on_n,F[:,k],f_) for k in range(3)]; on_n/=np.linalg.norm(on_n,axis=1,keepdims=True)+1e-12
-nb=cKDTree(ro).query(V,k=4); wb=1/(nb[0]+.002)**2; wb/=wb.sum(1,keepdims=True); mk=0*V[:,0]; mk=np.maximum(mk,ss(1.13,1.05,V[:,1])*(V[:,1]>.9)*(np.abs(V[:,0])<.3)); tV=(np.c_[np.abs(V[:,0]),V[:,1:]]-el)@fa/np.linalg.norm(wr-el); mk=np.maximum.reduce([mk,ss(.62,.80,tV)*(np.abs(V[:,0])>.4),ss(.56,.64,V[:,1])*(V[:,1]<.80)*(np.abs(V[:,0])<.3)]); mk[len(used):]=0; WW=WW/WW.sum(1,keepdims=True)*(1-mk[:,None])+(WO[nb[1]]*wb[...,None]).sum(1)*mk[:,None]; nold=(on_n[nb[1]]*wb[...,None]).sum(1)
+nb=cKDTree(ro).query(V,k=4); wb=1/(nb[0]+.002)**2; wb/=wb.sum(1,keepdims=True); mk=0*V[:,0]; mk=np.maximum(mk,ss(1.13,1.05,V[:,1])*(V[:,1]>.9)*(np.abs(V[:,0])<.3)); tV=(np.c_[np.abs(V[:,0]),V[:,1:]]-el)@fa/np.linalg.norm(wr-el); mk=np.maximum.reduce([mk,ss(.62,.80,tV)*(np.abs(V[:,0])>.4),(0. if 'hem' in FTR.CFG else 1.)*ss(.56,.64,V[:,1])*(V[:,1]<.80)*(np.abs(V[:,0])<.3)]); mk[len(used):]=0; WW=WW/WW.sum(1,keepdims=True)*(1-mk[:,None])+(WO[nb[1]]*wb[...,None]).sum(1)*mk[:,None]; nold=(on_n[nb[1]]*wb[...,None]).sum(1)
 faces=[list(a) for a in q]+[list(a+len(used)) for a in re_[fh]]
 bpy.ops.wm.read_factory_settings(use_empty=True); me=bpy.data.meshes.new('b'); me.from_pydata(np.stack([V[:,0],-V[:,2],V[:,1]],1).tolist(),[],faces); uv=me.uv_layers.new(name='u'); ou=old['u']; U=np.r_[u.reshape(-1,2),(ou[fh].reshape(-1,2)*np.array([1,-1])+np.array([20,21]))]; uv.data.foreach_set('uv',U.astype('f4').ravel()); ob=bpy.data.objects.new('b',me); bpy.context.scene.collection.objects.link(ob); bpy.context.view_layer.objects.active=ob; ob.select_set(True)
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); print(bpy.ops.uv.pack_islands(margin=.004,rotate=True)); bpy.ops.object.mode_set(mode='OBJECT'); me.calc_loop_triangles(); nl=len(me.loops); U=np.empty(nl*2,'f4'); me.uv_layers[0].data.foreach_get('uv',U); U=U.reshape(-1,2); U[:,1]=1-U[:,1]; lt=np.empty(len(me.loop_triangles)*3,'i4'); me.loop_triangles.foreach_get('loops',lt); lv=np.empty(nl,'i4'); me.loops.foreach_get('vertex_index',lv)
 key=np.c_[lv,np.round(U*65536).astype(int)]; _,fi,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); inv=inv.ravel(); vi=lv[fi]; I=inv[lt]; T3=lv[lt].reshape(-1,3); fn=np.cross(V[T3[:,1]]-V[T3[:,0]],V[T3[:,2]]-V[T3[:,0]]); nn=np.zeros_like(V); [np.add.at(nn,T3[:,k],fn) for k in range(3)]; nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-12; m_=(ss(1.52,1.55,FTR.neck(V))*FTR.front(V)*(np.abs(V[:,0])<.2))[:,None]; nn=nn*(1-m_)+nold*m_; nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-12
-j4=np.argsort(-WW,1)[:,:4]; w4=np.take_along_axis(WW,j4,1); print('四根骨頭外的權重',(1-w4.sum(1)/WW.sum(1)).max().round(3)); w4/=w4.sum(1,keepdims=True)
+j4=np.argsort(-WW,1)[:,:4]; w4=np.take_along_axis(WW,j4,1); print('四根骨頭外的權重',(1-w4.sum(1)/WW.sum(1)).max().round(3)); w4=np.maximum(w4-np.sort(WW,1)[:,-5:-4],0); w4/=w4.sum(1,keepdims=True)   # 減掉第五根的權重再正規化，相鄰頂點取的四根骨頭不同時才不會裂開
 np.savez(FTR.f('lo'),p=V[vi].astype('f4'),n=nn[vi].astype('f4'),u=U[fi],I=I.astype('u4'),T=I.reshape(-1,3),j=j4[vi].astype('u1'),w=w4[vi].astype('f4'),hand=(vi>=len(used))); print('頂點',len(vi),'三角形',len(I)//3,'uv',U.min(0),U.max(0))

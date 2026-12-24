@@ -1,7 +1,8 @@
 import sys,numpy as np,json; sys.path.insert(0,'/tmp/bodies')
 from fighter import f as fl,REST as rest
 from scipy.spatial.transform import Rotation as Ro
-z=np.load('n1.npz'); N=[str(x) for x in z['names']]; par=[str(x) for x in z['par']]; h=z['h']; t=z['t']; W=z['W']; H1=np.array([rest[n]['h'] for n in N]); ix={n:i for i,n in enumerate(N)}
+z=np.load('n1.npz'); N=[str(x) for x in z['names']]; par=[str(x) for x in z['par']]; h=z['h']; t=z['t']; W=z['W']; rest=dict(rest); rest['LeftShoulder']=dict(rest['LeftShoulder'],h=[-rest['RightShoulder']['h'][0]]+list(rest['RightShoulder']['h'][1:])); H1=np.array([rest[n]['h'] for n in N]);   # 骨架的左鎖骨根部比右邊高 1.3 公分，直接照用左肩會擠出一道摺痕
+ix={n:i for i,n in enumerate(N)}
 nxt={'Hips':'Spine','Spine':'Spine1','Spine1':'Spine2','Spine2':'Neck','Neck':'Head'}
 for s in('Left','Right'): nxt.update({s+'Shoulder':s+'Arm',s+'Arm':s+'ForeArm',s+'ForeArm':s+'Hand',s+'UpLeg':s+'Leg',s+'Leg':s+'Foot',s+'Foot':s+'ToeBase'})
 KT=1.075
