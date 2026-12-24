@@ -138,6 +138,11 @@ module.exports = [
     for (const row of T.skin) for (const [who, part, deep] of row.self) if (part > .08 && deep > 2.5) { const w = worst[who] ||= { n: 0, score: 0 }; w.n++; if (part * deep > w.score) Object.assign(w, { score: part * deep, part, deep, t: row.t }); }
     return Object.entries(worst).map(([who, w]) => ({ bad: w.part > .2 && w.deep > 4, who, t: w.t, text: `有 ${(w.part * 100).toFixed(0)}% 插進自己身體，最深 ${w.deep.toFixed(0)} 公分（${w.n} 個時間點）` }));
   } },
+  { id: '手腳插進身體', judge(T) {
+    if (!T.skin?.[0]?.core) return null; const worst = {}; // 骨頭中線在身體裡的長度（公分）
+    for (const row of T.skin) for (const [who, into, cm] of row.core) { const w = worst[who + '|' + into] ||= { n: 0, cm: 0 }; w.n++; if (cm > w.cm) { w.cm = cm; w.t = row.t; } }
+    return Object.entries(worst).map(([k, w]) => ({ bad: w.cm > 6, who: k.split('|')[0], t: w.t, text: `插進${k.split('|')[1]}身體 ${w.cm.toFixed(0)} 公分（${w.n} 個時間點）` }));
+  } },
   { id: '手腳互穿', judge(T) {
     const worst = {}, trunk = /Hips|Spine|Neck/;
     T.limbs.forEach((row, n) => row.forEach(([x, y, o]) => { const a = T.limbNames[x], b = T.limbNames[y]; if (trunk.test(a) || trunk.test(b)) return; const k = `紅${zh(a)}和藍${zh(b)}`; if (o > (worst[k]?.[0] || 6)) worst[k] = [o, n]; }));

@@ -90,6 +90,13 @@ const measureSkin = (take, step) => {
   const SETS = [['手臂', probes(/Hand|ForeArm/, 60)], ['腿', probes(/Leg$|Foot/, 60)], ['頭', probes(/^Head$/, 60)]];
   const SELF = ['Left', 'Right'].map(d => [d == 'Left' ? '左手臂' : '右手臂', probes(RegExp(`^${d}(Hand|ForeArm)`), 50)]);
   const tris = meshes.map((L, i) => L.map((x, m) => { const N = names[i][m], I = x.geometry.index ? x.geometry.index.array : N.map((_, q) => q), o = []; for (let j = 0; j < I.length; j += 3) if (/Hips|Spine|LowerBack|Neck|Shoulder|UpLeg/.test(N[I[j]])) o.push(I[j], I[j + 1], I[j + 2]); return o; }));
+  const pick = re => meshes.map((L, i) => L.map((x, m) => { const N = names[i][m], I = x.geometry.index ? x.geometry.index.array : N.map((_, q) => q), o = []; for (let j = 0; j < I.length; j += 3) if (re.test(N[I[j]])) o.push(I[j], I[j + 1], I[j + 2]); return o; }));
+  const whole = pick(/^(?!.*Hand)/), own = pick(/Hips|Spine|LowerBack|Neck|Head|UpLeg|Leg$/);
+  // [名稱, 起點骨, 終點骨, 量自己時從哪裡開始（靠近肩膀那段本來就貼著身體）, 到哪裡]
+  const CORE = ['Left', 'Right'].flatMap(s => { const z = s == 'Left' ? '左' : '右'; return [[z + '上臂', s + 'Arm', s + 'ForeArm', .6, 1], [z + '前臂', s + 'ForeArm', s + 'Hand', 0, 1], [z + '手', s + 'Hand', s + 'HandMiddle1', 0, 1], [z + '大腿', s + 'UpLeg', s + 'Leg', .3, 1], [z + '小腿', s + 'Leg', s + 'Foot', 0, 1]]; });
+  const inside = (c, B, T_) => { let wind = 0; const { x, y, z } = c; B.forEach((A, q) => { const T = T_[q]; for (let j = 0; j < T.length; j += 3) {
+    const u = T[j] * 3, v = T[j + 1] * 3, w = T[j + 2] * 3, ax = A[u] - x, ay = A[u + 1] - y, az = A[u + 2] - z, bx = A[v] - x, by = A[v + 1] - y, bz = A[v + 2] - z, cx = A[w] - x, cy = A[w + 1] - y, cz = A[w + 2] - z, la = Math.hypot(ax, ay, az), lb = Math.hypot(bx, by, bz), lc = Math.hypot(cx, cy, cz);
+    wind += Math.atan2(ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx), la * lb * lc + (ax * bx + ay * by + az * bz) * lc + (bx * cx + by * cy + bz * cz) * la + (cx * ax + cy * ay + cz * az) * lb); } }); return Math.abs(wind) / (2 * Math.PI) > .5; };
   const out = [];
   for (let t = 0; t <= (D.n - 1) / 60 + 1e-6; t += step) {
     G.set(take, t, 0);
@@ -115,6 +122,17 @@ const measureSkin = (take, step) => {
         (a == b ? row.self : row.in).push(['紅藍'[a] + name, all ? bad / all : 0, deep * 100]);
       }
     }
+    /* 手腳的骨頭中線跑進身體裡：只要進去，從外面一定看得到手腳斷掉。自己插自己、插進對方都量 */
+    row.core = [];
+    F.forEach((f, i) => CORE.forEach(([name, from, to, start, end]) => {
+      const P = G.at(f, from), Q = G.at(f, to), len = P.distanceTo(Q) * 100, S = 6;
+      for (const b of [i, 1 - i]) {
+        if (b == i && !/手|前臂|上臂/.test(name)) continue;
+        const a0 = b == i ? start : .1; let hit = 0;
+        for (let q = 0; q < S; q++) { const c = P.clone().lerp(Q, a0 + (end - a0) * (q + .5) / S); if (inside(c, pos[b], (b == i ? own : whole)[b])) hit++; }
+        if (hit) row.core.push(['紅藍'[i] + name, b == i ? '自己' : '對方', hit / S * (end - a0) * len]);
+      }
+    }));
     out.push(row);
   }
   return out;
