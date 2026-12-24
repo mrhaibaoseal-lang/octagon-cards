@@ -2,7 +2,7 @@ import os
 import sys,shutil,os,importlib; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kf import *; from multiprocessing import Pool
 name,mode=sys.argv[1:3]; m=importlib.import_module(name); SRC=os.environ.get('SRC','/home/user/groundpub'); OUT=os.environ.get('OUT','/tmp/kf/site')
-d=json.load(open(SRC+'/takes.json')); BD=os.environ.get('BODY',SRC+'/bold.glb'); rig=Rig(BD,d['bones'])
+d=json.load(open(SRC+'/takes.json')); BD=os.environ.get('BODY',SRC+'/bold.glb').split(','); rig=[Rig(b,d['bones']) for b in BD]; rig=rig if len(rig)>1 else rig[0] # BODY=紅.glb,藍.glb 可用兩個不同身體
 def one(t):
     O=solve(rig,m.K,t); r,low,M=core(rig,O); W=m.META.get('wall'); r=r+([('%s過籠%s '%('紅藍'[i],n),round((x-W)*100)) for i in (0,1) for n,x in [('',M[i][:,0].max())] if x-W>.02] if W else []); mi=[f"{'紅藍'[i]}{k}差{v*100:.0f}" for i,o in enumerate(O) for k,v in o['miss'].items() if v>.015]; tw=[f"{'紅藍'[i]}{k}扭{v:.0f}" for i,o in enumerate(O) for k,v in o['tw'].items() if abs(v)>85]
     return t,r,low,mi,tw
@@ -24,4 +24,4 @@ if __name__=='__main__':
             for t,r,low,mi,tw in P.imap(one,L):
                 print(f'{t:.2f}',' '.join(f'{a}{b}' for a,b in r) or '乾淨','｜最低',*[round(x) for x in low],'｜',*mi,*tw)
     if 'b' in mode:
-        t,X=bake(rig,m.K,m.T,m.NAME,m.META); ce=np.array([[np.mean([o['p'][:,c]*S_[c] for o in O]) for c in(0,2)] for O in X]); save({name:finish(t,ce,m.META)}); print('n',t['n'])
+        t,X=bake(rig,m.K,m.T,m.NAME,m.META); ce=np.array([[np.mean([o['p'][:,c]*pair(rig)[i].S[c] for i,o in enumerate(O)]) for c in(0,2)] for O in X]); save({name:finish(t,ce,m.META)}); print('n',t['n'])

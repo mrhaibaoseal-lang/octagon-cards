@@ -22,3 +22,5 @@ hl=np.clip(G(sc,2),0,1)*C.get('hairlen',.4)*ss(.35,.9,sc); Image.fromarray(((lam
 if FP:
     Bd={'t':(62.5,14.6,24.),'m':(67.5,13.2,19.5)}[C['base']]; o=toLab(lab(Image.open(f"out_real/{C['base']}r_Body.webp"))); o=o+(S0-np.array(Bd)); Image.fromarray((np.clip(toRGB(o),0,1)*255).astype('u1')).save(f'out_real/{K}r_Body.webp',quality=90,method=4); Image.open(f"out_real/{C['base']}r_BodyN.webp").save(f'out_real/{K}r_BodyN.webp',quality=90,method=4)
 print(K,'頭貼圖完成')
+# 眼珠：眼白壓暗偏暖（真人的眼白不是純白，太亮會像瞪大眼）
+a=np.asarray(Image.open(D+'EyeReal.webp').convert('RGB'),'f4'); w=np.clip((a.mean(-1)-95)/60,0,1)[...,None]; Image.fromarray((a*(1-w)+a*np.array([.74,.68,.64])*w).astype('u1')).save(f'out_real/{K}r_Eye.webp',quality=94)

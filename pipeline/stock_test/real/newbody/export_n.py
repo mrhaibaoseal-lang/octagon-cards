@@ -1,5 +1,6 @@
 """新身體 → site/nb.json＋nb.bin（頂點、骨頭、綁定矩陣）"""
 import numpy as np,json,sys; sys.path.insert(0,'/tmp/bodies'); import fighter as fi
+import os; BT=float(os.environ.get('BT','.5'))   # 後頸和兩側的上緣往鏡頭反方向退，讓頭的淡出圈蓋在上面，不會互相戳出鋸齒
 GA,GB=(float(x) for x in (sys.argv[1:3] or (-.085,.05)))
 lo=np.load(fi.f('lo')); G=np.load(fi.f('guard')); o=np.load(fi.f('old')); ibm=o['ibm']; B=b''; ix={}
 def put(k,a): 
@@ -32,12 +33,12 @@ for s,S in enumerate(('Left','Right')):
     g=.8*np.exp(-(((P-[.115,1.40,-.08])/[.075,.085,.09])**2).sum(1))*(P[:,2]<.03)*(P[:,0]>0); tk=[iS,NB.index('Spine2')]; N_[:,H+2]=N_[:,tk].sum(1)*g; N_[:,tk]*=(1-g)[:,None]
     WF=smw(N_,ss(.24,.15,dc)*(P[:,0]>0),12)
 WF/=WF.sum(1,keepdims=True); J4=np.argsort(-WF,1)[:,:4]; W4=np.take_along_axis(WF,J4,1); q_=W4.sum(1); print('四根以外的權重 99% 最大',np.percentile(1-q_,[99,100]).round(3)); W4=np.maximum(W4-np.sort(WF,1)[:,-5:-4],0); W4/=W4.sum(1,keepdims=True)
-put('w',W4.astype('<f4')); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); Y=lo['p'][:,1]; c_=ss(.27,.12,np.abs(lo['p'][:,0])); put('f',np.c_[1-(1-ss(1.548,1.522,fi.neck(lo['p'])))*fi.front(lo['p']),c_*ss(1.44,1.50,Y)].astype('<f4')); put('j',J4.astype('u1')); put('i',lo['I'].astype('<u2') if len(lo['p'])<65536 else 0/0)
+put('w',W4.astype('<f4')); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); Y=lo['p'][:,1]; c_=ss(.27,.12,np.abs(lo['p'][:,0])); put('f',np.c_[1-(1-ss(1.548,1.522,fi.neck(lo['p'])))*fi.front(lo['p']),c_*ss(1.44,1.50,Y)*(1-ss(-.062,-.034,fi.top(lo['p']))*(BT+.75*(1-fi.front(lo['p']))*ss(.05,.03,lo['p'][:,2])))].astype('<f4')); put('j',J4.astype('u1')); put('i',lo['I'].astype('<u2') if len(lo['p'])<65536 else 0/0)
 M=np.tile(np.eye(4),(52,1,1)); M[:,:3,:3]=G['R']; M[:,:3,3]=G['t']; ix['inv']=[ (ibm[b]@M[b]).T.ravel().round(7).tolist() for b in range(52)]; ix['bones']=[str(x) for x in o['names']]
 ix['neck']=1.515; open(f'site/nb_{fi.K}.bin','wb').write(B); json.dump(ix,open(f'site/nb_{fi.K}.json','w')); print(len(B)//1024,'KB')
 W=np.zeros((len(o['p']),52)); [np.add.at(W,(np.arange(len(W)),o['JN'][:,j]),o['W'][:,j]) for j in range(4)]
 UL='hem' in fi.CFG or fi.CFG.get('under')   # 墊底的舊脖子跟新身體走（照片流程的選手；其他人在 body.json 加 under:1）
-r=np.linalg.solve(np.einsum('vb,bij->vij',W,G['R']),(o['p']-W@G['t'])[...,None])[...,0]; F=o['I'].reshape(-1,3); c=r[F]; slope=fi.neck; k=(slope(c).min(1)>1.503)&(((np.abs(c[...,0]).max(1)<(.082 if UL else .072))&(c[...,2].min(1)>(.042 if UL else .058)))|((np.abs(c[...,0]).max(1)<.064)&(c[...,1].min(1)>1.578))); ix['ni']=F[k].ravel().tolist()
+r=np.linalg.solve(np.einsum('vb,bij->vij',W,G['R']),(o['p']-W@G['t'])[...,None])[...,0]; F=o['I'].reshape(-1,3); c=r[F]; slope=fi.neck; k=(slope(c).min(1)>1.503)&(((np.abs(c[...,0]).max(1)<.082)&(c[...,2].min(1)>.042))|((np.abs(c[...,0]).max(1)<.064)&(c[...,1].min(1)>1.578))) if UL else (slope(c).min(1)>1.503)&(((np.abs(c[...,0]).max(1)<.072)&(c[...,2].min(1)>.058)&(fi.front(c).max(1)>.12))|((np.abs(c[...,0]).max(1)<.064)&(c[...,1].min(1)>1.578)&(c[...,2].min(1)>.05))); ix['ni']=F[k].ravel().tolist()
 import os
 FA=float(os.environ.get('FA','.5'))   # 喉嚨那段反過來由新皮膚帶（1＝完全），低頭時才不會鼓出一袋
 # 交接線（1.545 以上）照原本表面走；往下 11 公分內的位移用雙調和內插（事先解好每個頂點吃交接線幾成），不會擠出皺片

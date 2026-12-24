@@ -1,0 +1,6 @@
+// 分層上色：新身體紅、舊脖子綠、頭藍
+process.env.PG='y2';require(process.env.LIVE?'/tmp/strike_live.cjs':'/tmp/strike_dev.cjs')(async g=>{const [,,out,...S]=process.argv,Z=+process.env.SZ||600;await g.setViewportSize({width:Z,height:Z});g.on('pageerror',e=>console.log('ERR',e.message));
+const r=await g.evaluate(([S,Z,M_])=>{const G=__g;G.style(3);if(M_)G.tune(M_);const O=document.createElement('canvas');O.width=Z*S.length;O.height=Z*2;const x=O.getContext('2d');const info=[];
+for(const row of [0,1]){S.forEach((s,i)=>{const [k,t,o,p,z]=s.split('@');G.set(k,+t,+o);const f=G.F[+p],q=G.at(f,'Neck'),d=+z/Math.tan(G.cam.fov*Math.PI/360)/2;G.cam.position.set(q.x+Math.sin(+o)*d,q.y+d*.08,q.z+Math.cos(+o)*d);G.cam.lookAt(q);
+if(row&&!f._c){f._c=1;f.o.traverse(m=>{if(!m.isMesh)return;if(!i)info.push([m.name,m.visible,m.renderOrder,m.geometry.index?.count,m.parent.name,0]);const c=m===f.nb?'#ff3030':m===f.nbOld||(f.nbG&&f.nbG[1]===m.geometry)?'#30ff30':/Head/.test(m.name)?'#4060ff':null;if(c){if(m.material.color)m.material.color.set(c)}})}
+G.sync();x.drawImage(G.R.domElement,i*Z,row*Z,Z,Z)})}return [O.toDataURL('image/jpeg',.9),info]},[S,Z,process.env.JS||'']);console.log(JSON.stringify(r[1]));require('fs').writeFileSync(out,Buffer.from(r[0].split(',')[1],'base64'))});
