@@ -29,6 +29,15 @@ k=C.get('head',1.)*np.array(OSC)/np.array(C['sc']); eye=np.array([0,.305,.0966,1
 JD=C['jaw']*np.load(H+f'jaw_{K}.npy') if C.get('jaw') and os.path.exists(H+f'jaw_{K}.npy') else 0.   # 下顎照照片輪廓修（jawfit.py）
 LQ=np.load(json.load(open('/tmp/bodies/body.json')).get('_w','/home/user/w/')+{'h':'holloway','p':'poirier','a':'pereira'}[K]+'_n/base.npz')['lm'] if C.get('chin') else None
 if C.get('chin'): Q_=nS['POSITION'][i].astype(float); yl,yc=LQ[57,1]-.003,LQ[8,1]; cw=ss(yl,yc+.004,Q_[:,1])*ss(yc-.055,yc-.02,Q_[:,1])*ss(-.005,.045,Q_[:,2])*ss(.085,.035,np.abs(Q_[:,0])); JD=JD+np.c_[0*cw,-C['chin']*cw,0*cw]; print('下巴加長 cm',C['chin']*100,'點數',(cw>.5).sum())   # 五官點對完照片後，下巴還差多少就補多少
+if C.get('ear_from') or C.get('chin_w'):   # 耳朵借另一位選手的乾淨耳形（同一套頂點）；下巴前端加寬（比例）
+    b_=lambda k_:np.load('/home/user/w/'+{'h':'holloway','p':'poirier','a':'pereira'}[k_]+'_n/base.npz'); bp=b_(K); Q_=nS['POSITION'][i].astype(float); vi=cKDTree(bp['v']).query(Q_)[1]
+    if C.get('ear_from'):
+        bh=b_(C['ear_from'][0]); ew=bp['ears'].astype(float)>.5; tg=bp['v'].copy(); wE=np.zeros(len(tg)); q0=bp['v']
+        for sg in(-1,1):
+            I_=np.where(ew&(bp['v'][:,0]*sg>0))[0]; O_=np.where(~ew&(bp['v'][:,0]*sg>0))[0]; dr=cKDTree(bp['v'][O_]).query(bp['v'][I_])[0]; rg_=I_[dr<.004]; a_=bh['v'][rg_]; c_=bp['v'][rg_]; ca,cc=a_.mean(0),c_.mean(0); s_=C['ear_from'][1]*np.sqrt(((c_-cc)**2).sum()/((a_-ca)**2).sum()); tg[I_]=(bh['v'][I_]-ca)*s_*np.array([C['ear_from'][2],1,1])+cc; wE[I_]=ss(.0,.008,dr)
+        dE=(tg[vi]-Q_)*wE[vi][:,None]; JD=JD+dE; print('換耳朵 最多移動 cm',(np.linalg.norm(dE,axis=1).max()*100).round(2),'對點誤差 mm',(cKDTree(q0).query(Q_)[0][wE[vi]>0].max()*1000).round(1))
+    if C.get('chin_w'):
+        L_=bp['lm']; yl,yc=L_[57,1],L_[8,1]; x_=Q_[:,0]; w_=ss(yl+.004,yl-.012,Q_[:,1])*ss(yc-.03,yc-.008,Q_[:,1])*ss(.03,.07,Q_[:,2])*ss(.004,.022,np.abs(x_))*ss(.075,.040,np.abs(x_)); JD=JD+np.c_[np.sign(x_)*C['chin_w']*w_,0*w_,0*w_]
 if C.get('lid'):   # 上眼皮往下蓋（公尺），只動上眼皮那一條
     from scipy.spatial import cKDTree as KT_
     LQ=np.load('/home/user/w/'+{'h':'holloway','p':'poirier','a':'pereira'}[K]+'_n/base.npz')['lm']; Q_=nS['POSITION'][i].astype(float); wl=np.zeros(len(Q_))

@@ -47,8 +47,8 @@
   "cheek_flat": 0.7,
   "chin": 0.007,
   "fade": [
-   0.305,
-   0.368
+   0.285,
+   0.345
   ],
   "hair_flat": 0.004,
   "hair_soft": 0.0035,
@@ -73,12 +73,12 @@
   "beard_fade": 0.3,
   "cards": {
    "hair": {
-    "n": 900,
-    "len": 0.024,
-    "lift": 0.007,
-    "side": 0.011,
-    "w": 0.01,
-    "low": 0.345
+    "n": 1300,
+    "len": 0.019,
+    "lift": 0.0055,
+    "side": 0.009,
+    "w": 0.0075,
+    "low": 0.33
    },
    "brow": {
     "n": 80,
@@ -94,7 +94,13 @@
    }
   },
   "brow_head": 0.7,
-  "brow_tex": 0.8
+  "brow_tex": 0.8,
+  "fade_back": [
+   0.234,
+   0.278
+  ],
+  "brow_w": 0.86,
+  "socket": 0.55
  },
  "p": {
   "name": "POIRIER",
@@ -124,10 +130,10 @@
   "mouth_photo": 1.0,
   "jaw": 1,
   "cheek_flat": 0.6,
-  "chin": 0.0065,
+  "chin": 0.003,
   "fade": [
-   0.29,
-   0.385
+   0.285,
+   0.365
   ],
   "jaw_up": 0.006,
   "jaw_flat": 0.3,
@@ -146,11 +152,25 @@
    0.2,
    0.25
   ],
-  "ear_lump": 1,
+  "ear_lump": 0.6,
   "brow_end": 0.0575,
   "brow_low": 0.005,
   "lid": -0.001,
-  "beard_fade": 0.35
+  "beard_fade": 0.35,
+  "cards": {},
+  "brow_head": 0.6,
+  "fade_back": [
+   0.225,
+   0.3
+  ],
+  "brow_w": 0.78,
+  "socket": 0.55,
+  "ear_from": [
+   "h",
+   0.98,
+   0.95
+  ],
+  "chin_w": 0.005
  },
  "a": {
   "name": "PEREIRA",
@@ -212,6 +232,14 @@
    0.45
   ],
   "brow_low": 0.0055,
-  "beard_fade": 0.1
+  "beard_fade": 0.1,
+  "cards": {},
+  "brow_head": 0.4,
+  "fade_back": [
+   0.225,
+   0.3
+  ],
+  "brow_w": 0.9,
+  "socket": 0.45
  }
 }

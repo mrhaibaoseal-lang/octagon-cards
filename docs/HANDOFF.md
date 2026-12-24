@@ -6,7 +6,7 @@
 - 使用者看 `fighters/batch1/body_vs_photos.jpg` 說三位很扭曲。模型本身左右對稱；是疊照片時胸口標記太寬，把胸多轉了約 20 度、脖子擰 28～50 度。另外底模的腰太粗，Holloway、Pereira 的肩也比本人寬。原因、量到的比例和新的 `posecheck.py` 都在 `pipeline/stock_test/real/newbody/README.md`。
 - 臉：下巴補長、髮際線照照片描、眉毛直接取自本人全身照、眼睛改直視、頭髮改短直髮。圖在專案檔案 `fighters/batch1/faces_v6*.jpg`，使用者還沒看。獨立評審（白光）Holloway 6.5、Poirier 5.5、Pereira 7，還沒過關；作法和剩下的缺點在同一份 README「臉照全身照修」。下一步要換作法：睫毛和濕潤線、髮片、Poirier 的耳朵和下巴。
 - 決定：先把 Makhachev 的共用身體做到使用者點頭並鎖住，其他人之後只調身高、粗細、膚色、刺青和頭。三位先不放進寫實試看頁。遊戲本體沒動。
-- 臉的新作法先用 Holloway 試：睫毛、濕潤線、眉毛毛流、髮片（`cards.py`），並修好三位後腦和後頸的頭髮。圖在 `fighters/batch1/holloway_cards_*.jpg`，等複查；過了再套 Poirier、Pereira，Poirier 還要重做耳朵和下巴。
+- 臉 v7：Holloway 用髮片，三位都有睫毛和濕潤線、後腦照本人照片補好，Poirier 換耳形、加寬下巴。圖在 `fighters/batch1/faces_v7*.jpg`。獨立評審 5～6.5 分，沒有比 v6 高，結論是貼圖修不動了，要換臉型來源，等協調者和使用者決定。
 - 沒做完：Holloway、Pereira 的照片姿勢仍過不了 `posecheck.py`，要等身體變窄再重解；刺青貼圖還是用擰歪的姿勢投影的，換身體後要重投。
 - 下一步：共用身體鎖定後，照 README 的比例表套三位，重跑全身照片流程。
 
