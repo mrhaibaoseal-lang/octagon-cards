@@ -2,6 +2,13 @@
 
 > 格式見 `AGENTS.md` §1：最新在最上方，每筆約 5 行，只留 3 筆。舊方向的紀錄在 `docs/archive/HANDOFF_LEGACY.md` 與 `HANDOFF_ARCHIVE.md`。
 
+## 2026-12-24 · Claude Opus 5.6（站立動作定案版：手、打中位置、整套播放）
+- 使用者說轉身後踢兩個人的手不知道在幹嘛：兩人的手重擺，其他招同樣問題一起修。放大檢查又修：九招沒真的碰到對手、低踢踢進兩腿中間、高踢沒把頭帶開、拖腳、結尾突然定住。站立試看頁：https://claude.ai/artifact/R5hpSp1txbriNvvFiit8d9 。遊戲本體沒動。
+- 做法和檢查工具：`pipeline/stock_test/newbody_takes/README.md` 後半（`hit.cjs`、`touch.cjs`、`react.py`、`play.cjs`…）。動作檔在專案檔案 `gameplay/站立新身體/duo_takes_人體範圍版.json`。
+- 驗證：關節範圍、外皮穿模、打中距離、整套每 1/60 秒走一遍都量過，連續畫面看過。沒驗證：真 iPhone、聲音、`contact.sh`／`lowhigh.sh` 從頭整支重跑。
+- 已知：站不穩腳踝 61 度（GPT 做的，不改）；高踢出腳的人支撐腳轉滑約 15～18 公分。
+- 下一步：等使用者看；寫實試看頁由「試做寫實精細版選手」換上同一份動作檔。
+
 ## 2026-12-24 · Claude Opus 5.6（抱摔、地面、籠邊、降伏：關節拉回真人範圍）
 - `romk.py` 抓到 17 段中 14 段腿抬太高、大腿或手肘折過頭，全部修好；防摔 `spr` 也換成兩膝跪地版。GPT 的騎乘砸拳沒動。
 - 三頁已更新：抱摔降伏 https://claude.ai/artifact/RaGTboToW1sAXp8M9uiFbz 、地面 https://claude.ai/artifact/8PP7Lj59UfRoGXcJioxBr7 、籠邊 https://claude.ai/artifact/8UFC2bPo9ukueJK5gyM1e3 。
@@ -17,10 +24,3 @@
 - 臉的新作法先用 Holloway 試：睫毛、濕潤線、眉毛毛流、髮片（`cards.py`），並修好三位後腦和後頸的頭髮。圖在 `fighters/batch1/holloway_cards_*.jpg`，等複查；過了再套 Poirier、Pereira，Poirier 還要重做耳朵和下巴。
 - 沒做完：Holloway、Pereira 的照片姿勢仍過不了 `posecheck.py`，要等身體變窄再重解；刺青貼圖還是用擰歪的姿勢投影的，換身體後要重投。
 - 下一步：共用身體鎖定後，照 README 的比例表套三位，重跑全身照片流程。
-
-## 2026-12-24 · Claude Opus 5.6（纏抱十段、腳踝和髖關節修正）
-- 新增進入纏抱、單邊抱轉雙邊抱、抱頭頂膝、纏抱短拳、纏抱肘擊、繞到背後抱住、搶手脫離、過肩摔、單腿抱摔、防摔接斷頭台：https://claude.ai/artifact/DZAm8dogFLJkZFJ5YaWUDA 。腳本和坑在 `pipeline/stock_test/keyed/README.md`「第七批」。遊戲本體沒動。
-- 新增 `romk.py` 查關節活動範圍，`kf.py` 會自動拉回轉過頭的腳踝；地面打擊、地面轉換兩頁已換成修正版（打身體除外）。防摔 `spr` 的腳本也改了，但它那一頁還是舊動作。
-- 驗證：`check.cjs`（含新的「手臂穿過腿」）、`romk.py` 全過，頁面從頭播到尾，自己兩個角度近看過。沒有另外找人挑錯，沒在真 iPhone 上看過，使用者還沒看。
-- 打身體（`bod`）不要改：使用者要拿給 GPT 重做，檔案回來用 `grapple/ground/impglb.py` 接。
-- 下一步：等使用者看纏抱；計畫裡還剩木村鎖、斷頭台收尾、肩固、腳跟勾、昏迷追擊、裁判。

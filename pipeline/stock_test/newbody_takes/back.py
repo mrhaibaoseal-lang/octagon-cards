@@ -1,6 +1,6 @@
 """轉身後踢重擺（原座標：Topuria 右腳出腿，對手在 +x）。背先對著對手、上身往反方向壓低、腳跟直線往後蹬，眼睛從右肩看回去。
 參考：EA UFC 5 的轉身後踢畫面。python3 back.py d_w.json d_back.json"""
-import sys; from pose import *
+import sys; from hands import *
 src=json.load(open(sys.argv[1])); U=json.load(open('upright.json'))['t']; T=json.loads(json.dumps(src['takes']['back'])); M=Man(T,0,src['bones'],U)
 #        秒   骨盆朝向,前傾   胸朝向,前傾   頭轉,仰
 A=curve([(.03, 15, 8,   14,25,   62, 0),(.10,  1, 8,    0,26,   44, 0),(.17,-31, 8,  -40,28,  -4,0),(.25,-76,12, -90,30, -34,-4),(.33,-98,24,-111,35,-52,-8),(.42,-109,43,-113,46,-56,-10),(.50,-115,55,-113,53,-54,-12),
@@ -12,9 +12,6 @@ for n in range(M.n):
     t=n/60; w=sm(W(t))
     if w<=0: continue
     a=A(t); H1=body(a[0],a[1]); C1=body(a[2],a[3]); C0=M.D('Spine2',n); H0=M.D('Hips',n); arms={b:C0.inv()*M.D(b,n) for b in M.B if any(x in b for x in('Shoulder','Arm','Hand'))}
-    # 轉身那段手臂改用開頭的護臉姿勢（相對胸口），手肘才不會往外張開
-    g=float(np.interp(t,[.05,.34,.7,1.1],[0,.85,.85,0])); g=g*g*(3-2*g); C9=M.D0['Spine2'][0].inv()
-    for b in arms: arms[b]=sl(arms[b],C9*M.D0[b][0],g)
     H=sl(H0,H1,w); C=sl(C0,C1,w); Hd=sl(M.D('Head',n),C*R.from_euler('yx',[a[4],a[5]],degrees=True),w); foot={s:(M.D(s+'Foot',n),M.D(s+'ToeBase',n)) for s in('Left','Right')}; ank={s:M.P0[n,M.ix[s+'Foot']].copy() for s in foot}; kn={s:M.P0[n,M.ix[s+'Leg']]-(M.P0[n,M.ix[s+'UpLeg']]+M.P0[n,M.ix[s+'Foot']])/2 for s in foot}
     M.P[n,0]=(1-w)*M.P0[n,0]+w*HP(t)
     M.setD('Hips',n,H)
@@ -30,15 +27,23 @@ for n in range(M.n):
     k=float(np.interp(t,[.25,.42,.62,.85],[0,1,1,0])); g=M.D('RightLeg',n); z=un(np.array([.12,-1,0])+.45*fr*[0,0,1]); S=R.from_matrix((lambda y:np.stack([np.cross(y,z),y,z],1))(un(np.array([-1.,0,0])+z*z[0]))); wf=w*float(np.clip((t-.15)/.13,0,1)); F=sl(sl(foot['Right'][0],g*R.from_euler('x',18,degrees=True),wf),S,k*w)
     M.setD('RightFoot',n,F); M.setD('RightToeBase',n,sl(foot['Right'][1],F,wf))
     M.fk(n)
-# 對手：開頭兩手貼在胸口（會插進去），改成一直保持 0.4 秒那一刻的護臉
+# 出腳的人的手：護臉 → 前手跟著轉身帶過去 → 蹬出時踢腿側手肘收在肋骨旁、另一手往前下方伸出平衡 → 收回架勢（EA UFC 5 的擺法）
+gL,gR=(.5,-1,0),(-.6,-1,.25)
+print('手伸不到',pose_arms(M,{
+ 'Left':[(0,'h',(9,-5,35),gL,0),(.09,'h',(6,-5,28),gL,0),(.21,'c',(-3,12,28),(.8,-.8,0),20),(.33,'c',(8,13,25),(.8,-.8,-.1),0),(.48,'c',(23,-21,36),(.9,-.2,-.6),0),(.62,'c',(23,-20,36),(.9,-.2,-.6),0),(.84,'c',(10,8,33),(.7,-.9,-.1),0),(1.04,'h',(7,-5,26),gL,0),(1.22,'h',(9,-5,35),gL,0)],
+ 'Right':[(0,'h',(-13,-9,20),gR,0),(.12,'h',(-13,-9,20),gR,0),(.24,'c',(-12,9,21),(-.4,-1,-.3),0),(.46,'c',(-9,-16,23),(-.6,-.3,-1),0),(.62,'c',(-9,-16,23),(-.6,-.3,-1),0),(.86,'c',(-11,7,23),(-.4,-1,-.4),0),(1.04,'h',(-13,-9,20),gR,0),(1.2,'h',(-13,-9,20),gR,0)]}))
+# 挨踢的人：架勢 → 看到轉身，兩肘夾緊 → 被踢中，手被震開 → 彎腰，一手護住被踢的肚子、一手護臉 → 回架勢
 G=Man(T,1,src['bones'],U)
-AR=[b for b in G.B if any(x in b for x in('Shoulder','Arm','Hand'))]
-for n in range(G.n):
-    C=G.D('Spine2',n); u=float(np.interp(n/60,[.36,.52,1.0,1.2],[1,0,0,.6])); u=u*u*(3-2*u) # 開頭、結尾手肘往前送，離開胸口
-    for b in AR:
-        r=G.D0['Spine2'][max(n,24) if n<24 else n].inv()*G.D0[b][max(n,24)]
-        if 'Shoulder' not in b: r=R.from_euler('x',-16*u,degrees=True)*r
-        G.setD(b,n,C*r)
+for n in range(G.n): # 被踢中後上身多彎一點
+    x=float(np.interp(n/60,[.48,.62,.88,1.2],[0,1,1,0])); x=12*x*x*(3-2*x); q=R.from_euler('x',x,degrees=True)
+    for b,k in(('Spine',.33),('Spine1',.67),('Spine2',1)): h=G.D0[b][n]; G.setD(b,n,h*R.from_euler('x',x*k,degrees=True))
+    C=G.D('Spine2',n)*G.D0['Spine2'][n].inv()
+    for b in('Neck','Head'): G.setD(b,n,sl(R.identity(),C,.5)*G.D0[b][n])
     G.fk(n)
+# 開頭他右側朝對手，右手是前手；被踢退後身體轉正，左手變前手
+rL,rR=(.6,-1,.25),(-.5,-1,0)
+print('手伸不到',pose_arms(G,{
+ 'Left':[(0,'c',(4,17,28),rL,0),(.28,'c',(4,17,28),rL,0),(.44,'c',(6,15,27),rL,0),(.51,'c',(7,14,27),rL,0),(.60,'c',(11,14,28),(.5,-1,0),0),(.76,'h',(7,-9,16),gL,0),(1.0,'h',(7,-8,18),gL,0),(1.24,'h',(9,-6,38),gL,0)],
+ 'Right':[(0,'h',(-7,-9,38),rR,0),(.26,'h',(-7,-9,38),rR,0),(.42,'c',(-19,21,32),(-.8,-.8,-.1),0),(.51,'c',(-19,20,32),(-.9,-.7,-.2),0),(.60,'c',(-17,7,32),(-.8,-.7,0),0),(.76,'c',(-6,-10,28),(-1,-.35,.1),30),(.98,'c',(-6,-9,28),(-1,-.35,.1),30),(1.24,'h',(-13,-9,20),gR,0)]}))
 G.out()
 print('腳伸不到',round(miss*100,1),'cm'); T['hits'][0]['t']=T['hits'][0]['t']; M.out(); json.dump({'bones':src['bones'],'takes':{'back':T}},open(sys.argv[2],'w'))
