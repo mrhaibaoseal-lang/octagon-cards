@@ -5,7 +5,7 @@ MIR=CFG['stance']=='right'
 REST=json.load(open(W+f'site/{K}_rest.json')); J=lambda n:np.array(REST[n]['h'],float)
 # 標準身體：軀幹關節照真人底模的位置（公尺，中性姿勢），原本骨架腰椎往前凸、肩膀往前，皮膚硬套上去肚子會凸、上背會駝。脖子和頭不動
 DY=-.022   # 脖子加長：真人下巴離鎖骨比原本骨架多約 2 公分。脖子和頭的座標不動，等於身體整個往下
-WD=dict(shoulder=0,waist=-1.0,belly=-1.7,rib=0,hip=0); WD={k:v+CFG.get('width',{}).get(k,0) for k,v in WD.items()}   # 每人可調的寬度（公分）：肩寬、腰寬是單邊，belly 肚子前後、rib 胸廓前後、hip 髖寬單邊
+WD=dict(shoulder=0,waist=-1.0,belly=-1.7,rib=0,hip=0,lat=0); WD={k:v+CFG.get('width',{}).get(k,0) for k,v in WD.items()}   # 每人可調的寬度（公分）：肩寬、腰寬是單邊，belly 肚子前後、rib 胸廓前後、hip 髖寬單邊、lat 上背（闊背肌）寬單邊
 DJ={'Hips':(0,DY,.012),'Spine':(0,DY,-.012),'Spine1':(0,DY,-.012),'Spine2':(0,DY,.020),'Shoulder':(-.010,DY+.008,.002),'Arm':(.002+WD['shoulder']/100,DY+.012,-.017)}
 for n_ in REST:
     s_=n_[:4]=='Left' or n_[:5]=='Right'; m_=1 if n_[:4]=='Left' else -1; b_=n_.replace('Left','').replace('Right','')
@@ -26,7 +26,7 @@ def size(y):
 def width(y):
     """肩寬走關節，這裡調軀幹：腰寬、肚子和胸廓的前後厚度、髖寬。手臂不動"""
     y=y.copy(); ax=np.abs(y[:,0]); h=y[:,1]; g=lambda a,b:np.exp(-((h-a)/b)**2); t=ss(.26,.20,ax)*ss(.60,.75,h); s=np.sign(y[:,0])*ss(0,.12,ax)*t/100; f=ss(.0,.07,y[:,2])*t/100
-    y[:,0]+=s*(WD['waist']*g(1.11,.085)+WD['hip']*g(.90,.09)); y[:,2]+=f*(WD['belly']*g(1.17,.095)+WD['rib']*g(1.30,.09)); return y
+    y[:,0]+=s*(WD['lat']*g(1.31,.10)+WD['waist']*g(1.11,.085)+WD['hip']*g(.90,.09)); y[:,2]+=f*(WD['belly']*g(1.17,.095)+WD['rib']*g(1.30,.09)); return y
 
 def neck(p):   # 脖子高度：斜方肌那側要往上斜，貼近下巴變寬的地方直接看高度；1.522～1.556 是新舊皮膚交接帶
     return p[...,1]-np.minimum(2.6*np.maximum(0,np.abs(p[...,0])-.06),.065)
