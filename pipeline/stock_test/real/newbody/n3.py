@@ -59,7 +59,7 @@ g_=f_.copy(); g_[lo_]=pv+Ro_.from_rotvec(np.c_[0*tm,np.radians(6)*tm,0*tm][lo_])
 zb_=np.interp(f_[:,0],[.2,.235,.305],[.152,.168,.13]); g_[:,1]-=.014*(1+.35*tm)*ss(zb_,zb_+.045,f_[:,2])*lo_*ss(.10,.06,f_[:,1])*ss(-.002,.022,f_[:,1]); y=np.c_[g_[:,0]*np.where(y[:,0]<0,-1,1),g_[:,1:]]
 wt_=(.65*ss(.160,.180,f_[:,2])*ss(.210,.196,f_[:,2])*ss(.236,.224,f_[:,0])*ss(.0,.012,f_[:,1])*lo_)[:,None]
 for _ in range(60): y=y+wt_*(L3@y-y)   # 大腳趾根部的凸塊磨平，不然看起來像扣起來
-m=np.c_[np.abs(y[:,0]),y[:,1:]]; t=(m-el)@fa/np.linalg.norm(wr-el); y=y-nor(y,q3)*(.0065*ss(.80,.875,t)*(ax>.4)+(.024 if 'hem' in FTR.CFG else FTR.THIGH[1])*ss(*((FTR.CFG['hem']+.004,FTR.CFG['hem']+.040) if 'hem' in FTR.CFG else (FTR.THIGH[0]-.03,FTR.THIGH[0]+.035)),y[:,1])*(y[:,1]<.8)*(ax<.3)+.007*ss(1.05+FTR.DY,1.025+FTR.DY,y[:,1])*(y[:,1]>.9)*(ax<.3))[:,None]   # 手腕縮進手套裡
+m=np.c_[np.abs(y[:,0]),y[:,1:]]; t=(m-el)@fa/np.linalg.norm(wr-el); y=y-nor(y,q3)*(.0065*ss(.80,.875,t)*(ax>.4)+(.024 if 'hem' in FTR.CFG else FTR.THIGH[1])*ss(*((FTR.CFG['hem']-.002,FTR.CFG['hem']+.030) if 'hem' in FTR.CFG else (FTR.THIGH[0]-.03,FTR.THIGH[0]+.035)),y[:,1])*(y[:,1]<max(.8,FTR.CFG.get('hem',0)+.15))*(ax<.3)+(((.008+FTR.CFG.get('tuck',0))*ss(FTR.CFG['waist']+(.004 if 'tuck' in FTR.CFG else -.004),FTR.CFG['waist']-(.014 if 'tuck' in FTR.CFG else .022),y[:,1])+.022*ss(FTR.CFG['waist']-.026,FTR.CFG['waist']-.065,y[:,1]))*(y[:,1]>.95)*(ax<.28) if 'waist' in FTR.CFG else .007*ss(1.05+FTR.DY,1.025+FTR.DY,y[:,1])*(y[:,1]>.9)*(ax<.3)))[:,None]   # 手腕縮進手套裡
 np.savez(FTR.f('hi'),v=y.astype('f4'),q=q3,n=nor(y,q3).astype('f4'),cav=cav.astype('f4'),d=d.astype('f4'))
 # 遊戲用：第 1 級細分
 v1=z['v1']; q1=z['q1']; k=cKDTree(v3).query(v1)[1]; x=y[k]; W1=W3[k]; ax1=np.abs(x[:,0]); t1=(np.c_[ax1,x[:,1:]]-el)@fa/np.linalg.norm(wr-el)
@@ -69,7 +69,7 @@ for _ in range(3):
     if len(b_)==0: break
     A_=(sp.identity(len(x))-L1).tocsr(); g_=np.where(~bad)[0]; x[b_]=sp.linalg.spsolve(A_[b_][:,b_].tocsc(),-(A_[b_][:,g_]@x[g_])).reshape(-1,3); x[b_]+=(r[kr.query(x[b_],k=6)[1]].mean(1)-x[b_])*.7
 print('重新內插',len(b_)); dn,di=kr.query(x); jaw=((FTR.top(x)>9)&(np.abs(x[:,0])<.13)&((dn>.006)|((nor(x,q1)*rn[di]).sum(1)<.5)))[q1].any(1)   # 底模自己的下巴：離原本脖子表面太遠的面切掉
-c=x[q1].mean(1); cx=np.abs(c[:,0]); tc=t1[q1].mean(1); keep=~jaw&~((FTR.top(c)>0)&(cx<.25))&~((cx>.4)&(tc>.815))&~((c[:,1]>(FTR.CFG['hem']+.030 if 'hem' in FTR.CFG else FTR.THIGH[0]))&(x[q1][...,1].min(1)<FTR.CFG.get('waist',1.049)+FTR.DY-.075)&(cx<.28)); q=q1[keep]; u=z['u1'][keep]
+c=x[q1].mean(1); cx=np.abs(c[:,0]); tc=t1[q1].mean(1); keep=~jaw&~((FTR.top(c)>0)&(cx<.25))&~((cx>.4)&(tc>.815))&~((c[:,1]>(FTR.CFG['hem']+.030 if 'hem' in FTR.CFG else FTR.THIGH[0]))&(x[q1][...,1].min(1)<(FTR.CFG['waist']-.090 if 'waist' in FTR.CFG else 1.049+FTR.DY-.075))&(cx<.28)); q=q1[keep]; u=z['u1'][keep]
 
 F=old['I'].reshape(-1,3); _,wl=np.unique(np.round(old['p'],5),axis=0,return_inverse=True); wl=wl.ravel(); e=wl[F]; g=sp.coo_matrix((np.ones(len(F)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,2]])),(wl.max()+1,)*2); lab=sp.csgraph.connected_components(g,directed=False)[1][wl] if hasattr(sp,'csgraph') else None
 hb=[i for i,a in enumerate(on) if 'Hand' in a]; hw=WO[:,hb].sum(1); H=[l for l in np.unique(lab) if hw[lab==l].mean()>.9]; fh=F[np.isin(lab[F[:,0]],H)]; th_=((np.c_[np.abs(ro[:,0]),ro[:,1:]]-el)@fa/np.linalg.norm(wr-el))[fh].mean(1); print('手的 t',np.percentile(th_,[0,5,50,100]).round(2)); fh=fh[th_>1.10]; print('手的零件',len(H),len(fh)); hv=np.unique(fh); re_=np.full(len(ro),-1); re_[hv]=np.arange(len(hv))

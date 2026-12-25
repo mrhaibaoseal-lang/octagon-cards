@@ -1,0 +1,9 @@
+// 用試看頁自己的播放程式（含停頓、慢放、鏡頭）每 1/60 秒走一格，從頭到尾，找瞬間跳動、卡頓、結尾急停。node play.cjs [招...]
+require('./dev.cjs')(async g=>{const ks=process.argv.slice(2);console.log(await g.evaluate(async ks=>{const G=__g,out=[];const BN=['Hips','Spine2','Head','LeftHand','RightHand','LeftForeArm','RightForeArm','LeftFoot','RightFoot','LeftLeg','RightLeg'],ZH=['骨盆','胸','頭','左手','右手','左肘','右肘','左腳','右腳','左膝','右膝'];
+G.R.render=()=>{};
+for(const k of ks.length?ks:Object.keys(G.MO.takes)){const D=G.MO.takes[k];G.step(k,1e-4);const S=[],C=[],X=[],T=[];let m=0;while(m++<600){const b=G.now,st=G.stop;G.step(null,1/60);if(G.now<b)break;T.push(G.now);X.push(st>0||G.stop>0);C.push(G.cam.position.clone());S.push(G.F.map((f,i)=>D.solo&&i?null:BN.map(n=>G.at(f,n))))}
+const end=(D.n-1)/60,r=[];G.F.forEach((f,i)=>{if(D.solo&&i)return;BN.forEach((_,j)=>{const v=[0];for(let n=1;n<S.length;n++)v.push(S[n][i][j].distanceTo(S[n-1][i][j])*100);
+for(let n=2;n<S.length-1;n++){if([n-2,n-1,n,n+1].some(q=>X[q])||T[n+1]>end)continue;const a=v[n-1],c=v[n+1],hit=D.hits.some(h=>Math.abs(h.t-T[n])<.3&&h.lv==2);if(hit)continue;if(v[n]>2.2*Math.max(a,c)+1.5)r.push(`跳 ${i?'對手':'出手'}${ZH[j]} ${v[n].toFixed(1)}(${a.toFixed(1)}/${c.toFixed(1)})@${T[n].toFixed(2)}`);if(Math.min(a,c)>2.5&&v[n]<.35*Math.min(a,c))r.push(`頓 ${i?'對手':'出手'}${ZH[j]} ${v[n].toFixed(1)}(${a.toFixed(1)}/${c.toFixed(1)})@${T[n].toFixed(2)}`)}
+const e=T.findIndex(t=>t>=end)-1;if(e>3&&Math.max(v[e],v[e-1])>1.2)r.push(`結尾急停 ${i?'對手':'出手'}${ZH[j]} ${v[e-1].toFixed(1)}公分/格`)})});
+let cj=0,ct=0;for(let n=2;n<C.length;n++){if(X[n]||X[n-1]||X[n-2])continue;const a=C[n].clone().add(C[n-2]).addScaledVector(C[n-1],-2).length()*100;if(a>cj){cj=a;ct=T[n]}}
+out.push(`${k} ${T.length}格 鏡頭最大抖 ${cj.toFixed(1)}@${ct.toFixed(2)} ${r.length?'\n   '+r.join('\n   '):'順'}`)}return out.join('\n')},ks))});

@@ -1,0 +1,2 @@
+# 一位照片流程的選手，從頭到尾：one.sh 代號 [skip3]
+set -e; export FT=$1; PY=/tmp/bv/bin/python; cd /tmp/bodies; [ -n "$2" ] || { $PY newhead.py $1; $PY g3.py; $PY n2.py >/dev/null; $PY -I n3.py 2>&1 | grep -v FINI | tail -2; $PY fitpose.py $1 | tail -9; }; $PY photoskin.py $1 body | tail -1; $PY photoskin.py $1 shorts | tail -1; $PY fillskin.py $1 | tail -1; $PY -W ignore n4.py; cd /tmp/w; $PY body_real.py paint n$1; $PY head_photo.py $1; $PY export_n.py | tail -3

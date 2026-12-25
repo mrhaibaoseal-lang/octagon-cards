@@ -1,6 +1,15 @@
-# 新身體底模（Makhachev、Topuria 完成）
+# 新身體底模（Makhachev、Topuria、Holloway、Poirier、Pereira 完成）
 
 底模：Blender 官方 human base meshes v1.2.0 的 `GEO-body_male_realistic`（CC0，download.blender.org/demo/asset-bundles/）。模型、貼圖、照片不進這個公開 repo，備份在專案檔案 `fighters/makhachev_work/new_body/work.tar.gz`（解到 /tmp）。
+
+## 標準身體（2026-12-25 使用者看過 Makhachev 後點頭，已鎖定）
+所有選手共用這個身體，**只調 `body.json` 的項目，不改底模、關節位置、權重、脖子接法**；共用問題改一次，不要各修各的。完整清單：專案檔案 `fighters/標準身體/可調與鎖住.md`。
+- 每人可調：`width`（shoulder、waist、belly、rib、hip，公分）、`size`、`lines`、`absoft`（腹肌抹平 0～1）、`spine`、`short_hem`（褲腳高度）、`rim`（褲頭壓平，值是高度）、`thigh`、`hairline`（照片頭的髮際線往下、往內）、頭、膚色、刺青。
+- 試過的範圍：shoulder -2～+2、waist -2～+3、hip ±1.5、belly -1～+3、rib -1.5～+2、arm -0.6～+0.8、thigh ±0.8。
+- 順序：`tt.sh`（Topuria 從頭重做的範例，照身體骨架 → 頭 → 短褲 → 睫毛 → 試看頁，後半在 `chain.sh`）。`shorts.py` 讓短褲照身體改版；刺青照 `ink_t.py`。
+- 站直圖一律 `DR=-4 node stand.cjs 輸出 代號 34`（鎖骨上抬 4 度）。頭要跟照片比時加 `FOV=8`，近鏡頭會變形。`clav.cjs` 量鎖骨角度，`chk.sh` 跑全部站立動作的檢查。
+- `hd.js` 的 `SHR`（打架站姿肩膀抬高）、`HP`／`HPU`、`stdHead`、`PO`（陰影成對取樣）搬 Unity 時要一起搬。
+- 照片流程的三位（h、p、a）還沒套上：合併時保留了他們的頭（`jaw`、`chin`、`ear_from`、`lid`…）和褲子設定，但還沒用標準身體重跑過，`under`／舊脖子那套已不需要。
 
 ## 換選手
 1. 準備他原本的 `K.glb`、`K_rest.json`（K＝代號，放 `/tmp/w/site/`）。骨架要跟現在兩位相同。
@@ -19,9 +28,55 @@
 - `shoulderShape`：把肩膀彎曲程度拉回綁定姿勢、限制最小厚度（`SMIN`）；手抬高時把斜方肌和三角肌之間的溝填平（`VF`），不填肩頭會變尖凸。
 - 新舊皮膚的交界只在 `fighter.py` 定義（`neck`、`front`、`top`），`n3.py`、`n4.py`、`export_n.py` 都讀它。
 
+## 全身照片流程（Holloway、Poirier、Pereira；之後的新選手用這套）
+身體、刺青、短褲都從一張 UFC 官方全身照（www.ufc.com 的 `*_L_*.png`，透明底，不進 repo）投影，不手畫。
+1. 頭先做好（`pipeline/fighter/README.md`「高解析照片貼圖」）。`body.json` 加一位：`base` 底稿（右架 t、左架 m）、`sc` 身高比例、`skin` 膚色 Lab、`waist`／`hem` 褲頭褲腳高度。
+2. `marks_代號.json` 標關節、五官、短褲外框、手套、要拿掉的商標（全圖像素）。
+3. `one.sh 代號`（約 3 分鐘；兩位同時跑約吃 12 GB，改過 `size` 時先單獨跑一次 `n3.py` 再跑它，褲子才會照新體型）：`newhead.py` 裝頭和改短褲 → `n3.py` → `fitpose.py` 推照片的姿勢和鏡頭 → `photoskin.py` 投影 → `fillskin.py` 補照不到的地方、腰牌 → 上色 → `export_n.py`。
+4. `pg.sh` 用 `pair.py 紅方 藍方` 組成試看頁；`photo_all.sh`＋`compare.py` 出「照片｜模型」同角度並排圖。
+- `size` 的單位是公分不是百分比；填 6 肚子就胖一圈。
+- 脖子不能跟身體一起解：會推出「脖子轉 80 度、頭再反轉回來」，接縫裂、頭縮進肩膀。身體解完再單獨解脖子和頭，各分一半。
+- 褲子表面有起伏，直線（腰牌、字、斜線）要畫在抹平過的座標上，不然是鋸齒。素色褲照片明暗對不起來會變髒塊，用 `cloth` 整條重畫底色和花紋。
+- 沒刺青的地方有照片陰影變成的黑斑：`clean` 框掉，框的高度是中性姿勢公尺，先小框試，別擦到刺青。
+- 腰頭底下的皮膚彎腰時會擠出來蓋過褲頭：`tuck` 多收幾公尺（0.009）。交件前看後腰。
+- 還沒修：Holloway 胸口（他的左側）照片拍不到的刺青是空白；高踢時胯部花紋拉長、後腰褲頭微開；Pereira 頸側放很大有一小段不平、褲頭沒有本人的黑色紋路。
+
+### 三位看起來扭曲的原因（2026-12-24 查出）
+使用者看並排圖說「這三個人多扭曲」。中性站姿三位都左右對稱、沒有扭；扭曲來自 `fitpose.py` 疊照片時擰出來的姿勢：
+- 胸口兩個標記點在模型上距離 28～30 公分（真人乳頭約 21），解算只好把胸多轉到 47～54 度才塞得進照片，頭又要轉回正面，脖子就被擰 28～50 度。拿掉這兩點、把脊椎和鎖骨鎖緊後，Poirier 0 度（過）；Pereira 剩前彎 17 度、Holloway 剩扭轉 26 度，因為模型的肩和腰比本人寬（下表），窄身體改好才會消。
+- **疊完照片一定跑 `posecheck.py 代號`**，胸對骨盆超過 10 度、頭對胸超過 35 度就不要交。
+- `refit_head.py` 用照片上的 9～10 個五官點（標記檔 `lm68`）單獨解頭的角度，先跑 `lmi.py 代號 臉的工作資料夾`。原本用眼睛、鼻尖、下巴四點會解成低頭，臉看起來變瘦長。
+- `facephoto.py`＋`mouth_photo`：嘴邊和鬍子直接取自全身照，不要再用 `beard_dark` 加深。
+
+照片量到的比例（公分，假設站姿轉約 30 度，誤差約 1；模型＝目前 body.json）：
+
+| | 身高（模型） | 肩關節距離 照片／模型 | 腰寬（轉 30 度）照片／模型 | 整體縮放 sc | 膚色 Lab | 褲長 hem |
+|---|---|---|---|---|---|---|
+| Holloway | 180 | 36／40 | 26／29 | .955 .985 .955 | 65 18 20.5 | .71 |
+| Poirier | 176 | 38／38 | 29／29 | .93 .958 .94 | 61.5 19.5 22 | .672 |
+| Pereira | 192 | 39／42 | 27／33 | 1.0 1.055 1.0 | 57.5 17.5 21 | .729 |
+
+共用底模的側面腰太深（深／寬約 0.66）、肚子往前凸，三位都一樣，要在底模修。之後每位只調身高、粗細、膚色、刺青和頭，不再個別重雕。
+
+## 臉照全身照修（Holloway、Poirier、Pereira）
+順序：`newhead.py`（`jaw`、`chin` 先設 0）→ `lmi.py` → `refit_head.py` → `jawfit.py 代號 資料夾 apply`（**只能套一次**，重做前先刪 `jaw_代號.npy`）→ 看 `refit_head.py` 印的「眼到下巴」，不到 1 就調 `chin` → `facephoto.py` → `head_photo.py` → `pair.py`。標記檔要有 `lm68`、`jaw`、`hairline`。
+- 看圖用 `headshot.py 輸出.jpg`（跟照片同鏡頭放大）。**先用 `LIGHT=soft` 看**，再看遊戲光：第一次看遊戲光以為膚色又暗又橘，其實是打光。正側面用 `headlit.cjs`。
+- `body.json` 的臉部設定：`brow_photo` 眉毛直接用照片（`brow_low` 眉下留多少、`brow_end` 眉尾外側抹掉舊眉毛）、`fade` 鬢角漸淡的高度、`hair_flat`／`hair_soft` 髮際線拉平和柔邊、`hair_lab`／`hair_str` 髮色和毛流、`cheek_flat`／`jaw_flat` 臉頰去斑、`lip` 唇色和唇下、人中的鬍子、`beard_fade`、`lid` 上眼皮（負的是抬高）、`gaze` 眼珠上下、`ear_lump` 餃子耳。
+- 照片的髮際線左右平均時要在轉角分兩段，不然轉角會磨圓，看起來像戴帽子。
+- 獨立評審給白光 6.5／5.5／7，再小修分數不會動：剩下的是沒有睫毛和眼瞼濕潤線、頭髮沒有真的髮束、耳朵輪廓太尖，要換作法。
+
+### 睫毛、濕潤線、眉毛毛流、髮片（`cards.py`）
+- `cards.py 代號 臉的工作資料夾` → `代號_cards.json`（綁在頭骨上的小片）＋ `代號r_Cards.webp`（512×512）。`body.json` 有 `cards` 的選手，`pair.py` 才會開 `hd.js` 的 `CARDS`；沒開的選手完全不變。
+- `cards` 寫 `{}` 只有眼睛（1,404 面、JSON 58 KB，極短髮的 Poirier、Pereira 用）；加 `brow`、`hair` 才有眉毛和髮片（Holloway 9,844 面、JSON 656 KB、貼圖 18 KB）。有髮片時底下的髮層從 12 層減到 4 層，Holloway 對 Poirier 全場景 67.7 萬 → 67.8 萬面，繪製次數 130 → 138。沒在真 iPhone 上量過。
+- 坑：眉毛小片的根部要從透明開始，不然一片片邊緣看起來像魚鱗；毛髮不要用會反射環境的材質，側面會變藍灰；後腦的髮片要壓低，不然會炸開。
+- `head_photo.py` 的 `fade` 現在也管後腦和後頸。以前只看正面和側面，三位後腦的頭髮斷成兩段，Holloway 後頸還有一塊倒三角形黑髮。**交件前一定要拍 130 和 180 度**：`headlit.cjs 輸出 660 t 90,130,180 soft`。
+- 遊戲實際距離用 `gamedist.cjs 輸出 動作@秒`（手機直式 390×844），會一起印面數。那個距離看得到髮型輪廓和髮色，看不到睫毛和濕潤線。
+- `fade_back` 後腦髮線的高度（跟兩側的 `fade` 從耳後慢慢換過去）、`brow_w` 眉毛寬度倍率、`socket` 眼窩提亮、`ear_from` [借誰的耳形, 大小, 外張, 腫塊高度公尺]（`bold.glb` 頂點排列每位一樣，一對一換；用最近點配對會把耳洞扯成圓片）、`ear_lumps` 餃子耳腫塊 [高, 前後, 大小, 比例]、`chin_w` 下巴前端加寬（公尺）。髮片雙面都看得到，背面的法線不能翻，不然會一黑一灰像樹皮。
+- **像不像已經卡住**：五輪獨立評審都在 5～7 分，這版（v7）Holloway 5／5.5、Poirier 4.5／5.5、Pereira 6／6.5（白光／遊戲光），沒有比 v6 高。頭髮、眼睛、眼窩改了分數不動，剩下的是臉型（下顎角、臉寬）和照片貼圖外圍的素色皮膚，不要再調貼圖，要換臉型來源。
+
 ## 換上照片做的頭（Makhachev、Topuria 都換了）
 1. 頭先照 `pipeline/fighter/README.md`「高解析照片貼圖」做好（設定 `configs/makhachev_real.json`、`topuria_real.json`，臉型倍率 1.0）。
-2. `newhead.py 代號` 把 `bold.glb` 裝到共用骨架，`head_photo.py 代號` 把照片貼圖轉成 `代號r_Head／HeadN／Hair`，眼珠另存 `代號r_Eye`。設定是 `newhead.json`（執行時放 `/tmp/nh/body.json`）。
+2. `newhead.py 代號` 把 `bold.glb` 裝到共用骨架，`head_photo.py 代號` 把照片貼圖轉成 `代號r_Head／HeadN／Hair`，眼珠另存 `代號r_Eye`。設定都在 `body.json`（`base`、`bold`、`sc`、`work`、`tex`…；`newhead.py` 讀自己旁邊的那份）。
 3. `hd.js` 的 `REAL` 加代號。原始檔備份在專案檔案 `fighters/makhachev_work/photo_v3/`。
 - 頭和身體的脖子重疊處（`lay.cjs` 分層上色，一眼看出哪一層戳出來）：頭往鏡頭推 14 公釐、一定蓋在身體上；新身體的上緣不往前推；頭的下緣在後頸要很快變不透明，因為新身體只蓋到頭底下約 1 公分；`HeadBack` 要跟新身體上緣差不多深，太深後頸會出現黑點。換頭後這幾項都要重看。
 - 兩層皮膚的落差會讓環境遮蔽畫出髒斑，所以脖子周圍的遮蔽幾乎關掉（`hd.js` 的 `nk`）。
