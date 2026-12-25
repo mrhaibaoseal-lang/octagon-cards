@@ -2,6 +2,13 @@
 
 > 格式見 `AGENTS.md` §1：最新在最上方，每筆約 5 行，只留 3 筆。舊方向的紀錄在 `docs/archive/HANDOFF_LEGACY.md` 與 `HANDOFF_ARCHIVE.md`。
 
+## 2026-12-25 · Claude Opus 5.6（高踢：支撐腳膝蓋、上身、腳滑）
+- 協調者看標準身體的圖，說高踢支撐膝折得不自然、上身歪。確認寫實試看頁用的就是最新版，所以改動作：支撐腿接近打直、腳踩定只轉、上身約 68→45 度、踢中後看對手。遊戲本體沒動。
+- 做法：`pipeline/stock_test/newbody_takes/high2.py`、`high2.sh`，說明在同資料夾 README 最後一節。動作檔在專案檔案 `gameplay/站立新身體/`，對照圖 `高踢修正前後_*.jpg`。
+- 驗證：關節範圍、打中距離、外皮穿模、拖腳、整段播放都過；標準身體四個方向、頭和腳近拍看過。`high2.sh` 從頭重跑，結果跟定案檔一樣。沒驗證：真 iPhone、聲音。
+- 已知：踢中那一格腳陷進對方約 2 公分；對手的手指和手互碰約 2 公分，各 1～2 格。
+- 下一步：寫實試看頁由「試做寫實精細版選手」換上新動作檔；等使用者看。
+
 ## 2026-12-25 · Claude Opus 5.6（標準身體鎖定，套到 Topuria）
 - 使用者看過 Makhachev 的額頭、肩膀、四面圖後說「現在很棒」：這個身體鎖定，所有選手共用，之後只調比例、膚色、刺青、頭。Topuria 已套上，寫實試看頁已更新：https://claude.ai/artifact/RhHgzNBAEaJxLh85e3kwyZ 。遊戲本體沒動。
 - 可調項目、範圍、哪些鎖住、怎麼重跑：`pipeline/stock_test/real/newbody/README.md`「標準身體」；成品和原始檔在專案檔案 `fighters/標準身體/`。`newhead.json` 併進 `body.json`。
@@ -16,10 +23,3 @@
 - 已知：站不穩腳踝 61 度（GPT 做的，不改）；高踢出腳的人支撐腳轉滑約 15～18 公分。
 - 下一步：等使用者看；寫實試看頁由「試做寫實精細版選手」換上同一份動作檔。
 
-## 2026-12-24 · Claude Opus 5.6（抱摔、地面、籠邊、降伏：關節拉回真人範圍）
-- `romk.py` 抓到 17 段中 14 段腿抬太高、大腿或手肘折過頭，全部修好；防摔 `spr` 也換成兩膝跪地版。GPT 的騎乘砸拳沒動。
-- 三頁已更新：抱摔降伏 https://claude.ai/artifact/RaGTboToW1sAXp8M9uiFbz 、地面 https://claude.ai/artifact/8PP7Lj59UfRoGXcJioxBr7 、籠邊 https://claude.ai/artifact/8UFC2bPo9ukueJK5gyM1e3 。
-- 新工具 `pipeline/stock_test/keyed/rt.py`，用法和坑在同資料夾 README。舊動作備份在專案檔案 `gameplay/擺關鍵格/關節修正前/`。
-- 驗證：`romk.py`、`check.cjs` 沒有 ✗，14 段每段 6 個時刻、兩個角度看過，又重擺了全防守和推開脫離開頭的鎖腿；圖在專案檔案 `gameplay/關節修正對照圖/`。沒有另外找人挑錯，沒在真 iPhone 上看過，使用者還沒看。
-- 第二輪：雙腿抱摔、抱起摔、絆摔的收尾改成塌下來壓住（`settle.py`），靠籠起身改成後腳蹬直，全防守腿鎖低；圖在 `關節修正對照圖/第二輪/`。
-- 下一步：等使用者看三頁；新身體定案後，接觸點要在新身體上重算（雙腿抱摔抱腿處先對）。
