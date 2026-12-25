@@ -56,7 +56,7 @@ def paint(K='m',gain=2.2):
     D*=ok*S0[3]; pick=I[g.integers(len(I),size=150000)]; pick=pick[g.random(len(pick))<D[pick[:,0],pick[:,1]]]
     S=2; S_='/tmp/w/site/'; im=Image.new('L',(R*S,R*S),0); dr=ImageDraw.Draw(im)
     for yy,xx in pick:
-        k=x[yy,xx]>.35; dx,dy=(ax[yy,xx],ay[yy,xx]) if k else (-gx[yy,xx],-gy[yy,xx]); t=np.arctan2(dy,dx)+g.normal(0,.35); q=g.uniform(4,9)*S; dr.line([xx*S,yy*S,xx*S+np.cos(t)*q,yy*S+np.sin(t)*q],fill=int(g.uniform(50,130)),width=1)
+        k=x[yy,xx]>.35; dx,dy=(ax[yy,xx],ay[yy,xx]) if k else (-gx[yy,xx],-gy[yy,xx]); t=np.arctan2(dy,dx)+g.normal(0,.35); q=g.uniform(4,9)*S; dr.line([xx*S-np.cos(t)*q/2,yy*S-np.sin(t)*q/2,xx*S+np.cos(t)*q/2,yy*S+np.sin(t)*q/2],fill=int(g.uniform(50,130)),width=1)
     w=np.asarray(im.resize((R,R),Image.Resampling.BOX),'f4')/255*ok; print('體毛',len(pick)); lab_[...,0]-=w*42; lab_[...,1]-=w*5; lab_[...,2]-=w*8
     if os.path.exists(f'ink_{K}.npz'):   # 刺青：ink_t.py 從官方照片攤好的（照片和成品都不進 repo）
         q=np.load(f'ink_{K}.npz'); w=q['w'][...,None]*.96; lab_=lab_*(1-w)+(q['C']*np.array([1,.86,.86])+np.array([2.,0,0]))*w

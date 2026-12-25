@@ -2,6 +2,15 @@
 
 底模：Blender 官方 human base meshes v1.2.0 的 `GEO-body_male_realistic`（CC0，download.blender.org/demo/asset-bundles/）。模型、貼圖、照片不進這個公開 repo，備份在專案檔案 `fighters/makhachev_work/new_body/work.tar.gz`（解到 /tmp）。
 
+## 標準身體（2026-12-25 使用者看過 Makhachev 後點頭，已鎖定）
+所有選手共用這個身體，**只調 `body.json` 的項目，不改底模、關節位置、權重、脖子接法**；共用問題改一次，不要各修各的。完整清單：專案檔案 `fighters/標準身體/可調與鎖住.md`。
+- 每人可調：`width`（shoulder、waist、belly、rib、hip，公分）、`size`、`lines`、`absoft`（腹肌抹平 0～1）、`spine`、`short_hem`（褲腳高度）、`rim`（褲頭壓平，值是高度）、`thigh`、`hairline`（照片頭的髮際線往下、往內）、頭、膚色、刺青。
+- 試過的範圍：shoulder -2～+2、waist -2～+3、hip ±1.5、belly -1～+3、rib -1.5～+2、arm -0.6～+0.8、thigh ±0.8。
+- 順序：`tt.sh`（Topuria 從頭重做的範例，照身體骨架 → 頭 → 短褲 → 睫毛 → 試看頁，後半在 `chain.sh`）。`shorts.py` 讓短褲照身體改版；刺青照 `ink_t.py`。
+- 站直圖一律 `DR=-4 node stand.cjs 輸出 代號 34`（鎖骨上抬 4 度）。頭要跟照片比時加 `FOV=8`，近鏡頭會變形。`clav.cjs` 量鎖骨角度，`chk.sh` 跑全部站立動作的檢查。
+- `hd.js` 的 `SHR`（打架站姿肩膀抬高）、`HP`／`HPU`、`stdHead`、`PO`（陰影成對取樣）搬 Unity 時要一起搬。
+- 照片流程的三位（h、p、a）還沒套上：合併時保留了他們的頭（`jaw`、`chin`、`ear_from`、`lid`…）和褲子設定，但還沒用標準身體重跑過，`under`／舊脖子那套已不需要。
+
 ## 換選手
 1. 準備他原本的 `K.glb`、`K_rest.json`（K＝代號，放 `/tmp/w/site/`）。骨架要跟現在兩位相同。
 2. `body.json` 加一位：`lines` 肌肉線條深淺、`stance` 站姿、`size` 各部位加粗或縮小幾公分（shoulder、arm、forearm、chest、back、waist、thigh、calf）。`body_real.py` 的 `SKIN` 加膚色和體毛。
@@ -67,7 +76,7 @@
 
 ## 換上照片做的頭（Makhachev、Topuria 都換了）
 1. 頭先照 `pipeline/fighter/README.md`「高解析照片貼圖」做好（設定 `configs/makhachev_real.json`、`topuria_real.json`，臉型倍率 1.0）。
-2. `newhead.py 代號` 把 `bold.glb` 裝到共用骨架，`head_photo.py 代號` 把照片貼圖轉成 `代號r_Head／HeadN／Hair`，眼珠另存 `代號r_Eye`。設定是 `newhead.json`（執行時放 `/tmp/nh/body.json`）。
+2. `newhead.py 代號` 把 `bold.glb` 裝到共用骨架，`head_photo.py 代號` 把照片貼圖轉成 `代號r_Head／HeadN／Hair`，眼珠另存 `代號r_Eye`。設定都在 `body.json`（`base`、`bold`、`sc`、`work`、`tex`…；`newhead.py` 讀自己旁邊的那份）。
 3. `hd.js` 的 `REAL` 加代號。原始檔備份在專案檔案 `fighters/makhachev_work/photo_v3/`。
 - 頭和身體的脖子重疊處（`lay.cjs` 分層上色，一眼看出哪一層戳出來）：頭往鏡頭推 14 公釐、一定蓋在身體上；新身體的上緣不往前推；頭的下緣在後頸要很快變不透明，因為新身體只蓋到頭底下約 1 公分；`HeadBack` 要跟新身體上緣差不多深，太深後頸會出現黑點。換頭後這幾項都要重看。
 - 兩層皮膚的落差會讓環境遮蔽畫出髒斑，所以脖子周圍的遮蔽幾乎關掉（`hd.js` 的 `nk`）。

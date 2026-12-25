@@ -1,18 +1,65 @@
 {
- "說明": "每位選手的體型。lines＝肌肉線條深淺；size＝各部位加粗或縮小，單位公分，0＝底模原樣；stance＝站姿（right 右架、left 左架）；spine＝背溝深淺倍率；thigh＝短褲底下大腿皮膚切在哪個高度（公尺）、往內縮多少。照片流程的選手另有：base 底稿、sc 身高比例、skin 膚色 Lab、waist／hem 褲頭和褲腳高度（公尺，中性姿勢）、hip [髖部加寬, 褲腳收窄] 公分、tuck 腰頭底下皮膚多收幾公尺、tight 緊身褲、hair_dark／beard_dark／hair_fill 頭髮鬍渣補深",
+ "說明": "每位選手的體型。lines＝肌肉線條深淺；size＝各部位加粗或縮小，單位公分，0＝底模原樣；stance＝站姿（right 右架、left 左架）；spine＝背溝深淺倍率；thigh＝短褲底下大腿皮膚切在哪個高度（公尺）、往內縮多少。照片流程的選手另有：base 底稿、sc 身高比例、skin 膚色 Lab、waist／hem 褲頭和褲腳高度（公尺，中性姿勢）、hip [髖部加寬, 褲腳收窄] 公分、tuck 腰頭底下皮膚多收幾公尺、tight 緊身褲、hair_dark／beard_dark／hair_fill 頭髮鬍渣補深。標準身體另有（見 README）：width 肩腰腹胸髖寬度公分、absoft 腹肌抹平、short_hem 褲腳高度、rim 褲頭往外、hairline 髮際線[往下,往內]",
  "m": {
-  "lines": 1.3,
+  "name": "MAKHACHEV",
+  "base": "m",
+  "base_file": "/tmp/nh/m0.glb",
+  "bold": "/tmp/hm/v3/bold.glb",
+  "sc": [
+   0.94,
+   0.97,
+   0.95
+  ],
+  "head": 1.0,
+  "skin": [
+   67.5,
+   13.2,
+   19.5,
+   1.0
+  ],
+  "hairlen": 0.9,
+  "beardlen": 1.0,
+  "hairline": [
+   0.016,
+   0.018
+  ],
+  "lines": 1.35,
   "stance": "left",
-  "size": {}
+  "size": {},
+  "short_hem": 0.548,
+  "work": "/tmp/hm/",
+  "tex": "/tmp/hm/site2/"
  },
  "t": {
-  "lines": 1.3,
+  "name": "TOPURIA",
+  "base": "t",
+  "base_file": "/tmp/nh/t0.glb",
+  "bold": "/tmp/ht/v3/bold.glb",
+  "sc": [
+   0.912,
+   0.929,
+   0.925
+  ],
+  "head": 1.0,
+  "skin": [
+   62.5,
+   14.6,
+   24,
+   0.45
+  ],
+  "hairlen": 0.6,
+  "beardlen": 1.0,
+  "lines": 1.6,
   "stance": "right",
   "size": {},
   "thigh": [
    0.632,
    0.022
-  ]
+  ],
+  "absoft": 0.0,
+  "rim": 1.015,
+  "work": "/tmp/ht/",
+  "tex": "/tmp/ht/site2/"
  },
  "h": {
   "name": "HOLLOWAY",

@@ -5,7 +5,14 @@ K=sys.argv[1]; C=json.load(open('/tmp/bodies/body.json'))[K]; nm={'h':'holloway'
 u=np.load(W+'uv.npz'); ys,xs=u['ys'],u['xs']; m=np.zeros((R,R),bool); m[ys,xs]=1; ix=nd.distance_transform_edt(~m,return_distances=False,return_indices=True)
 def grid(a): g=np.zeros((R,R),'f4'); g[ys,xs]=a; return g[tuple(ix)]
 b=np.load(W+'beard.npz'); k=np.load(W+'mask.npz'); sc=grid(b['scalp'].astype(float)); sc=np.clip(sc if sc.max()>0 else grid(k['hair'].astype(float)),0,1); bm=np.clip(grid(b['bm']),0,1); brow=grid(k['brow'].astype(float)); P=np.stack([grid(k['p'][:,c]) for c in range(3)],-1)
-l=toLab(lab(Image.open(D+'Real_face.webp'))).astype('f4'); fl=(bm<.05)&(sc<.02)&(brow<.1)&m&(P[...,1]>.25)&(P[...,2]>.05); s=np.median(l[fl],0); print('臉的膚色',s.round(1),'→',S0)
+# 髮際線收低、收窄（設定 hairline＝[往下, 太陽穴往內]，單位＝貼圖寬度）：眉毛以下不動，額頭皮膚稍微壓縮，頭髮一起往臉的方向移
+HL=C.get('hairline'); Y_,X_=np.mgrid[0:R,0:R]/R; dx,dy=X_-.5,Y_-.345; rr=np.hypot(dx,dy)+1e-6; ang=np.degrees(np.arctan2(np.abs(dx),-dy))
+if HL: rb=np.interp(ang,[0,35,60,75,90],[.130,.140,.155,.160,.17]); w_=ss(.03,1,rr/rb)*ss(rb+.14,rb+.02,rr)*ss(.325,.285,Y_); de=np.interp(ang,[0,30,60],[HL[0],(HL[0]+HL[1])/2,HL[1]]); SX,SY=(X_+dx/rr*de*w_)*R,(Y_+dy/rr*de*w_)*R
+wp=lambda a:np.dstack([wp(a[...,c]) for c in range(a.shape[2])]) if a.ndim==3 else nd.map_coordinates(a.astype('f4'),[SY,SX],order=1,mode='nearest') if HL else a
+sc=wp(sc); l=wp(toLab(lab(Image.open(D+'Real_face.webp'))).astype('f4')) if HL else toLab(lab(Image.open(D+'Real_face.webp'))).astype('f4'); fl=(bm<.05)&(sc<.02)&(brow<.1)&m&(P[...,1]>.25)&(P[...,2]>.05); s=np.median(l[fl],0); print('臉的膚色',s.round(1),'→',S0)
+if HL:   # 前緣頭髮：髮絲之間透出的膚色壓深、去紅，鬢角缺角借另一邊補；發際最外緣留一點毛邊
+    hk=ss(48,27,G(l[...,0],5))*ss(.4,.9,G(sc,3))*ss(.34,.30,Y_)*(P[...,2]>.02); l[...,0]-=np.maximum(l[...,0]-17,0)*.55*hk; l[...,1:]*=(1-.45*hk)[...,None]
+    nt=(ss(.278,.290,X_)*ss(.330,.312,X_)*ss(.345,.36,Y_)*ss(.43,.405,Y_))[...,None]; l=l*(1-nt)+l[:,::-1]*nt; sc=sc*(1-nt[...,0])+sc[:,::-1]*nt[...,0]; bm=bm*(1-nt[...,0])+bm[:,::-1]*nt[...,0]
 L0=l[...,0].copy(); dkh=ss(44,26,G(L0,2.5)); hz=np.clip(sc*1.3,0,1)[...,None]; q=l.copy(); q[...,1:]*=S0[1:]/s[1:]; q[...,0]+=(S0[0]-s[0])*ss(15,45,l[...,0]); l=q
 er=0.
 if C.get('hair_fill'):   # 髮際線：頭髮範圍裡照片還是亮皮膚的地方，補成頭髮的顏色，不然額頭上緣會有一圈斑點
@@ -82,7 +89,7 @@ if C.get('mouth_photo'):   # 嘴巴周圍和鬍子直接用全身照（facephoto
     nb=G((ss(.001,.012,jy+C.get('jaw_up',0)-P[...,1])*ss(-.01,.02,P[...,2])*(np.abs(P[...,0])<.095)).astype('f4'),3); l=l*(1-.9*nb[...,None])+(S0-np.array([3,0,0])+np.stack([n3(P,.0045,9,2)*.6,0*sc,0*sc],-1))*.9*nb[...,None]; bm=bm*(1-nb)   # 下顎線以下不留鬍渣
     uc=.8*G(ss(-.5,-.85,N[...,1])*(P[...,1]<lc[1]+.012)*(P[...,2]>.02)*hit,4)[...,None]; l=l*(1-uc)+(S0-np.array([7,0,0]))*uc   # 照片裡下巴底下沒有鬍子
 Image.fromarray((np.clip(toRGB(l),0,1)*255).astype('u1')).save(f'out_real/{K}r_Head.webp',quality=93,method=4)
-B=np.asarray(Image.open(D+'Real_bump.webp').convert('L'),'f4')/255-.5; H=(B*40*.000020*(1-G(np.clip(brow*3,0,1),6)) if FP else np.clip(G(B,.8),-.08,.08)*40*.000012)*(1-sc)+n3(P,.0022,80,2)*.00002*(1-sc)+n3(P,.0016,81,2)*.00010*np.clip(sc,0,1); H=H+(C.get('ear_lump',0)*.0010*G(n3(P,.0055,95,1),4)*er); n=bump(H,mm,ok,.7); kk=(1-nk)[...,None]; n=n*kk+np.array([.5,.5,1.])*(1-kk); Image.fromarray((n*255).astype('u1')).save(f'out_real/{K}r_HeadN.webp',quality=90,method=4)
+B=wp(np.asarray(Image.open(D+'Real_bump.webp').convert('L'),'f4')/255-.5); H=(B*40*.000020*(1-G(np.clip(brow*3,0,1),6)) if FP else np.clip(G(B,.8),-.08,.08)*40*.000012)*(1-sc)+n3(P,.0022,80,2)*.00002*(1-sc)+n3(P,.0016,81,2)*.00010*np.clip(sc,0,1); H=H+(C.get('ear_lump',0)*.0010*G(n3(P,.0055,95,1),4)*er); n=bump(H,mm,ok,.7); kk=(1-nk)[...,None]; n=n*kk+np.array([.5,.5,1.])*(1-kk); Image.fromarray((n*255).astype('u1')).save(f'out_real/{K}r_HeadN.webp',quality=90,method=4)
 if not FP: sc=np.maximum(sc,ss(.1,.4,bm)*(P[...,1]>.25))*dkh; bm=ss(.1,.4,bm)*dkh   # 黑髮濃鬍：照片裡夠暗的才算毛
 hl=np.clip(G(sc,2),0,1)*C.get('hairlen',.4)*ss(.35,.9,sc); Image.fromarray(((lambda q:np.stack([np.maximum(hl,q*C.get('beardlen',.10)),np.maximum(sc,q*.7),np.maximum(sc,q*.7)],-1))(bm*ss(.188,.198,y)).clip(0,1)*255).astype('u1')).resize((1024,1024),Image.Resampling.BOX).save(f'out_real/{K}r_Hair.webp',lossless=True)
 if FP:
