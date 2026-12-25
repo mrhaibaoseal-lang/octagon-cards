@@ -95,6 +95,8 @@ if MK.get('neck_clean'):   # 鎖骨窩、喉嚨沒有刺青的人：那裡的黑
     X_=r[...,0]; q_=ss(.085,.055,np.abs(X_))*ss(1.415,1.445,Y_)*ss(.0,.03,r[...,2]); D*=(1-.92*q_)[...,None]
 for x0_,x1_,y0_,y1_ in MK.get('clean',[]):   # 沒有刺青、照片陰影對不準變成髒塊的地方：[x0,x1,y0,y1]（中性姿勢公尺）
     q_=ss(x0_-.008,x0_+.008,r[...,0])*ss(x1_+.008,x1_-.008,r[...,0])*ss(y0_-.008,y0_+.008,Y_)*ss(y1_+.008,y1_-.008,Y_)*ss(-.075,-.055,r[...,2]); D*=(1-.85*q_)[...,None]
+for x0_,x1_,y0_,y1_ in MK.get('clean_back',[]):   # 肩膀後面照片只帶到一小角的刺青：沒有背面照就留乾淨的皮膚
+    D*=(1-ss(x0_-.008,x0_+.008,r[...,0])*ss(x1_+.008,x1_-.008,r[...,0])*ss(y0_-.008,y0_+.008,Y_)*ss(y1_+.008,y1_-.008,Y_)*ss(.03,.0,r[...,2]))[...,None]
 tt=MK.get('belly_text')   # 照片只拍到一半的字：用同款花體字補完整 {text,font,w,h,y,arch}（中性姿勢公尺，舊座標）
 if tt:
     fo=ImageFont.truetype(tt['font'],300); t=Image.new('L',(3000,700),0); ImageDraw.Draw(t).text((1500,350),tt['text'],font=fo,fill=255,anchor='mm',stroke_width=9); t=GF(np.asarray(t.crop(t.getbbox()),'f4')/255,1.2); X_=r[...,0]; s_=np.arcsin(np.clip(X_/.20,-1,1))*.20; yb=Y_-(tt['y']-tt['arch']*(s_/(tt['w']/2))**2); m=hit&(np.abs(s_)<tt['w']/2)&(np.abs(yb)<tt['h']/2)&(r[...,2]>0)
