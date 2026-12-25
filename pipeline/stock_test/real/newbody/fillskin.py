@@ -17,7 +17,7 @@ def merge(a,kind,sg=7):
     print(kind,'用第二張的比例',(k[a['hit']]>.5).mean().round(2),'照到',(a['w'][a['hit']]>.5).mean().round(2)); return a
 z=np.load(f'photo_{K}_raw.npz'); z0_=z; z=merge(z,'raw') if TWO else z
 if MK.get('keep_top'):   # 肩膀上緣拍得斜，可信度低會被手臂的補圖蓋掉：框內的彩色刺青直接用第一張照片
-    r_=z0_['r']; k_=(np.sign(r_[...,0])==MK['keep_top'])*ss(.08,.10,np.abs(r_[...,0]))*ss(1.435,1.455,r_[...,1]-G.DY)*GF(z0_['ink'],2)*z0_['hit']; k_=k_*ss(.15,.4,GF((np.hypot(z0_['C'][...,1],z0_['C'][...,2])>7).astype('f4'),3)); z=dict(z); z['C']=z['C']*(1-k_[...,None])+z0_['C']*k_[...,None]; z['w']=np.maximum(z['w'],k_.astype('f4'))
+    r_=z0_['r']; k_=(np.sign(r_[...,0])==MK['keep_top'])*ss(.08,.10,np.abs(r_[...,0]))*ss(1.435,1.455,r_[...,1]-G.DY)*GF(z0_['ink'],2)*z0_['hit']; k_=k_*ss(.15,.4,GF(((np.hypot(z0_['C'][...,1],z0_['C'][...,2])>7)|(z0_['C'][...,0]<-12)).astype('f4'),3)); z=dict(z); z['C']=z['C']*(1-k_[...,None])+z0_['C']*k_[...,None]; z['w']=np.maximum(z['w'],k_.astype('f4'))
 C=z['C'].copy(); w=z['w'].copy(); r=z['r'].astype(float)-[0,G.DY,0]; hit=z['hit']; src=(w>.6)&hit; D=C*w[...,None]; Wt=w.copy()
 def refl(x,ok):   # 超出照片拍到的高度就往回鏡射，用同一排會拉成直條紋
     a,b=ok[0]+.02,ok[-1]-.02; x=np.where(x<a,2*a-x,x); x=np.where(x>b,2*b-x,x); return np.clip(x,ok[0],ok[-1])
@@ -89,7 +89,7 @@ if MK.get('elbow_plain'):   # 右手肘一圈沒有刺青的人：[上臂從幾�
         A_,B_=J0[G.ix[a_]],J0[G.ix[b_]]; t_=((r-A_)@(B_-A_))/((B_-A_)@(B_-A_)); kf=ss(t0_-.02,t0_+.03,t_)*ss(t1_+.02,t1_-.03,t_)*(r[...,0]<-.2)*(np.linalg.norm(r-A_-t_[...,None]*(B_-A_),axis=-1)<.09); dn_=dn_*(1-kf); at=at*(1-.8*kf)
 if MK.get('left_fore_plain'):   # 左前臂沒有刺青的人：手肘附近的背光、上臂圖案不要帶下來
     A_,B_=J0[G.ix['LeftForeArm']],J0[G.ix['LeftHand']]; t_=((r-A_)@(B_-A_))/((B_-A_)@(B_-A_)); kf=ss(-.02,.06,t_)*(r[...,0]>.2)*(np.linalg.norm(r-A_-t_[...,None]*(B_-A_),axis=-1)<.09); dn_=dn_*(1-kf); at=at*(1-.6*kf)
-if MK.get('keep_top'): dn_=np.maximum(dn_,IK*(np.sign(r[...,0])==MK['keep_top'])*ss(.08,.10,np.abs(r[...,0]))*ss(1.44,1.46,Y_)*ss(2,6,np.hypot(D[...,1],D[...,2])))   # 肩膀上緣淺紅色的刺青太淡，會被當成陰影淡掉：框內照原樣留 [1 左邊、-1 右邊]
+if MK.get('keep_top'): dn_=np.maximum(dn_,IK*(np.sign(r[...,0])==MK['keep_top'])*ss(.08,.10,np.abs(r[...,0]))*ss(1.44,1.46,Y_)*ss(2,6,np.maximum(np.hypot(D[...,1],D[...,2]),-D[...,0]*.5)))   # 肩膀上緣淺紅色的刺青太淡，會被當成陰影淡掉：框內照原樣留 [1 左邊、-1 右邊]
 D*=(dn_+(1-dn_)*np.clip(at,.08,1))[...,None]*(1-ss(1.525,1.555,Y_+.35*np.clip(r[...,2],-.05,.1))*(1-IK*ss(.08,.10,np.abs(r[...,0]))))[...,None]
 if MK.get('neck_clean'):   # 鎖骨窩、喉嚨沒有刺青的人：那裡的黑塊是照片的陰影
     X_=r[...,0]; q_=ss(.085,.055,np.abs(X_))*ss(1.415,1.445,Y_)*ss(.0,.03,r[...,2]); D*=(1-.92*q_)[...,None]
@@ -147,6 +147,8 @@ for sd in(-1,1):
     q_=c1*k1[:,None]+c2*(1-k1)[:,None]; out[m]=C[m]*W0[:,None]+q_*(1-W0)[:,None]
 if MK.get('plain'):   # 素色短褲：照片裡腰線、摺縫的黑線和髒點拉回布的顏色，只留淡淡的明暗
     md=np.median(out[hit],0); dv=out-md; k=ss(6,16,np.maximum(-dv[...,0],np.hypot(dv[...,1],dv[...,2])*.7))[...,None]; out=np.where(hit[...,None],md+dv*(1-k)+np.stack([dv[...,0].clip(-7,5),0*dv[...,0],0*dv[...,0]],-1)*k,out)
+if MK.get('even'):   # 素色短褲：照片的陰影、摺縫髒塊用大範圍平均抹勻，細紋留著
+    g_=GF(hit.astype('f4'),14)+1e-6; md=np.median(out[hit],0); k_=(ss(.985,.96,Y)*hit)[...,None]; out=out-k_*MK['even']*(np.stack([GF(np.where(hit,out[...,q],0),14)/g_ for q in range(3)],-1)-md)
 bt=MK.get('band_tex')   # 褲頭帶子：照片剪一段真的帶子，沿腰圍來回鋪，前後一樣寬 {photo,box,h,top}
 if bt:
     x0,y0,x1,y1=bt['box']; T_=toLab(np.asarray(Image.open(bt['photo']).convert('RGB'))[y0:y1,x0:x1]/255.).astype('f4'); T_[...,0]=np.where(T_[...,0]<35,T_[...,0]*.6,T_[...,0]); tp=np.percentile(Y[hit],99.7); yb=tp-bt['h']; a_=np.arctan2(X,Zz-zc)*.155; hh,ww=T_.shape[:2]; pm=hh/bt['h']; uu=np.abs(((a_+1)*pm)%(2*ww)-ww).clip(0,ww-1); vv=((tp-Y)*pm).clip(0,hh-1); cb=np.stack([nd.map_coordinates(T_[...,q],[vv,uu],order=1) for q in range(3)],-1); e=(ss(yb-.0008,yb+.0008,Y)*hit)[...,None]; out=out*(1-e)+cb*e; e=(ss(yb-.0028,yb-.0016,Y)*ss(yb+.0012,yb,Y)*hit)[...,None]; out=out*(1-e)+np.array([10,0,0.])*e
