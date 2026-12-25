@@ -49,6 +49,8 @@
 - 沒刺青卻變黑的地方：`elbow_plain`、`left_fore_plain`、`left_leg_plain`、`clean`。
 - 照片只拍到一半的：`chest_mirror` 用近側胸口鏡射；`belly_text` 用花體字補完整（字型 npm `@fontsource/unifrakturmaguntia`，轉成 ttf 放 `/tmp/font/uf.ttf`，不進 repo）；`belly_shift` 把腰側的字往前挪。
 - 短褲：`short_gap` 鬆緊（可收緊）、`short_smooth` 抹平素色褲的舊皺褶（內裡另外收進去，不然會戳出碎塊）、`rim` 褲頭壓平；照不到的地方用 `quilt` 拼 `swatch` 框的真布料，框錯會拼進手套。素色褲也用真布料，`cloth` 重畫的兩次都被嫌像黏土。
+- **放進試看頁**：`pair.py` 做好 `site_hp`、`site_ap` → `page.py 試看頁資料夾 輸出資料夾` 加上選手選單，每位的檔案放自己的子資料夾，只載入選到的兩位。右架頂替 t、左架頂替 m。手套開口：`n3.py` 之後跑 `hands.py`，再跑 `export_n.py`、`newhead.py`、`shorts.py`。
+- `clean_back`：肩膀後面照片只帶到一小角的刺青清掉。
 - **近拍腳本先刪舊圖再拍**：動作檔少一段（站立檔沒有 `gnp`）程式會中途出錯，留下前一天的圖，看起來像拍成功。
 - **兩張全身照**：官方照有左、右兩側（`marks_代號.json`、`marks_代號R.json`）。兩張都推姿勢（`VIEW2=R fitpose.py`）、都投影（`VIEW2=R photoskin.py`），`fillskin.py` 的 `merge` 照拍得正不正合併；軀幹正面照 `seam2`（高度→接縫位置）一塊刺青只用一張，不然會疊影。
 - **垂肩、粗脖子**多半是疊照片時鎖骨被壓低 5～20 度：`fitpose.py` 已改成鎖骨抬 4 度、上下限硬擋。先查這個，不要改身體。
