@@ -555,5 +555,9 @@
   "RightForeArm",
   "LeftArm",
   "LeftForeArm"
+ ],
+ "fore_src": [
+  "RightForeArm",
+  "LeftForeArm"
  ]
 }

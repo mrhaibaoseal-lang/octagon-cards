@@ -48,7 +48,7 @@ def quilt(S,n,p=150,o=50,seed=3):   # 小塊布料拼成大塊：每次挑邊緣
                 else: M[:,:o]=np.minimum(M[:,:o],mk)
             M=GF(M,1.)[...,None]; O[y:y+p,x:x+p]=T*(1-M)+c*M if (i or j) else c
     return O
-fg=G.names; J0=G.J/G.sc-[0,G.DY,0]   # 標記檔和這裡的高度都用舊座標（標準身體整個往下 2.2 公分），讀進來先加回去
+QS={}; fg=G.names; J0=G.J/G.sc-[0,G.DY,0]   # 標記檔和這裡的高度都用舊座標（標準身體整個往下 2.2 公分），讀進來先加回去
 def limb(a,b,t0,t1,rng):
     if a in MK.get('nofill',[]): print(a,'背面不補'); return
     A=J0[G.ix[a]]; B=J0[G.ix[b]]; d=(B-A); L=np.linalg.norm(d); d/=L; e=np.array([0,cy,DST])-(Rb[G.ix[a]]@G.J[G.ix[a]]+tb[G.ix[a]]); v=Rb[G.ix[a]].T@(e/np.linalg.norm(e))
@@ -65,10 +65,10 @@ def limb(a,b,t0,t1,rng):
     f_=trng(t[s],ph[s],(t0,min(t1,1.05))); lo,hi,tq=f_(t[m]); mg=.10; g=wrap(ph[m],lo+mg,hi-mg)
     if a in MK.get('no_text',[]):   # 前臂內側有字：背面只拿外側（第一張照片那半邊）的圖案來補，不然會出現反字
         e1=np.array([0,cy,DST])-(Rb[G.ix[a]]@G.J[G.ix[a]]+tb[G.ix[a]]); v1=Rb[G.ix[a]].T@(e1/np.linalg.norm(e1)); c1_=np.arctan2(v1@u,v1@v); l2,h2=(np.maximum(lo+mg,0*lo+c1_-.45),hi-mg) if c1_>0 else (lo+mg,np.minimum(hi-mg,0*hi+c1_+.45)); g=wrap(ph[m],l2,h2)
-    T=lambda t,p:np.c_[t*L,p*.055]; cc,ww,dd=take(T(t[s],ph[s]),C[s],w[s],T(tq,g)); cf=ss(.05,.02,dd)*ss(t0,t0+.10,t[m])*(1 if t1>1 else ss(t1,t1-.05,t[m])); W0=w[m]; med=abs(A[0])-np.abs(r[m][:,0]); zb_=ss(.01,-.03,r[m][:,2]); cf=cf*(((ss(.138,.112,rad[m])*(1-zb_)+ss(.105,.080,rad[m])*zb_)*(ss(.045,-.005,med)*(1-zb_)+ss(.012,-.022,med)*zb_)) if t0<0 and t1>1 else 1); a_=(1-W0)*cf; D[m]=np.where((a_>Wt[m]-W0)[:,None],C[m]*W0[:,None]+cc*a_[:,None],D[m]); Wt[m]=np.maximum(Wt[m],W0+a_); 
+    D_=D.copy(); T=lambda t,p:np.c_[t*L,p*.055]; cc,ww,dd=take(T(t[s],ph[s]),C[s],w[s],T(tq,g)); cf=ss(.05,.02,dd)*ss(t0,t0+.10,t[m])*(1 if t1>1 else ss(t1,t1-.05,t[m])); W0=w[m]; med=abs(A[0])-np.abs(r[m][:,0]); zb_=ss(.01,-.03,r[m][:,2]); cf=cf*(((ss(.138,.112,rad[m])*(1-zb_)+ss(.105,.080,rad[m])*zb_)*(ss(.045,-.005,med)*(1-zb_)+ss(.012,-.022,med)*zb_)) if t0<0 and t1>1 else 1); a_=(1-W0)*cf; D[m]=np.where((a_>Wt[m]-W0)[:,None],C[m]*W0[:,None]+cc*a_[:,None],D[m]); Wt[m]=np.maximum(Wt[m],W0+a_); 
     if a in MK.get('quilt',[]):   # 滿手刺青的人：背面用同一段手臂的圖案拼貼，不用左右鏡射（會變成對稱的圖騰臉）
-        px=1100; lo_,hi_=(np.median(l2),np.median(h2)) if a in MK.get('no_text',[]) else (np.median(lo)+mg,np.median(hi)-mg); ta,tb_=np.percentile(t[s],[4,96]); ny,nx=int((tb_-ta)*L*px),int((hi_-lo_)*.055*px); gy,gx=np.mgrid[0:ny,0:nx]; S_,_,_=take(T(t[s],ph[s]),C[s],w[s],T(ta+gy.ravel()/px/L,lo_+gx.ravel()/px/.055)); S_=S_.reshape(ny,nx,3).astype('f4'); p_=min(90,min(ny,nx)-8); qs=quilt(S_,620,p_,p_//3,seed=5+len(a)); yy=(t[m]-t0)*L*px; xx=(ph[m]%(2*np.pi))*.055*px; cq=np.stack([nd.map_coordinates(qs[...,c],[yy.clip(0,619),xx.clip(0,619)],order=1) for c in range(3)],1)
-        sm=(ph[m]%(2*np.pi))*.055*px; far_=np.minimum(sm,2*np.pi*.055*px-sm); kq=ss(4,22,far_)[:,None] if False else 1; D[m]=C[m]*W0[:,None]+cq*(a_*1)[:,None]
+        px=1100; lo_,hi_=(np.median(l2),np.median(h2)) if a in MK.get('no_text',[]) else (np.median(lo)+mg,np.median(hi)-mg); ta,tb_=np.percentile(t[s],[4,96]); ny,nx=int((tb_-ta)*L*px),int((hi_-lo_)*.055*px); gy,gx=np.mgrid[0:ny,0:nx]; S_,_,_=take(T(t[s],ph[s]),C[s],w[s],T(ta+gy.ravel()/px/L,lo_+gx.ravel()/px/.055)); S_=S_.reshape(ny,nx,3).astype('f4'); QS[a]=S_; S_=QS.get(a.replace('Fore',''),S_) if a in MK.get('fore_src',[]) else S_; ny,nx=S_.shape[:2]; p_=min(90,min(ny,nx)-8); qs=quilt(S_,620,p_,p_//3,seed=5+len(a)); yy=(t[m]-t0)*L*px; xx=(ph[m]%(2*np.pi))*.055*px; cq=np.stack([nd.map_coordinates(qs[...,c],[yy.clip(0,619),xx.clip(0,619)],order=1) for c in range(3)],1)
+        be=(ss(-.12,.06,t[m]) if 'Fore' in a else 1)*a_; D0_=D_[m]; D[m]=C[m]*W0[:,None]*1.+(D0_-C[m]*W0[:,None])*(1-np.minimum(1,be/np.maximum(1-W0,1e-3)))[:,None]+cq*be[:,None]   # 手肘兩段圖案慢慢換過去，不會有一圈斷層
     print(a,'角度',np.degrees([np.median(lo),np.median(hi)]).round(),'補後',(Wt[m]>.5).mean().round(2))
 for s in('Right','Left'): limb(s+'Arm',s+'ForeArm',-.10,1.12 if MK.get('elbow') else 1.03,.14); limb(s+'ForeArm',s+'Hand',-.12 if MK.get('elbow') else -.02,.98,.09); limb(s+'Leg',s+'Foot',-(((G.C.get('hem',.66)-G.DY)+.06-J0[G.ix['LeftLeg']][1])/(J0[G.ix['LeftLeg']][1]-J0[G.ix['LeftFoot']][1])+.10),.95,.15)   # 一路補到褲管裡面，褲腳上方才不會露出一圈淺色
 if MK.get('chest_mirror'):   # 遠側胸口照片拍不到：用近側同一塊鏡射補上
@@ -77,7 +77,7 @@ else: IK=z['ink']
 # 沒刺青的地方只留淡淡的肌肉線條；脖子、斜方肌、鎖骨上緣的照片陰影不留（遊戲裡有自己的光影，重複畫會變成髒塊）
 L_=D[...,0]; ink=((L_<-13)&(np.abs(L_-GF(L_,7))>4.5)|(IK>.5)&(np.abs(r[...,0])<.2)&(np.hypot(D[...,1],D[...,2])>11))&hit; dn_=ss(.05,.16,GF(ink.astype('f4'),9)); Y_=r[...,1]; at=.55-.45*ss(1.40,1.46,Y_)-.25*ss(-.02,-.07,r[...,2])*ss(1.1,1.2,Y_); tr_=ss(.200,.182,np.abs(r[...,0]))*ss(.93,.97,Y_)
 for s_ in('Right','Left'):   # 上臂靠腋下那側不算軀幹，不然刺青會被垂直切斷
-    A_,B_=J0[G.ix[s_+'Arm']],J0[G.ix[s_+'ForeArm']]; t_=((r-A_)@(B_-A_))/((B_-A_)@(B_-A_)); tr_=tr_*(1-ss(.18,.30,t_)*ss(.074,.064,np.linalg.norm(r-A_-t_[...,None]*(B_-A_),axis=-1))*(np.sign(r[...,0])==np.sign(A_[0])))
+    A_,B_=J0[G.ix[s_+'Arm']],J0[G.ix[s_+'ForeArm']]; t_=((r-A_)@(B_-A_))/((B_-A_)@(B_-A_)); tr_=tr_*(1-ss(.02,.10,t_)*ss(.074,.064,np.linalg.norm(r-A_-t_[...,None]*(B_-A_),axis=-1))*(np.sign(r[...,0])==np.sign(A_[0])))
 if MK.get('ink') is not None: dn_=dn_*(1-tr_*(1-ss(.35,.65,IK))); at=at*(1-tr_)+(MK.get('flat',.16)+MK.get('abs',.25)*ss(1.31,1.27,Y_)*ss(1.02,1.06,Y_)*ss(.13,.10,np.abs(r[...,0])))*tr_   # 軀幹：只有框起來的是刺青，其他只留一點點明暗（身體自己有法線和光影）
 for q_ in list(MK.get('warp',{}))[:2]: c_=np.array([float(v_) for v_ in q_[1:].split(',')]); nk=ss(.026,.017,np.linalg.norm(r-c_,axis=-1)); at=np.maximum(at,nk); IK=np.maximum(IK,0)   # 乳頭一定要留
 kn_=np.where((r[...,0]>0)&bool(MK.get('left_leg_plain')),ss(.80,.76,Y_),ss(.60,.55,Y_))*ss(.20,.26,Y_); dn_=dn_*(1-kn_); at=at*(1-.5*kn_)   # 膝蓋、小腿沒有刺青：膝窩的照片陰影不能當成墨水
@@ -86,7 +86,8 @@ if MK.get('elbow_plain'):   # 右手肘一圈沒有刺青的人：[上臂從幾�
         A_,B_=J0[G.ix[a_]],J0[G.ix[b_]]; t_=((r-A_)@(B_-A_))/((B_-A_)@(B_-A_)); kf=ss(t0_-.02,t0_+.03,t_)*ss(t1_+.02,t1_-.03,t_)*(r[...,0]<-.2)*(np.linalg.norm(r-A_-t_[...,None]*(B_-A_),axis=-1)<.09); dn_=dn_*(1-kf); at=at*(1-.8*kf)
 if MK.get('left_fore_plain'):   # 左前臂沒有刺青的人：手肘附近的背光、上臂圖案不要帶下來
     A_,B_=J0[G.ix['LeftForeArm']],J0[G.ix['LeftHand']]; t_=((r-A_)@(B_-A_))/((B_-A_)@(B_-A_)); kf=ss(-.02,.06,t_)*(r[...,0]>.2)*(np.linalg.norm(r-A_-t_[...,None]*(B_-A_),axis=-1)<.09); dn_=dn_*(1-kf); at=at*(1-.6*kf)
-D*=(dn_+(1-dn_)*np.clip(at,.08,1))[...,None]*(1-ss(1.525,1.555,Y_+.35*np.clip(r[...,2],-.05,.1)))[...,None]
+if MK.get('keep_top'): dn_=np.maximum(dn_,IK*(np.sign(r[...,0])==MK['keep_top'])*ss(.08,.10,np.abs(r[...,0]))*ss(1.44,1.46,Y_)*ss(2,6,np.hypot(D[...,1],D[...,2])))   # 肩膀上緣淺紅色的刺青太淡，會被當成陰影淡掉：框內照原樣留 [1 左邊、-1 右邊]
+D*=(dn_+(1-dn_)*np.clip(at,.08,1))[...,None]*(1-ss(1.525,1.555,Y_+.35*np.clip(r[...,2],-.05,.1))*(1-IK*ss(.08,.10,np.abs(r[...,0]))))[...,None]
 if MK.get('neck_clean'):   # 鎖骨窩、喉嚨沒有刺青的人：那裡的黑塊是照片的陰影
     X_=r[...,0]; q_=ss(.085,.055,np.abs(X_))*ss(1.415,1.445,Y_)*ss(.0,.03,r[...,2]); D*=(1-.92*q_)[...,None]
 for x0_,x1_,y0_,y1_ in MK.get('clean',[]):   # 沒有刺青、照片陰影對不準變成髒塊的地方：[x0,x1,y0,y1]（中性姿勢公尺）
@@ -138,7 +139,9 @@ for sd in(-1,1):
     c1,_,d1=take(S(me[s1],Y[s1]),C[s1],w[s1],S(a0,y0)); c2,_,d2=take(S(pu,yu),cu,wu,S(g,yq))
     if SW is not None:   # 照片直接拍到、或另一腿同角度拍到的才用；其他地方鋪從照片剪下來的乾淨布料
         ok2=ss(.006,.002,d2)*(a0>=lo)*(a0<=hi)*(np.abs(yq-y0)<.004); u_=(a1*.105*PX+515+(sd>0)*230).clip(0,SW.shape[1]-1); v_=((y0.max()-y0)*G.sc[1]*PX+10+(sd>0)*(SW.shape[0]-(y0.max()-y0.min())*G.sc[1]*PX-20)).clip(0,SW.shape[0]-1); cs=np.stack([nd.map_coordinates(SW[...,q],[v_,u_],order=1) for q in range(3)],1); mx=(1-ok2)*(1-ss(BD-.012,BD-.002,y0)); c2=c2*(1-mx)[:,None]+cs*mx[:,None]
-    k1=ss(.012,.003,d1); W0=w[m]*ss(.4,.8,w[m]); q_=c1*k1[:,None]+c2*(1-k1)[:,None]; out[m]=C[m]*W0[:,None]+q_*(1-W0)[:,None]
+    k1=ss(.012,.003,d1); W0=w[m]*ss(.4,.8,w[m]); lm_=MK.get('leg_max')
+    if lm_ and SW is not None: ko=ss(lm_[0],lm_[0]+.05,a1)*ss(lm_[2],lm_[1],y0+.02*np.sin(a1*9)); W0=W0*(1-ko); k1=k1*(1-ko); c2=c2*(1-ko)[:,None]+cs*ko[:,None]   # 褲管外側照片被手套、商標擋住，補不乾淨：改鋪完整的花 [角度,全換的高度,開始換的高度]
+    q_=c1*k1[:,None]+c2*(1-k1)[:,None]; out[m]=C[m]*W0[:,None]+q_*(1-W0)[:,None]
 if MK.get('plain'):   # 素色短褲：照片裡腰線、摺縫的黑線和髒點拉回布的顏色，只留淡淡的明暗
     md=np.median(out[hit],0); dv=out-md; k=ss(6,16,np.maximum(-dv[...,0],np.hypot(dv[...,1],dv[...,2])*.7))[...,None]; out=np.where(hit[...,None],md+dv*(1-k)+np.stack([dv[...,0].clip(-7,5),0*dv[...,0],0*dv[...,0]],-1)*k,out)
 bt=MK.get('band_tex')   # 褲頭帶子：照片剪一段真的帶子，沿腰圍來回鋪，前後一樣寬 {photo,box,h,top}
