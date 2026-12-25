@@ -92,7 +92,7 @@ def lathe(ax,h0,h1,leg):   # 光身體在（高度，角度）的半徑表，抹
     from scipy import ndimage as nd
     v=BV[(BV[:,1]>h0-.02)&(BV[:,1]<h1+.02)].copy(); v[:,0]=np.abs(v[:,0]) if leg else v[:,0]; cx,cz=ax(v[:,1]); a=np.arctan2(v[:,0]-cx,v[:,2]-cz); r=np.hypot(v[:,0]-cx,v[:,2]-cz); na,nh=48,int((h1-h0)/.01)+1; ga=np.linspace(-np.pi,np.pi,na,False); gh=np.linspace(h0,h1,nh); tr_=cKDTree(np.c_[np.r_[a-2*np.pi,a,a+2*np.pi]*.12,np.tile(v[:,1],3)]); HH,AA=np.meshgrid(gh,ga,indexing='ij'); q=tr_.query(np.c_[AA.ravel()*.12,HH.ravel()],k=24)[1]; g=np.median(np.tile(r,3)[q],1).reshape(nh,na); g=nd.gaussian_filter(g,(1.5,1.5),mode=('nearest','wrap')); g=np.c_[g[:,-2:],g,g[:,:2]]
     return lambda a,h:nd.map_coordinates(g,[np.interp(h,gh,np.arange(nh)),(a+np.pi)/(2*np.pi)*na+2],order=1,mode='nearest')
-r0=rs.copy(); HI=1.049 if B=='t' else 1.036
+r0=rs.copy(); HI=(1.049 if B=='t' else 1.036)+(FTR.DY if 'hem' in FTR.CFG else 0)   # 照片流程的三位：褲頭高度用標準身體的新座標
 if 'hem' in C:   # 褲管收短：褲腳往上 13 公分以內等比例收到 hem（照片量的，中性身高、未縮放）
     y0=C['hem']+.13; k_=(y0-C['hem'])/(y0-np.percentile(rs[:,1],1)); rs[:,1]=np.where(rs[:,1]<y0,y0-(y0-rs[:,1])*k_,rs[:,1])
     # 褲管橫向跟著新高度的大腿粗細走（每條腿自己的軸），不然收短後比大腿還細

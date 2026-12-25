@@ -2,7 +2,7 @@
 import sys,os,re,json,shutil,numpy as np; sys.path[:0]=['/tmp/w']; from texlib import toRGB
 A,B=sys.argv[1:3]; S='/tmp/w/site/'; O=f'/tmp/w/site_{A}{B}/'; C=json.load(open('/tmp/bodies/body.json')); shutil.rmtree(O,ignore_errors=True); os.makedirs(O)
 for f in os.listdir(S):
-    if re.match(r'(nb_|[hpa]_cards|[hpa]\.glb|[hpa]_(rest|Shorts)|[hpa]r_)',f) or f in('t0.glb','m0.glb'): continue
+    if re.match(r'(nb_|hf_|[hpa]_cards|[hpa]\.glb|[hpa]_(rest|Shorts)|[hpa]r_)',f) or f in('t0.glb','m0.glb'): continue
     os.symlink(S+f,O+f)
 def cp(a,b): os.path.lexists(O+b) and os.remove(O+b); shutil.copy(a,O+b)
 js=open(S+'y2app.js').read()
@@ -10,8 +10,9 @@ def sub(a,b,n=1):
     global js; assert js.count(a)>=1,a; js=js.replace(a,b)
 nk={}; real=[]
 for s,K in(('t',A),('m',B)):
-    c=C[K]; nw='skin' in c
+    c=C[K]; nw='hem' in c
     for x in('json','bin'): cp(S+f'nb_{K}.{x}',f'nb_{s}.{x}')
+    cp(S+f'hf_{K}.bin',f'hf_{s}.bin')
     if not nw: nk[s]=None; real+=[s] if s=='m' else []; continue
     assert c['base']==s,'右架放前面、左架放後面'; real.append(s); cp(S+K+'.glb',s+'.glb'); cp(S+K+'_rest.json',s+'_rest.json')
     for n in('Body','BodyN'): cp(f'/tmp/w/out_real/n{K}r_{n}.webp',f'n{s}r_{n}.webp'); cp(f'/tmp/w/out_real/{K}r_{n}.webp',f'{s}r_{n}.webp')
@@ -23,5 +24,5 @@ for s,K in(('t',A),('m',B)):
 cd={s:1+('hair' in C[K]['cards']) for s,K in(('t',A),('m',B)) if os.path.exists(S+f'{K}_cards.json') and 'cards' in C[K]}
 for s,K in(('t',A),('m',B)):
     if s in cd: cp(S+f'{K}_cards.json',f'{s}_cards.json'); cp(S+f'{K}r_Cards.webp',f'{s}r_Cards.webp')
-sub('const CARDS = {}','const CARDS = '+json.dumps(cd)); print(nk); sub("REAL = ['m', 't']",'REAL = '+json.dumps(real)+', NK_ = '+json.dumps({k:v for k,v in nk.items() if v})); sub("nk: RL ? '#cb9a80'","nk: NK_[k] ? NK_[k] : RL ? '#cb9a80'")
+[cd.setdefault(s_,1) for s_ in nk if nk[s_] is None]; sub('const CARDS = { m: 1, t: 1 }','const CARDS = '+json.dumps(cd)); print(nk); sub("REAL = ['m', 't']",'REAL = '+json.dumps(real)+', NK_ = '+json.dumps({k:v for k,v in nk.items() if v})); sub("nk: RL ? '#cb9a80'","nk: NK_[k] ? NK_[k] : RL ? '#cb9a80'")
 open(O+'y2app.js.tmp','w').write(js); os.path.lexists(O+'y2app.js') and os.remove(O+'y2app.js'); os.rename(O+'y2app.js.tmp',O+'y2app.js')

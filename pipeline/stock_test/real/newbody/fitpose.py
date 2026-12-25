@@ -9,6 +9,8 @@ K=sys.argv[1]; G=Rig(K); MK=json.load(open(H+f'marks_{K}.json')); im=Image.open(
 DOF=[('Hips',3,1.),('Spine1',3,.02),('Spine2',3,.02),('Neck',3,.10),('Head',3,.3)]
 for s in('Left','Right'): DOF+=[(s+'Shoulder',3,.06),(s+'Arm',3,.8),(s+'ForeArm',3,.6),(s+'Hand',3,.3),(s+'UpLeg',3,.35),(s+'Leg',3,.25),(s+'Foot',3,.35)]
 n=sum(d for _,d,_ in DOF); pri=np.concatenate([[1/s]*d for _,d,s in DOF]+[[0,0,0]])
+pri[2]=1/MK.get('hip_roll',.02); TW=np.radians(MK.get('twist',0))/2   # 骨盆左右放平；胸口比骨盆多轉幾度由照片的胸骨線量（標記檔 twist，每人幾度以內）
+for i_ in(3,6): pri[i_:i_+3]=[1/.003,1/.003,1/MK.get('side',.04)]   # 脊椎：前後彎給一點、扭轉鎖住、側彎放鬆。照片裡的人站直，放開就會把胸擰去配合輪廓
 def un(x):
     o={}; i=0
     for b,d,_ in DOF: o[b]=x[i:i+d]; i+=d
@@ -20,18 +22,22 @@ DST=MK.get('dist',4.2); F_=F
 B=G.parts['Body']; hd=G.parts['Head']; jt=[];jv=[];vt=[];vv=[]
 for k,v in MK['pts'].items():
     if k in G.ix: jt.append(G.ix[k]); jv.append(v)
-    elif k.startswith('@'): q=np.array([float(a) for a in k[1:].split(',')])*G.sc; vt.append(('Body',cKDTree(B['p']).query(q)[1])); vv.append(v)
+    elif k.startswith('@'): q=(np.array([float(a) for a in k[1:].split(',')])+[0,G.DY,0])*G.sc; vt.append(('Body',cKDTree(B['p']).query(q)[1])); vv.append(v)
     elif k in('top','chin'): p=hd['p']; i=p[:,1].argmax() if k=='top' else np.argmax(np.where(np.abs(p[:,0])<.01,p[:,2]-3.*p[:,1],-9)); vt.append(('Head',i)); vv.append(v)
     elif k in('eyeL','eyeR'): e=G.parts['Eye_'+k[-1]]['p']; vt.append(('Eye_'+k[-1],e[:,2].argmax())); vv.append(v)
     elif k=='nose': p=hd['p']; c=(np.abs(p[:,0])<.008)&(p[:,1]>G.parts['Eye_L']['p'][:,1].min()-.05); vt.append(('Head',np.where(c,p[:,2],-9).argmax())); vv.append(v)
 FW=np.array([MK.get('body_w',1.) if a=='Body' else MK.get('face_w',7.) for a,_ in vt])   # 臉的朝向由五官決定，不能被幾千個輪廓點蓋過去
 jv=np.array(jv,float); vv=np.array(vv,float).reshape(-1,2)
+lv=[];lvd=0
+if MK.get('warp'): _w=list(MK['warp'].items())[:2]; lv=[cKDTree(B['p']).query((np.array([float(a) for a in k[1:].split(',')])+[0,G.DY,0])*G.sc)[1] for k,_ in _w]; lvd=_w[0][1][1]-_w[1][1][1]
 def res(x,cor=None,wl=1.):
     rot,rt=un(x); R,t=G.fk({**G.fist,**rot},rt); J=np.einsum('bij,bj->bi',R,G.J)+t; r=[(cam(J[jt])[:,:2]-jv).ravel()/18*wl]
     if vt: r.append(((cam(np.array([G.pose(G.parts[a],R,t,[i])[0][0] for a,i in vt]))[:,:2]-vv)*FW[:,None]).ravel()/12*wl)
     if cor:
         for a,ii,tg,nn in cor: q=((cam(G.pose(G.parts[a],R,t,ii)[0])[:,:2]-tg)*nn).sum(1)/9; r.append(q)
-    r.append(x*pri*1.0); return np.concatenate(r)
+    if lv: q=cam(np.array([G.pose(G.parts['Body'],R,t,[i])[0][0] for i in lv]))[:,1]; r.append([(q[0]-q[1]-lvd)/3]*3)   # 兩邊乳頭的高低差照照片：只管胸口有沒有歪一邊，左右位置不管（那會把胸擰轉）
+    # 骨盆朝向由肚臍在腰上的位置量出來（標記檔 yaw），不讓輪廓去猜
+    x_=x*pri; x_[[4,7]]=(x[[4,7]]-TW)/.003; r.append(x_); r.append([(x[1]-np.radians(MK['yaw']))/.004]*3); return np.concatenate(r)
 def rend(x,ds=DS):
     rot,rt=un(x); R,t=G.fk({**G.fist,**rot},rt); P=[];T=[];own=[];o=0
     for a in('Body','Head','Shorts','GloveL','GloveR'):

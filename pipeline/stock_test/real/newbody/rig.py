@@ -8,7 +8,7 @@ PAR={'Hips':None,'Spine':'Hips','Spine1':'Spine','Spine2':'Spine1','Neck':'Spine
 for s in('Left','Right'): PAR.update({s+'Shoulder':'Spine2',s+'Arm':s+'Shoulder',s+'ForeArm':s+'Arm',s+'Hand':s+'ForeArm',s+'UpLeg':'Hips',s+'Leg':s+'UpLeg',s+'Foot':s+'Leg',s+'ToeBase':s+'Foot'})
 class Rig:
     def __init__(s,K,body=True):
-        s.K=K; s.C=json.load(open(H+'body.json'))[K]; s.sc=np.array(s.C.get('sc',{'t':[.912,.929,.925],'m':[.94,.97,.95]}.get(K))); D,acc=load(S+K+'.glb'); RE=json.load(open(S+K+'_rest.json')); sk=D['skins'][0]; s.names=[D['nodes'][j]['name'].replace('mixamorig:','') for j in sk['joints']]; s.J=np.array([RE[n]['h'] for n in s.names]); s.ix={n:i for i,n in enumerate(s.names)}
+        s.K=K; s.C=json.load(open(H+'body.json'))[K]; s.sc=np.array(s.C.get('sc',{'t':[.912,.929,.925],'m':[.94,.97,.95]}.get(K))); D,acc=load(S+K+'.glb'); RE=json.load(open(S+K+'_rest.json')); sk=D['skins'][0]; s.names=[D['nodes'][j]['name'].replace('mixamorig:','') for j in sk['joints']]; os.environ['FT']=K; import fighter; s.J=np.array([fighter.REST[n]['h'] for n in s.names]); s.DY=fighter.DY; s.ix={n:i for i,n in enumerate(s.names)}
         nodes={i:x for i,x in enumerate(D['nodes'])}; pa={c:i for i,x in nodes.items() for c in x.get('children',[])}; s.par=[]
         for j in sk['joints']: q=pa.get(j); s.par.append(sk['joints'].index(q) if q in sk['joints'] else -1)
         ibm=acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1); R=np.array([Ro.from_quat(RE[n]['g']).as_matrix() for n in s.names]); t=np.array([np.linalg.inv(ibm[b])[:3,3]-R[b]@s.J[b] for b in range(len(s.names))]); s.parts={}; s.fist={n:Ro.from_matrix(R[s.par[i]].T@R[i]).as_rotvec() for i,n in enumerate(s.names) if 'Hand' in n and len(n)>9}   # 手指照架式握拳
