@@ -25,6 +25,9 @@ pc=np.stack([s(F[...,k],g) for k in range(3)],1); C[ch]=pc
 from PIL import ImageDraw
 P=Image.new('L',(W_,H_),0); ImageDraw.Draw(P).polygon([(x,y+500) for x,y in [(245,105),(300,140),(345,85),(420,95),(490,140),(505,95),(550,95),(580,130),(620,70),(660,90),(700,110),(760,110),(792,190),(792,480),(750,535),(620,540),(520,552),(420,560),(330,545),(270,490),(290,300),(262,180)]],fill=255)
 P=nd.gaussian_filter(np.asarray(P,'f4')/255,6); w[ch]=s(P,g)*ss(.02,-.03,r[...,1][ch])
+# 左胸乳頭：照片裡剛好在身體側緣，攤平後會不見。把右胸乳暈（照片座標 360,990）左右鏡射到左胸同樣位置
+NX=r[ch][np.argmin(np.hypot(*(f(np.c_[r[...,0][ch],r[...,2][ch]])-[360,990]).T))]; nl=hit&(r[...,1]<.02)&(np.hypot(r[...,0]+NX[0],r[...,2]-NX[2])<.03); ql=r[nl]; dn=np.hypot(ql[:,0]+NX[0],ql[:,2]-NX[2])
+pn=np.stack([s(F[...,k],f(np.c_[-ql[:,0],ql[:,2]])) for k in range(3)],1); kn=ss(.0180,.0145,dn)[:,None]; C[nl]=C[nl]*(1-kn)+pn*kn; w[nl]=np.maximum(w[nl],kn[:,0]); print('乳頭',NX.round(3),'貼上點數',(kn>.5).sum())
 # 左臂：肩→肘→手腕；照片裡手臂的左右邊界
 S,E,Hn=np.array([.209,-.022,1.458]),np.array([.384,-.019,1.259]),np.array([.524,-.217,1.126]); la,lb_=np.linalg.norm(E-S),np.linalg.norm(Hn-E); d1,d2=(E-S)/la,(Hn-E)/lb_
 tt=np.where((r-E)@(d1+d2)>0,la+(r-E)@d2,(r-S)@d1)/(la+lb_); arm=hit&(r[...,0]>np.where(r[...,2]<1.22,.25,.14))&(r[...,2]>1.0)&(tt<1.04); ax_=np.linalg.norm(np.cross(r-S,d1),axis=-1); th_=np.where(r[...,2]<1.36,.200+.45*(1.36-r[...,2]),np.maximum(.200-.55*(r[...,2]-1.36),.158)); arm&=(tt>.5)|(r[...,0]>th_-.01);   # 側背不是手臂
