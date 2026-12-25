@@ -38,12 +38,22 @@ if fi.CFG.get('rim'):   # 褲頭上緣拉平（單位公尺的高度），裡層
         nd_=np.clip(mx+(.003 if 'hem' in fi.CFG else .005)-Rq,0,.03)*ss(*((.95,.99) if 'hem' in fi.CFG else (.87,.92)),qa[:,1])*~inn; hb=qa[:,1]>.97; bx=np.array([nd_[hb&(dl(aq,c)<.10)].max() for c in bn]); bx=nd.gaussian_filter1d(np.maximum(bx,nd.maximum_filter1d(bx,3,mode='wrap')),1.,mode='wrap'); k9=ss(.955,.985,qa[:,1])*(.0 if 'hem' in fi.CFG else 1); nd_=nd_*(1-k9)+k9*np.interp(aq,np.r_[bn,np.pi],np.r_[bx,bx[0]]); e_=np.zeros(n_); np.maximum.at(e_,wl,nd_); d=d+e_[:,None]*np.c_[np.bincount(wl,np.sin(aq),n_)/np.bincount(wl,minlength=n_),0*e_,np.bincount(wl,np.cos(aq),n_)/np.bincount(wl,minlength=n_)]
     print('最後一輪還要推 mm',(nd_.max()*1000).round(1),(nd_>.0005).sum())
 q=r+d[wl]
+if 'hem' in fi.CFG:   # 褲腳剪平：每個角度的最低點拉到同一個高度
+    yt=np.percentile(q[:,1],.3)+.003; y1=yt+.06; bn=np.linspace(-np.pi,np.pi,37)[:-1]
+    for sd_ in(1,-1):
+        m_=(q[:,0]*sd_>0)&(q[:,1]<y1); aa=np.arctan2(q[:,0]*sd_-lx(q[:,1]),q[:,2]-lz(q[:,1])); dl=lambda x,c:np.abs((x-c+np.pi)%(2*np.pi)-np.pi); ht=np.array([q[m_&(dl(aa,c)<.14),1].min() if (m_&(dl(aa,c)<.14)).any() else yt for c in bn]); hq=np.interp(aa,np.r_[bn,np.pi],np.r_[ht,ht[0]]); y=q[:,1]; yn=y1-(y1-y)*(y1-yt)/np.maximum(y1-hq,.01); yn=np.where(y<hq+.004,yt,np.maximum(yn,yt)); print('褲腳高低差 cm',((ht.max()-ht.min())*100).round(1)); q[m_,1]=yn[m_]
+if 'hem' in fi.CFG:   # 褲管下段貼著大腿走一圈平滑的弧度，褲腳才不會翻捲、起鋸齒；素色褲整條褲管都抹
+    s_=np.where(q[:,0]>=0,1.,-1.); aa=np.arctan2(q[:,0]*s_-lx(q[:,1]),q[:,2]-lz(q[:,1])); Rq=np.hypot(q[:,0]*s_-lx(q[:,1]),q[:,2]-lz(q[:,1])); hb=q[:,1].min(); o_=~LN&(q[:,1]<.93); tq=lathe(np.c_[q[o_,0]*s_[o_],q[o_,1:]],lx,lz,60); tq=nd.gaussian_filter(tq,(2.,3.),mode=('nearest','wrap'))
+    tg=np.maximum(at(tq,aa,q[:,1]),at(bL,aa,q[:,1])+.006); k_=ss(hb+.10,hb+.03,q[:,1]); k_=np.maximum(k_,.85*ss(.86,.80,q[:,1])) if fi.CFG.get('short_smooth') else k_; k_=k_*ss(.0,.02,np.abs(q[:,0])); f_=1+k_*((tg-LN*.005)/np.maximum(Rq,.02)-1); cx_,cz_=s_*lx(q[:,1]),lz(q[:,1]); q[:,0]=cx_+(q[:,0]-cx_)*f_; q[:,2]=cz_+(q[:,2]-cz_)*f_
 if fi.CFG.get('short_smooth') and LN.any():   # 內裡一律收在外層裡面 6 公釐，不會戳出來變成深色碎塊
     nl=~LN&(np.abs(q[:,0])>.004); s_=np.where(q[:,0]>=0,1.,-1.); aa=np.arctan2(q[:,0]*s_-lx(q[:,1]),q[:,2]-lz(q[:,1])); Rq=np.hypot(q[:,0]*s_-lx(q[:,1]),q[:,2]-lz(q[:,1])); K3=lambda a,y:np.c_[a*.10,y]; tr=cKDTree(np.r_[K3(aa[nl]-2*np.pi,q[nl,1]),K3(aa[nl],q[nl,1]),K3(aa[nl]+2*np.pi,q[nl,1])]); _,ii=tr.query(K3(aa[LN],q[LN,1]),k=10); mn=np.tile(Rq[nl],3)[ii].min(1); k_=np.minimum(1,np.maximum(mn-.006,.01)/Rq[LN]); k_=np.where(q[LN,1]<.95,k_,1); c0=np.c_[s_[LN]*lx(q[LN,1]),lz(q[LN,1])]; t0=q[LN][:,[0,2]]; q[LN,0],q[LN,2]=(c0+(t0-c0)*k_[:,None]).T
 print('位移 cm 最大',(np.linalg.norm(d,axis=1).max()*100).round(1),'平均',(np.linalg.norm(d,axis=1).mean()*100).round(1))
 # 褲頭跟著腰走：上緣的綁定改抄身體表面最近處的權重，不然深彎或高踢時褲頭會離開後腰、看得到裡面
 lo_=np.load(fi.f('lo')); ok_=(np.abs(lo_['p'][:,0])<.28)&(lo_['p'][:,1]>.9)&(lo_['p'][:,1]<1.12); LW=np.zeros((ok_.sum(),len(G['R']))); [np.add.at(LW,(np.arange(len(LW)),lo_['j'][ok_,i]),lo_['w'][ok_,i]) for i in range(4)]
 dk,ik=cKDTree(lo_['p'][ok_]).query(q,k=24); kk=1/(dk+.004)**2; kk/=kk.sum(1)[:,None]; WN=np.zeros((len(q),len(G['R']))); [np.add.at(WN,(np.arange(len(q)),j[:,i]),w[:,i]) for i in range(4)]; mb=ss(.925,.985,r[:,1])[:,None]; WN=WN*(1-mb)+mb*np.einsum('vk,vkb->vb',kk,LW[ik])
+if 'hem' in fi.CFG:   # 褲腳也跟著大腿皮膚走，抬腿時褲口才不會像硬殼一樣張開
+    ok_=(lo_['p'][:,1]>.45)&(lo_['p'][:,1]<.9)&(np.abs(lo_['p'][:,0])<.26); LW=np.zeros((ok_.sum(),len(G['R']))); [np.add.at(LW,(np.arange(len(LW)),lo_['j'][ok_,i]),lo_['w'][ok_,i]) for i in range(4)]
+    dk,ik=cKDTree(lo_['p'][ok_]*[1,1,1]).query(q,k=24); kk=1/(dk+.01)**2*(np.sign(lo_['p'][ok_][ik][...,0])==np.sign(q[:,0])[:,None])+1e-9; kk/=kk.sum(1)[:,None]; mb=ss(q[:,1].min()+.14,q[:,1].min()+.05,q[:,1])[:,None]; WN=WN*(1-mb)+mb*np.einsum('vk,vkb->vb',kk,LW[ik])
 j=np.argsort(-WN,1)[:,:4]; w=np.take_along_axis(WN,j,1); w/=w.sum(1,keepdims=True); M=np.einsum('vk,vkij->vij',w,G['R'][j]); T=np.einsum('vk,vki->vi',w,G['t'][j])
 P=np.einsum('vij,vj->vi',M,q)+T; N0=acc(A['NORMAL']).astype(float); nr=lambda X:(lambda f:np.stack([np.bincount(wl[I].ravel(),np.repeat(f[:,c],3),n_) for c in range(3)],1))(np.cross(X[I[:,1]]-X[I[:,0]],X[I[:,2]]-X[I[:,0]])); u=lambda x:x/(np.linalg.norm(x,axis=1,keepdims=True)+1e-12); n1,n2=u(nr(p))[wl],u(nr(P))[wl]; sg=np.sign((N0*n1).sum(1))[:,None]; N=u(N0+sg*(n2-n1))   # 只加上改版造成的角度差
 if fi.CFG.get('short_smooth'): N=n2*np.where(sg==0,1,sg)   # 抹平過的褲子不能留舊皺褶的明暗

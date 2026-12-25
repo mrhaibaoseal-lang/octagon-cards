@@ -247,16 +247,16 @@
  "arm2": 1.1,
  "face_w": 3,
  "mark_w": 3,
- "band": 1.0018,
+ "band": 1.2,
  "name_at": [
   0,
   1.025
  ],
  "swatch": [
-  560,
-  1640,
-  780,
-  2060
+  400,
+  1590,
+  790,
+  1900
  ],
  "clean": [],
  "plate": {
@@ -519,7 +519,41 @@
  },
  "elbow": 1,
  "twist": 0,
- "side": 0.012,
- "hip_roll": 1.0,
- "abs": 0.2
+ "side": 0.015,
+ "hip_roll": 0.015,
+ "abs": 0.55,
+ "yaw_s": 0.012,
+ "twist_s": 0.006,
+ "clav_fb": 0.04,
+ "head_free": 0.7,
+ "seam2": [
+  [
+   1.05,
+   -0.006
+  ],
+  [
+   1.5,
+   -0.006
+  ]
+ ],
+ "no_text": [
+  "RightForeArm"
+ ],
+ "swatch_photo": "/home/user/ph/p_R.png",
+ "band_tex": {
+  "photo": "/home/user/ph/p_R.png",
+  "box": [
+   700,
+   1370,
+   830,
+   1418
+  ],
+  "h": 0.038
+ },
+ "quilt": [
+  "RightArm",
+  "RightForeArm",
+  "LeftArm",
+  "LeftForeArm"
+ ]
 }

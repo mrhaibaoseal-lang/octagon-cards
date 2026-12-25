@@ -72,10 +72,15 @@
    0.955
   ],
   "head": 1.0,
-  "lines": 1.1,
+  "lines": 1.35,
   "stance": "right",
   "size": {
-   "thigh": -0.8
+   "thigh": -0.8,
+   "chest": -0.8,
+   "back": -0.5,
+   "shoulder": -0.3,
+   "arm": -0.3,
+   "forearm": -0.4
   },
   "hem": 0.655,
   "skin": [
@@ -153,11 +158,14 @@
    0.006
   ],
   "width": {
-   "shoulder": -1.8,
-   "waist": -1,
-   "hip": -1.5
+   "shoulder": -3,
+   "waist": -1.5,
+   "hip": -1.5,
+   "lat": -1.5,
+   "belly": -1.0,
+   "rib": -0.5
   },
-  "absoft": 0.15,
+  "absoft": 0.0,
   "rim": 1.068
  },
  "p": {
@@ -171,10 +179,12 @@
    0.94
   ],
   "head": 0.96,
-  "lines": 1.3,
+  "lines": 1.6,
   "stance": "left",
   "size": {
-   "thigh": -0.6
+   "thigh": -0.6,
+   "chest": -0.4,
+   "arm": 0.3
   },
   "skin": [
    63.0,
@@ -249,9 +259,13 @@
    0.004,
    0.003
   ],
-  "absoft": 0.15,
+  "absoft": 0.0,
   "width": {
-   "hip": -0.7
+   "hip": -0.7,
+   "shoulder": -1.0,
+   "lat": -0.4,
+   "waist": -0.4,
+   "belly": -0.6
   },
   "rim": 1.036
  },
@@ -266,10 +280,13 @@
    1.0
   ],
   "head": 1.0,
-  "lines": 1.2,
+  "lines": 1.4,
   "stance": "right",
   "size": {
-   "thigh": -0.4
+   "thigh": -0.6,
+   "chest": -0.6,
+   "arm": -0.4,
+   "forearm": -0.4
   },
   "hem": 0.735,
   "skin": [
@@ -329,10 +346,13 @@
    0.006
   ],
   "width": {
-   "shoulder": -0.5,
-   "hip": -0.8
+   "shoulder": 0.7,
+   "hip": -0.8,
+   "waist": -1.3,
+   "lat": -0.3,
+   "belly": -0.6
   },
-  "absoft": 0.15,
+  "absoft": 0.0,
   "short_smooth": 0.045,
   "rim": 1.059
  }

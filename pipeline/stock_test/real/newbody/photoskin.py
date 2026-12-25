@@ -5,10 +5,10 @@ K,WHAT=sys.argv[1],sys.argv[2]; sys.argv=['x',K]
 import os; os.chdir('/tmp/bodies'); import fitpose as fp; from fitpose import *
 from PIL import ImageDraw
 os.chdir('/tmp/w'); from bbake import ras; from texlib import toLab,toRGB,ss
-GF=nd.gaussian_filter; x=np.load(H+f'pose_{K}.npz')['x']; R_,t_=G.fk({**G.fist,**un(x)[0]},un(x)[1]); SH=WHAT=='shorts'
+GF=nd.gaussian_filter; x=np.load(H+f'pose_{K}{VW}.npz')['x']; R_,t_=G.fk({**G.fist,**un(x)[0]},un(x)[1]); SH=WHAT=='shorts'
 def poly(ps):
     m=Image.new('L',(Ww,Hh),0); d=ImageDraw.Draw(m)
-    for p in ps: d.polygon([((a-MK['off'])*1.6364,1180+b*1.6364) for a,b in p],fill=255)
+    for p in ps: d.polygon([(a,b) if MK.get('px') else ((a-MK['off'])*1.6364,1180+b*1.6364) for a,b in p],fill=255)
     return np.asarray(m)>0
 def poly_(ps):   # 全圖像素的多邊形
     m=Image.new('L',(Ww,Hh),0); d=ImageDraw.Draw(m); [d.polygon([tuple(q) for q in p],fill=255) for p in ps]; return np.asarray(m)>0
@@ -48,6 +48,8 @@ def warp(xy): c=[xy[:,1]/20,xy[:,0]/20]; return xy+np.stack([nd.map_coordinates(
 im_=np.asarray(im)[...,:3]/255.; F=toLab(im_).astype('f4'); ix=nd.distance_transform_edt(~valid,return_distances=False,return_indices=True); F=F[tuple(ix)]
 q=G.parts['Shorts' if SH else 'Body']; R=2048
 pp,_=G.pose(q,R_,t_); fn=np.cross(pp[q['T'][:,1]]-pp[q['T'][:,0]],pp[q['T'][:,2]]-pp[q['T'][:,0]]); _,wl=np.unique(q['p'].round(5),axis=0,return_inverse=True); wl=wl.ravel(); vn=np.zeros((wl.max()+1,3)); [np.add.at(vn,wl[q['T'][:,k]],fn) for k in range(3)]; vn=(vn/(np.linalg.norm(vn,axis=1,keepdims=True)+1e-12))[wl]
+if SH:   # 內裡跟外層共用同一塊貼圖、方向相反：只畫外層，不然內裡的位置蓋過來，花紋和名牌的字會糊、會抖
+    ut=q['u'].astype(float)[q['T']]; sg_=np.sign((ut[:,1,0]-ut[:,0,0])*(ut[:,2,1]-ut[:,0,1])-(ut[:,2,0]-ut[:,0,0])*(ut[:,1,1]-ut[:,0,1])); ct=q['p'][q['T']].mean(1); tr_=cKDTree(ct); up_=ct[:,1]>np.percentile(ct[:,1],80); c0=ct[up_].mean(0); rd=np.hypot(ct[:,0]-c0[0],ct[:,2]-c0[2]); o_=1 if np.median(rd[up_&(sg_>0)])>np.median(rd[up_&(sg_<0)]) else -1 if (sg_<0).any() else 1; print('外層三角形',(sg_==o_).sum(),'/',len(sg_),'半徑',[np.median(rd[up_&(sg_==v)]).round(4) for v in(1,-1)]); q=dict(q,T=q['T'][sg_==o_])
 l,hit=ras(q['T'],q['u'].astype(float)[q['T']],np.c_[pp,vn,q['p']/G.sc].astype('f4'),R); p=l[...,:3].reshape(-1,3).astype(float); n=l[...,3:6].reshape(-1,3); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9; r=l[...,6:9].reshape(-1,3); r_new=r; r=r-[0,G.DY,0]
 if SH: xx=r[:,0]; ax_=np.where(r[:,1]>.9,0,np.sign(xx)*.12); Rh=R_[G.ix['Hips']]; o_=np.c_[xx-ax_,0*xx,r[:,2]-np.median(r[hit.ravel()][:,2])]@Rh.T; n=n*np.sign((n*o_).sum(1))[:,None]   # 這條褲子的三角形正反面混雜，一律朝外
 c=cam(p); eye=np.array([0,cy,DST]); v=eye-p; v/=np.linalg.norm(v,axis=1,keepdims=True); fac=(n*v).sum(1); hx=(c[:,0]/2).round().astype(int).clip(0,Z.shape[1]-1); hy=(c[:,1]/2).round().astype(int).clip(0,Z.shape[0]-1); Zn=nd.maximum_filter(np.where(np.isfinite(Z),Z,0),3); vis=c[:,2]<Zn[hy,hx]+(.03 if SH else .012)
@@ -68,7 +70,7 @@ if not SH:
     ok=np.ones(len(r),'f4')   # 標記檔有 ink（照片像素的多邊形＝軀幹上真的有刺青的範圍）時，其他地方的黑塊一律當成照片陰影
     if MK.get('ink') is not None:
         mk_=Image.new('L',(Ww,Hh),0); [ImageDraw.Draw(mk_).polygon([tuple(q_) for q_ in pg],fill=255) for pg in MK['ink']]; ok=s(GF((np.asarray(mk_)>0).astype('f4'),12))
-    np.savez('/tmp/w/photo_%s_raw.npz'%K,ink=ok.reshape(R,R).astype('f4'),C=C.reshape(R,R,3).astype('f4'),w=conf.reshape(R,R).astype('f4'),r=r_new.reshape(R,R,3).astype('f4'),hit=hit,big=big)
+    np.savez('/tmp/w/photo_%s_raw.npz'%(K+VW),fac=fac.reshape(R,R).astype('f4'),ink=ok.reshape(R,R).astype('f4'),C=C.reshape(R,R,3).astype('f4'),w=conf.reshape(R,R).astype('f4'),r=r_new.reshape(R,R,3).astype('f4'),hit=hit,big=big)
 else:
-    C=np.stack([s(F[...,k]) for k in range(3)],1); np.savez('/tmp/w/photo_%s_shorts.npz'%K,C=C.reshape(R,R,3).astype('f4'),w=conf.reshape(R,R).astype('f4'),r=r_new.reshape(R,R,3).astype('f4'),hit=hit)
-b=C.reshape(R,R,3).copy(); b=b+(np.array([66,14,22.]) if not SH else 0); w=conf.reshape(R,R,1); o=toRGB(b)*w+.35*(1-w); Image.fromarray((np.clip(o,0,1)*255*hit[...,None]).astype('u1')).resize((1000,1000)).save(f'/tmp/ps_{K}_{WHAT}.jpg'); print(K,WHAT,'照到的比例',(conf.reshape(R,R)[hit]>.5).mean().round(2))
+    C=np.stack([s(F[...,k]) for k in range(3)],1); np.savez('/tmp/w/photo_%s_shorts.npz'%(K+VW),fac=fac.reshape(R,R).astype('f4'),C=C.reshape(R,R,3).astype('f4'),w=conf.reshape(R,R).astype('f4'),r=r_new.reshape(R,R,3).astype('f4'),hit=hit)
+b=C.reshape(R,R,3).copy(); b=b+(np.array([66,14,22.]) if not SH else 0); w=conf.reshape(R,R,1); o=toRGB(b)*w+.35*(1-w); Image.fromarray((np.clip(o,0,1)*255*hit[...,None]).astype('u1')).resize((1000,1000)).save(f'/tmp/ps_{K}{VW}_{WHAT}.jpg'); print(K,WHAT,'照到的比例',(conf.reshape(R,R)[hit]>.5).mean().round(2))
