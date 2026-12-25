@@ -15,7 +15,10 @@ def merge(a,kind,sg=7):
         X_=a['r'][...,0]; Y_=a['r'][...,1]-G.DY; t=ss(.175,.155,np.abs(X_))*ss(.0,.03,a['r'][...,2])*ss(1.05,1.08,Y_); q=np.array(MK['seam2'],float); e_=ss(-.004,.004,X_-np.interp(Y_,q[:,0],q[:,1])); e_=np.where(wb<.3,0,np.where(wa<.3,1,e_)); k=k*(1-t)+e_*t; a['C']=a0*(1-k[...,None])+b['C']*k[...,None]; a['w']=np.maximum(np.maximum(wa*(1-k),wb*k),np.minimum(wa,wb)*t)
     if 'ink' in a: a['ink']=a['ink']*(1-k)+b['ink']*k
     print(kind,'用第二張的比例',(k[a['hit']]>.5).mean().round(2),'照到',(a['w'][a['hit']]>.5).mean().round(2)); return a
-z=np.load(f'photo_{K}_raw.npz'); z=merge(z,'raw') if TWO else z; C=z['C'].copy(); w=z['w'].copy(); r=z['r'].astype(float)-[0,G.DY,0]; hit=z['hit']; src=(w>.6)&hit; D=C*w[...,None]; Wt=w.copy()
+z=np.load(f'photo_{K}_raw.npz'); z0_=z; z=merge(z,'raw') if TWO else z
+if MK.get('keep_top'):   # 肩膀上緣拍得斜，可信度低會被手臂的補圖蓋掉：框內的彩色刺青直接用第一張照片
+    r_=z0_['r']; k_=(np.sign(r_[...,0])==MK['keep_top'])*ss(.08,.10,np.abs(r_[...,0]))*ss(1.435,1.455,r_[...,1]-G.DY)*GF(z0_['ink'],2)*z0_['hit']; k_=k_*ss(.15,.4,GF((np.hypot(z0_['C'][...,1],z0_['C'][...,2])>7).astype('f4'),3)); z=dict(z); z['C']=z['C']*(1-k_[...,None])+z0_['C']*k_[...,None]; z['w']=np.maximum(z['w'],k_.astype('f4'))
+C=z['C'].copy(); w=z['w'].copy(); r=z['r'].astype(float)-[0,G.DY,0]; hit=z['hit']; src=(w>.6)&hit; D=C*w[...,None]; Wt=w.copy()
 def refl(x,ok):   # 超出照片拍到的高度就往回鏡射，用同一排會拉成直條紋
     a,b=ok[0]+.02,ok[-1]-.02; x=np.where(x<a,2*a-x,x); x=np.where(x>b,2*b-x,x); return np.clip(x,ok[0],ok[-1])
 def trng(t,p,tb,a=3,b=97,mn=60):
