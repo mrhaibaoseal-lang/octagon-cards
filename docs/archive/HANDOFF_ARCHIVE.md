@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-24 · Claude Opus 5.6（抱摔、地面、籠邊、降伏：關節拉回真人範圍）
+- `romk.py` 抓到 17 段中 14 段腿抬太高、大腿或手肘折過頭，全部修好；防摔 `spr` 也換成兩膝跪地版。GPT 的騎乘砸拳沒動。
+- 三頁已更新：抱摔降伏 https://claude.ai/artifact/RaGTboToW1sAXp8M9uiFbz 、地面 https://claude.ai/artifact/8PP7Lj59UfRoGXcJioxBr7 、籠邊 https://claude.ai/artifact/8UFC2bPo9ukueJK5gyM1e3 。
+- 新工具 `pipeline/stock_test/keyed/rt.py`，用法和坑在同資料夾 README。舊動作備份在專案檔案 `gameplay/擺關鍵格/關節修正前/`。
+- 驗證：`romk.py`、`check.cjs` 沒有 ✗，14 段每段 6 個時刻、兩個角度看過，又重擺了全防守和推開脫離開頭的鎖腿；圖在專案檔案 `gameplay/關節修正對照圖/`。沒有另外找人挑錯，沒在真 iPhone 上看過，使用者還沒看。
+- 第二輪：雙腿抱摔、抱起摔、絆摔的收尾改成塌下來壓住（`settle.py`），靠籠起身改成後腳蹬直，全防守腿鎖低；圖在 `關節修正對照圖/第二輪/`。
+- 下一步：等使用者看三頁；新身體定案後，接觸點要在新身體上重算（雙腿抱摔抱腿處先對）。
+
 ## 2026-12-24 · Claude Opus 5.6（Holloway、Poirier、Pereira：查出身體扭曲的原因，先停在這裡）
 - 使用者看 `fighters/batch1/body_vs_photos.jpg` 說三位很扭曲。模型本身左右對稱；是疊照片時胸口標記太寬，把胸多轉了約 20 度、脖子擰 28～50 度。另外底模的腰太粗，Holloway、Pereira 的肩也比本人寬。原因、量到的比例和新的 `posecheck.py` 都在 `pipeline/stock_test/real/newbody/README.md`。
 - 臉：下巴補長、髮際線照照片描、眉毛直接取自本人全身照、眼睛改直視、頭髮改短直髮。圖在專案檔案 `fighters/batch1/faces_v6*.jpg`，使用者還沒看。獨立評審（白光）Holloway 6.5、Poirier 5.5、Pereira 7，還沒過關；作法和剩下的缺點在同一份 README「臉照全身照修」。下一步要換作法：睫毛和濕潤線、髮片、Poirier 的耳朵和下巴。
