@@ -33,6 +33,10 @@ for s,S in enumerate(('Left','Right')):
     N_[:,oth]=sh*par[:,None]; N_[:,other]=WF[:,other]*((1-T1)/np.maximum(1-T0,1e-9)).clip(0,1)[:,None]; N_[:,arm]=WF[:,arm]/np.maximum(T0,1e-9)[:,None]*ar[:,None]; tw=N_[:,iA]*(1-ss(.15,.85,u)); N_[:,iA]-=tw; N_[:,H+1]=tw; N_[:,H]=near*(1-np.abs(2*T1-1))
     g=.8*np.exp(-(((P-[.115,1.40+fi.DY,-.08])/[.075,.085,.09])**2).sum(1))*(P[:,2]<.03)*(P[:,0]>0); tk=[iS,NB.index('Spine2')]; N_[:,H+2]=N_[:,tk].sum(1)*g; N_[:,tk]*=(1-g)[:,None]
     WF=smw(N_,ss(.24,.15,dc)*(P[:,0]>0),12)
+# 胸廓是一整塊硬的：胸肌正面只留一點點鎖骨和 Spine1，其餘跟胸骨（Spine2）走。不然手往前帶、身體側彎時，胸肌會整片滑過胸骨、擠出一條直稜
+CK,CS=(float(x) for x in os.environ.get('CHEST','.8,.8').split(',')); P=lo['p']; i2=NB.index('Spine2'); fz=ss(-.03,.06,P[:,2])*ss(.25,.19,np.abs(P[:,0])); m1=CS*fz*ss(1.20,1.30,P[:,1]); m2=CK*fz*ss(1.47,1.37,P[:,1])*ss(.215,.160,np.abs(P[:,0]))
+for b_,m_ in((NB.index('Spine1'),m1),(NB.index('LeftShoulder'),m2),(NB.index('RightShoulder'),m2)): q_=WF[:,b_]*m_; WF[:,b_]-=q_; WF[:,i2]+=q_
+WF=smw(WF,ss(-.08,-.02,P[:,2])*ss(.27,.22,np.abs(P[:,0]))*ss(1.12,1.18,P[:,1])*ss(1.50,1.45,P[:,1]),10)
 WF/=WF.sum(1,keepdims=True); J4=np.argsort(-WF,1)[:,:4]; W4=np.take_along_axis(WF,J4,1); q_=W4.sum(1); print('四根以外的權重 99% 最大',np.percentile(1-q_,[99,100]).round(3)); W4=np.maximum(W4-np.sort(WF,1)[:,-5:-4],0); W4/=W4.sum(1,keepdims=True)
 put('w',W4.astype('<f4')); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); Y=lo['p'][:,1]; c_=ss(.27,.12,np.abs(lo['p'][:,0])); put('f',np.c_[np.ones(len(Y)),0*Y].astype('<f4') if 1 else np.c_[1-(1-ss(1.548,1.522,fi.neck(lo['p'])))*fi.front(lo['p']),c_*ss(1.44,1.50,Y)*(1-ss(-.062,-.034,fi.top(lo['p']))*(BT+.75*(1-fi.front(lo['p']))*ss(.05,.03,lo['p'][:,2])))].astype('<f4')); put('j',J4.astype('u1')); put('i',lo['I'].astype('<u2') if len(lo['p'])<65536 else 0/0)
 M=np.tile(np.eye(4),(52,1,1)); M[:,:3,:3]=G['R']; M[:,:3,3]=G['t']; ix['inv']=[ (ibm[b]@M[b]).T.ravel().round(7).tolist() for b in range(52)]; ix['bones']=[str(x) for x in o['names']]
