@@ -5,7 +5,7 @@ z=np.load('n1.npz'); N=[str(x) for x in z['names']]; par=[str(x) for x in z['par
 ix={n:i for i,n in enumerate(N)}
 nxt={'Hips':'Spine','Spine':'Spine1','Spine1':'Spine2','Spine2':'Neck','Neck':'Head'}
 for s in('Left','Right'): nxt.update({s+'Shoulder':s+'Arm',s+'Arm':s+'ForeArm',s+'ForeArm':s+'Hand',s+'UpLeg':s+'Leg',s+'Leg':s+'Foot',s+'Foot':s+'ToeBase'})
-KT=1.075
+KT=1.10
 # 1 只改長度：方向不動，每根骨頭沿軸向縮放到目標長度，粗細乘 KT
 A=[None]*len(N); h2=np.zeros_like(h); order=sorted(range(len(N)),key=lambda i:(0 if par[i]=='' else 1)); done=set()
 def go(i):

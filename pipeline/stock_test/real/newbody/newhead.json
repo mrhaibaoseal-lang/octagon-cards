@@ -16,7 +16,11 @@
    19.5
   ],
   "hairlen": 0.9,
-  "beardlen": 1.0
+  "beardlen": 1.0,
+  "hairline": [
+   0.016,
+   0.018
+  ]
  },
  "t": {
   "name": "TOPURIA",
