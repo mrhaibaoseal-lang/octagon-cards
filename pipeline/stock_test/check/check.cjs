@@ -2,10 +2,11 @@
 //   node check.cjs <試看頁資料夾> [段名…] [--page r.html] [--fast] [--save 量測.json]
 // 有任何一條不過，結束碼是 1；跑不起來是 2。
 const path = require('path'), fs = require('fs'), RULES = require('./rules.cjs');
-const report = data => {
+const mine = (T, L) => (T.solo && L ? L.filter(x => x.who[0] != '藍' && x.who != '兩人' && !/對方|對手/.test(x.text)) : L); // 單人段：頁面裡藏著的第二個人不算
+const report = (data, more = []) => { // more：gate.cjs 加的規則
   let failed = 0;
   for (const T of data) {
-    const rows = RULES.map(r => [r.id, r.judge(T)]), bad = rows.filter(([, L]) => L && L.some(x => x.bad)).length, look = rows.flatMap(([, L]) => L || []).filter(x => !x.bad).length;
+    const rows = [...RULES, ...more].map(r => [r.id, mine(T, r.judge(T))]), bad = rows.filter(([, L]) => L && L.some(x => x.bad)).length, look = rows.flatMap(([, L]) => L || []).filter(x => !x.bad).length;
     if (bad) failed++;
     console.log(`\n${bad ? '✗ 不過' : '✓ 過'}  ${T.take}（${(T.n / 60).toFixed(1)} 秒）${bad ? `：${bad} 項不過` : ''}${look ? `，${look} 處要近拍看` : ''}`);
     for (const [id, L] of rows) for (const x of L || []) if (x.bad) console.log(`  ✗ ${id}｜${x.who} ${x.t.toFixed(2)} 秒｜${x.text}`);
@@ -31,4 +32,5 @@ const main = async () => {
   if (opt.save) fs.writeFileSync(opt.save, JSON.stringify(data));
   return report(data);
 };
-main().then(n => process.exit(n ? 1 : 0), e => { console.error('檢查沒跑成：' + e.message); process.exit(2); });
+module.exports = { report };
+if (require.main === module) main().then(n => process.exit(n ? 1 : 0), e => { console.error('檢查沒跑成：' + e.message); process.exit(2); });

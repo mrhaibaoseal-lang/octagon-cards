@@ -5,7 +5,7 @@ window.measureTake = (take, opt) => {
   const V3 = F[0].B.Hips.position.constructor, Quat = F[0].B.Hips.quaternion.constructor;
   const at = (i, bone) => G.at(F[i], bone);
   const clamp = v => Math.max(-1, Math.min(1, v));
-  G.R.render = () => {}; // 只量骨架，不用畫圖
+  const draw = G.R.render, NOR = window.NOR; G.R.render = () => {}; window.NOR = 1; // 只量骨架，不用畫圖
 
   /* 綁定姿勢的區域旋轉，扭轉都從這裡算起 */
   let skel; F[0].o.traverse(x => { if (x.isSkinnedMesh && !skel && x.skeleton.bones.length > 20) skel = x.skeleton; });
@@ -85,15 +85,16 @@ window.measureTake = (take, opt) => {
     out.limbs.push(row);
     if (n % 2 == 0) crossings().forEach(([who, d]) => { const c = out.cross[who] ||= { d: 9, n: 0, t: 0 }; c.n++; if (d < c.d) { c.d = d; c.t = n; } });
   }
-  out.limbNames = LIMBS.map(l => l[0]);
+  out.limbNames = LIMBS.map(l => l[0]); window.NOR = NOR;
   if (opt.skin) out.skin = measureSkin(take, opt.skin);
+  G.R.render = draw;
   return out;
 };
 
 /* 外皮：手和前臂插進對方軀幹、大腿多深；最低點（陷進墊子）；最遠點（穿出籠面）。每 step 秒一次 */
 const measureSkin = (take, step) => {
   const G = window.__g, F = G.F, D = G.MO.takes[take], V3 = F[0].B.Hips.position.constructor, p = new V3();
-  const meshes = F.map(f => { const L = []; f.o.traverse(x => { if (x.isSkinnedMesh && x.visible) L.push(x); }); return L; });
+  const meshes = F.map(f => { const L = []; f.o.traverse(x => { if (!x.isSkinnedMesh || !x.visible) return; if (f.nb && x != f.nb && !/^(Eye_|Glove|Head$|Shorts)/.test(x.name)) return; L.push(x); }); return L; }); // 標準身體頁：舊身體和一層層的頭髮殼不算
   const mainBone = (x, i) => { const s = x.geometry.attributes.skinIndex, w = x.geometry.attributes.skinWeight; let b = 0, m = -1; for (let c = 0; c < 4; c++) { const v = w.getComponent(i, c); if (v > m) { m = v; b = s.getComponent(i, c); } } return x.skeleton.bones[b].name.replace('mixamorig', ''); };
   const names = meshes.map(L => L.map(x => Array.from({ length: x.geometry.attributes.position.count }, (_, i) => mainBone(x, i))));
   const thin = (L, k) => { const s = Math.max(1, Math.floor(L.length / k)); return L.filter((_, i) => i % s == 0); };
@@ -105,31 +106,19 @@ const measureSkin = (take, step) => {
   const whole = pick(/^(?!.*Hand)/), own = pick(/Hips|Spine|LowerBack|Neck|Head|UpLeg|Leg$/);
   // [名稱, 起點骨, 終點骨, 量自己時從哪裡開始（靠近肩膀那段本來就貼著身體）, 到哪裡]
   const CORE = ['Left', 'Right'].flatMap(s => { const z = s == 'Left' ? '左' : '右'; return [[z + '上臂', s + 'Arm', s + 'ForeArm', .6, 1], [z + '前臂', s + 'ForeArm', s + 'Hand', 0, 1], [z + '手', s + 'Hand', s + 'HandMiddle1', 0, 1], [z + '大腿', s + 'UpLeg', s + 'Leg', .3, 1], [z + '小腿', s + 'Leg', s + 'Foot', 0, 1]]; });
-  const inside = (c, B, T_) => { let wind = 0; const { x, y, z } = c; B.forEach((A, q) => { const T = T_[q]; for (let j = 0; j < T.length; j += 3) {
-    const u = T[j] * 3, v = T[j + 1] * 3, w = T[j + 2] * 3, ax = A[u] - x, ay = A[u + 1] - y, az = A[u + 2] - z, bx = A[v] - x, by = A[v + 1] - y, bz = A[v + 2] - z, cx = A[w] - x, cy = A[w + 1] - y, cz = A[w + 2] - z, la = Math.hypot(ax, ay, az), lb = Math.hypot(bx, by, bz), lc = Math.hypot(cx, cy, cz);
-    wind += Math.atan2(ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx), la * lb * lc + (ax * bx + ay * by + az * bz) * lc + (bx * cx + by * cy + bz * cz) * la + (cx * ax + cy * ay + cz * az) * lb); } }); return Math.abs(wind) / (2 * Math.PI) > .5; };
+  const { groups, field } = window.windField;
+  const GR = [tris, whole, own].map(S => meshes.map((L, i) => groups(L, S[i])));
   const out = [];
   for (let t = 0; t <= (D.n - 1) / 60 + 1e-6; t += step) {
     G.set(take, t, 0);
-    const pos = meshes.map(L => L.map(x => { const n = x.geometry.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { x.getVertexPosition(i, p); p.applyMatrix4(x.matrixWorld); a[i * 3] = p.x; a[i * 3 + 1] = p.y; a[i * 3 + 2] = p.z; } return a; }));
+    const pos = meshes.map(L => L.map(x => { const n = x.geometry.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { x.getVertexPosition(i, p); if (x.geometry.attributes.wp) { const w = x.geometry.attributes.wp; p.x += w.getX(i); p.y += w.getY(i); p.z += w.getZ(i); } p.applyMatrix4(x.matrixWorld); a[i * 3] = p.x; a[i * 3 + 1] = p.y; a[i * 3 + 2] = p.z; } return a; }));
     const row = { t: +t.toFixed(2), in: [], self: [], low: [0, ''], out: [-9, ''] };
     pos.forEach((L, i) => L.forEach((a, m) => { for (let q = 0; q < a.length / 3; q++) { const who = '紅藍'[i] + names[i][m][q]; if (a[q * 3 + 1] < row.low[0]) row.low = [a[q * 3 + 1], who]; if (D.wall != null && a[q * 3] - D.wall > row.out[0]) row.out = [a[q * 3] - D.wall, who]; } }));
+    const [body, all_, self_] = GR.map(g => pos.map((B, i) => field(B, g[i])));
     for (const [a, b] of [[0, 1], [1, 0], [0, 0], [1, 1]]) { // 最後兩組是自己的手插進自己的軀幹、大腿
-      const lo = [9, 9, 9], hi = [-9, -9, -9];
-      pos[b].forEach((B, q) => { for (const u of tris[b][q]) for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], B[u * 3 + c]); hi[c] = Math.max(hi[c], B[u * 3 + c]); } });
       for (const [name, set] of a == b ? SELF : SETS) {
         let bad = 0, all = 0, deep = 0;
-        pos[a].forEach((A, m) => { for (const i of set[a][m]) {
-          all++; const x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2];
-          if (x < lo[0] || y < lo[1] || z < lo[2] || x > hi[0] || y > hi[1] || z > hi[2]) continue;
-          let wind = 0, near = 9; // 繞數：點被外皮包住時為 ±1
-          pos[b].forEach((B, q) => { const T = tris[b][q]; for (let j = 0; j < T.length; j += 3) {
-            const u = T[j] * 3, v = T[j + 1] * 3, w = T[j + 2] * 3, ax = B[u] - x, ay = B[u + 1] - y, az = B[u + 2] - z, bx = B[v] - x, by = B[v + 1] - y, bz = B[v + 2] - z, cx = B[w] - x, cy = B[w + 1] - y, cz = B[w + 2] - z, la = Math.hypot(ax, ay, az), lb = Math.hypot(bx, by, bz), lc = Math.hypot(cx, cy, cz);
-            if (la < near) near = la;
-            wind += Math.atan2(ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx), la * lb * lc + (ax * bx + ay * by + az * bz) * lc + (bx * cx + by * cy + bz * cz) * la + (cx * ax + cy * ay + cz * az) * lb);
-          } });
-          if (Math.abs(wind) / (2 * Math.PI) > .5) { bad++; deep = Math.max(deep, near); }
-        } });
+        pos[a].forEach((A, m) => { for (const i of set[a][m]) { all++; const q = [A[i * 3], A[i * 3 + 1], A[i * 3 + 2]]; if (body[b].inside(...q)) { bad++; deep = Math.max(deep, body[b].near(...q)); } } });
         (a == b ? row.self : row.in).push(['紅藍'[a] + name, all ? bad / all : 0, deep * 100]);
       }
     }
@@ -139,12 +128,44 @@ const measureSkin = (take, step) => {
       const P = G.at(f, from), Q = G.at(f, to), len = P.distanceTo(Q) * 100, S = 6;
       for (const b of [i, 1 - i]) {
         if (b == i && !/手|前臂|上臂/.test(name)) continue;
-        const a0 = b == i ? start : .1; let hit = 0;
-        for (let q = 0; q < S; q++) { const c = P.clone().lerp(Q, a0 + (end - a0) * (q + .5) / S); if (inside(c, pos[b], (b == i ? own : whole)[b])) hit++; }
-        if (hit) row.core.push(['紅藍'[i] + name, b == i ? '自己' : '對方', hit / S * (end - a0) * len]);
+        const a0 = b == i ? start : .1, W = (b == i ? self_ : all_)[b]; let hit = 0, deep = 0;
+        for (let q = 0; q < S; q++) { const c = P.clone().lerp(Q, a0 + (end - a0) * (q + .5) / S); if (W.inside(c.x, c.y, c.z)) { hit++; deep = Math.max(deep, W.near(c.x, c.y, c.z)); } }
+        if (hit) row.core.push(['紅藍'[i] + name, b == i ? '自己' : '對方', hit / S * (end - a0) * len, deep * 100]);
       }
     }));
     out.push(row);
   }
   return out;
 };
+
+/* 繞數：點被外皮包住時為 ±1。把三角形照位置分成小群，離得夠遠的整群只算一次（偶極近似），近的逐片算，比全部逐片算快很多 */
+window.windField = (() => {
+  const LEAF = 48, groups = (L, S) => L.map((x, m) => { // 分群只看綁定姿勢，每段做一次
+    const P = x.geometry.attributes.position, T = S[m], n = T.length / 3, C = new Float32Array(n * 3), id = Array.from({ length: n }, (_, j) => j), done = [];
+    for (let j = 0; j < n; j++) for (let k = 0; k < 3; k++) { const v = T[j * 3 + k]; C[j * 3] += P.getX(v) / 3; C[j * 3 + 1] += P.getY(v) / 3; C[j * 3 + 2] += P.getZ(v) / 3; }
+    const split = I => { if (I.length <= LEAF) { if (I.length) done.push(Int32Array.from(I.flatMap(j => [T[j * 3], T[j * 3 + 1], T[j * 3 + 2]]))); return; } let best = 0, w = -1; for (let k = 0; k < 3; k++) { let lo = 1e9, hi = -1e9; for (const j of I) { const v = C[j * 3 + k]; if (v < lo) lo = v; if (v > hi) hi = v; } if (hi - lo > w) { w = hi - lo; best = k; } } I.sort((p, q) => C[p * 3 + best] - C[q * 3 + best]); const h = I.length >> 1; split(I.slice(0, h)); split(I.slice(h)); };
+    split(id); return done;
+  });
+  const field = (B, G_) => { // 這一刻每群的中心、半徑、面積向量
+    const L = []; let lo = [9, 9, 9], hi = [-9, -9, -9];
+    B.forEach((A, m) => { for (const T of G_[m]) {
+      let x = 0, y = 0, z = 0, r = 0, nx = 0, ny = 0, nz = 0; const k = T.length;
+      for (let j = 0; j < k; j++) { const u = T[j] * 3; x += A[u]; y += A[u + 1]; z += A[u + 2]; for (let c = 0; c < 3; c++) { const v = A[u + c]; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; } } x /= k; y /= k; z /= k;
+      for (let j = 0; j < k; j++) { const u = T[j] * 3, d = Math.hypot(A[u] - x, A[u + 1] - y, A[u + 2] - z); if (d > r) r = d; }
+      for (let j = 0; j < k; j += 3) { const u = T[j] * 3, v = T[j + 1] * 3, w = T[j + 2] * 3, ax = A[v] - A[u], ay = A[v + 1] - A[u + 1], az = A[v + 2] - A[u + 2], bx = A[w] - A[u], by = A[w + 1] - A[u + 1], bz = A[w + 2] - A[u + 2]; nx += ay * bz - az * by; ny += az * bx - ax * bz; nz += ax * by - ay * bx; }
+      L.push([A, T, x, y, z, r, nx / 2, ny / 2, nz / 2]);
+    } });
+    const out = (x, y, z) => x < lo[0] || y < lo[1] || z < lo[2] || x > hi[0] || y > hi[1] || z > hi[2];
+    const wind = (x, y, z) => { let s = 0;
+      for (const [A, T, X, Y, Z, r, nx, ny, nz] of L) {
+        const p = X - x, q = Y - y, o = Z - z, d = Math.sqrt(p * p + q * q + o * o); if (d > 3 * r) { s += (p * nx + q * ny + o * nz) / (d * d * d); continue; }
+        for (let j = 0; j < T.length; j += 3) {
+          const u = T[j] * 3, v = T[j + 1] * 3, w = T[j + 2] * 3, ax = A[u] - x, ay = A[u + 1] - y, az = A[u + 2] - z, bx = A[v] - x, by = A[v + 1] - y, bz = A[v + 2] - z, cx = A[w] - x, cy = A[w + 1] - y, cz = A[w + 2] - z, la = Math.sqrt(ax * ax + ay * ay + az * az), lb = Math.sqrt(bx * bx + by * by + bz * bz), lc = Math.sqrt(cx * cx + cy * cy + cz * cz);
+          s += 2 * Math.atan2(ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx), la * lb * lc + (ax * bx + ay * by + az * bz) * lc + (bx * cx + by * cy + bz * cz) * la + (cx * ax + cy * ay + cz * az) * lb);
+        }
+      } return Math.abs(s) / (4 * Math.PI); };
+    const near = (x, y, z) => { let m = 9; for (const [A, T, X, Y, Z, r] of L) { if (Math.hypot(X - x, Y - y, Z - z) - r > m) continue; for (let j = 0; j < T.length; j += 3) { const u = T[j] * 3, d = Math.hypot(A[u] - x, A[u + 1] - y, A[u + 2] - z); if (d < m) m = d; } } return m; };
+    return { out, near, inside: (x, y, z) => !out(x, y, z) && wind(x, y, z) > .5 };
+  };
+  return { groups, field };
+})();

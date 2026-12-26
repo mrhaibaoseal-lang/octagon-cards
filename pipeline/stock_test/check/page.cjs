@@ -1,7 +1,8 @@
-// 開本機伺服器和瀏覽器，載入試看頁：withPages(資料夾, 頁面檔名, 段名, 每段要做的事)
+// 開本機伺服器和瀏覽器，載入試看頁：pages(資料夾, 頁面檔名, 段名, 每段要做的事)。
+// 載入一次要十幾秒，要連續做好幾件事就用 pages.keep(資料夾, 頁面檔名, 幾個分頁)，回來的 run 可以一直用，最後 close。
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const TYPES = { js: 'text/javascript', json: 'application/json', html: 'text/html', webp: 'image/webp', glb: 'model/gltf-binary' };
-module.exports = async (dir, page, takes, fn) => {
+const start = async (dir, page) => {
   const root = path.resolve(dir);
   const server = http.createServer((q, r) => {
     const p = path.join(root, decodeURIComponent(q.url.split('?')[0]));
@@ -17,13 +18,21 @@ module.exports = async (dir, page, takes, fn) => {
     await g.waitForFunction('window.READY', null, { timeout: 60000 }).catch(() => { throw Error(`${page} 載入失敗 ${err}`); });
     await g.evaluate('window.HOLD_ = 1'); return g;
   };
-  try {
-    const first = await open(), all = await first.evaluate('Object.keys(__g.MO.takes)');
-    const bad = takes.filter(k => !all.includes(k)); if (bad.length) throw Error(`沒有這段：${bad}（有：${all.join(' ')}）`);
-    const queue = [...(takes.length ? takes : all)], order = [...queue], done = {};
-    const work = async g => { while (queue.length) { const k = queue.shift(); done[k] = await fn(g, k); } };
-    const extra = Math.min(os.cpus().length, order.length) - 1;
-    await Promise.all([work(first), ...Array.from({ length: extra }, () => open().then(work))]);
-    return order.map(k => done[k]);
-  } finally { await browser.close(); server.close(); }
+  return { open, close: async () => { await browser.close(); server.close(); } };
 };
+const keep = async (dir, page, tabs) => {
+  const B = await start(dir, page);
+  try {
+    const T = [await B.open()], all = await T[0].evaluate('Object.keys(__g.MO.takes)'); let more = null;
+    return { all, close: B.close,
+      load: async takes => { await more; await Promise.all(T.map(g => g.evaluate(t => { Object.assign(__g.MO.takes, t); }, takes))); }, // 換掉頁面裡的動作
+      run: async (takes, fn) => {
+        const bad = takes.filter(k => !all.includes(k)); if (bad.length) throw Error(`沒有這段：${bad}（有：${all.join(' ')}）`);
+        const queue = [...(takes.length ? takes : all)], order = [...queue], done = {}, work = async g => { while (queue.length) { const k = queue.shift(); done[k] = await fn(g, k); } };
+        const n = Math.min(tabs, order.length); more = Promise.all(Array.from({ length: Math.max(0, n - T.length) }, () => B.open().then(g => T.push(g)))); await more;
+        await Promise.all(T.slice(0, n).map(work)); return order.map(k => done[k]);
+      } };
+  } catch (e) { await B.close(); throw e; }
+};
+module.exports = async (dir, page, takes, fn) => { const P = await keep(dir, page, os.cpus().length); try { return await P.run(takes, fn); } finally { await P.close(); } };
+module.exports.keep = keep;
