@@ -1,6 +1,10 @@
 """換選手共用：代號從環境變數 FT 讀（預設 m），體型設定在 body.json"""
 import os,json,numpy as np
-K=os.environ.get('FT','m'); H=os.path.dirname(os.path.abspath(__file__))+'/'; W='/tmp/w/'; CFG=json.load(open(H+'body.json'))[K]; CFG={**CFG,**json.loads(os.environ.get('FTCFG','{}'))};   # FTCFG：試極端值用，不改設定檔
+K=os.environ.get('FT','m'); H=os.path.dirname(os.path.abspath(__file__))+'/'; W='/tmp/w/'; CFG=json.load(open(H+'body.json'))[K]; CFG={**CFG,**json.loads(os.environ.get('FTCFG','{}'))};
+if CFG.get('class'):   # 量級範本（body.json 的「量級」）打底，個人的 size、width、leg 再往上加減
+    _c=json.load(open(H+'body.json'))['量級'][CFG['class']]
+    for _k in('size','width','leg'): CFG[_k]={n:_c.get(_k,{}).get(n,0)+(CFG.get(_k) or {}).get(n,0) for n in {**_c.get(_k,{}),**(CFG.get(_k) or {})}}
+   # FTCFG：試極端值用，不改設定檔
 MIR=CFG['stance']=='right'
 REST=json.load(open(W+f'site/{K}_rest.json')); J=lambda n:np.array(REST[n]['h'],float)
 # 標準身體：軀幹關節照真人底模的位置（公尺，中性姿勢），原本骨架腰椎往前凸、肩膀往前，皮膚硬套上去肚子會凸、上背會駝。脖子和頭不動
@@ -34,3 +38,21 @@ def neck(p):   # 脖子高度：斜方肌那側要往上斜，貼近下巴變寬
 def front(p): z=np.clip((p[...,2]-.065)/.025,0,1); return z*z*(3-2*z)   # 0＝後頸和兩側，1＝喉嚨
 def top(p):   # 新皮膚往上蓋到哪（0 是邊緣）：底模自己的脖子一路用到頭底下，喉嚨到下巴底、後頸到髮際下
     return p[...,1]-np.interp(p[...,2],[-.02,.03,.07,.10],[1.632,1.612,1.585,1.572])
+
+LEG=dict(calf=0,calf_up=0,low=0,bow=0,knee=0,patella=0,ankle=0)   # 小腿以下，每人可調（公分，0＝標準身體）：calf 小腿肚粗細（半徑）、calf_up 小腿肚位置往上、low 小腿下段粗細、bow 外側弧度收直、knee 膝蓋兩側骨頭寬、patella 膝蓋骨往前、ankle 腳踝粗細
+def leg(y,c=None):
+    """膝蓋到腳踝的形狀。y＝綁定姿勢座標；腳掌、大腿不動，關節位置不動"""
+    c={**LEG,**(CFG.get('leg',{}) if c is None else c)}; bad=set(c)-set(LEG); assert not bad,('沒有這個項目',bad,list(LEG)); y=np.array(y,float)
+    if not any(c.values()): return y
+    kn,an=jl('Leg'),jl('Foot'); G=lambda h,a,b:np.exp(-((h-a)/b)**2); H=np.linspace(.03,.66,64)
+    for s in(1,-1):
+        m=(y[:,0]*s>.02)&(y[:,1]<.66)&(y[:,1]>.03); q=y[m]*[s,1,1]; t=(kn[1]-q[:,1])/(kn[1]-an[1])   # t：0＝膝蓋、1＝腳踝
+        ax=kn[None]+(an-kn)[None]*t[:,None]; C=[]
+        for h in H:   # 截面中心：沿腿軸 12 公分內的點，取外框中點
+            k=(np.abs(q[:,1]-h)<.012)&(np.hypot(*(q-ax)[:,[0,2]].T)<.12); C.append([(q[k,i].min()+q[k,i].max())/2 if k.sum()>8 else np.nan for i in(0,2)])
+        C=np.array(C); C=np.c_[[np.interp(H,H[~np.isnan(C[:,i])],C[~np.isnan(C[:,i]),i]) for i in(0,1)]].T; C=np.apply_along_axis(lambda v:np.convolve(np.r_[[v[0]]*3,v,[v[-1]]*3],np.ones(7)/7,'valid'),0,C)
+        cx,cz=np.interp(q[:,1],H,C[:,0]),np.interp(q[:,1],H,C[:,1]); d=np.c_[q[:,0]-cx,q[:,2]-cz]; r=np.hypot(*d.T); u=d/np.maximum(r,1e-6)[:,None]; ed=ss(.66,.60,q[:,1])*ss(.04,.09,q[:,1]); bk=.55+.45*np.clip(-u[:,1],-1,1); out=np.clip(u[:,0],0,1)
+        rad=c['calf']*G(t,.30,.20)*(.45+.55*np.maximum(bk,np.abs(u[:,0])*.9))+c['low']*G(t,.62,.17)+c['ankle']*G(t,.86,.10)+c['knee']*G(t,-.03,.10)*np.abs(u[:,0])**1.5+c['patella']*G(t,-.05,.085)*np.clip(u[:,1],0,1)**2.2*ss(.05,.02,np.abs(d[:,0]))-c['bow']*G(t,.36,.22)*out**1.3
+        q[:,[0,2]]+=u*(rad*ed*np.minimum(1,r/.02))[:,None]/100
+        q[:,1]+=c['calf_up']/100*G(t,.38,.22)*ss(.2,-.6,u[:,1])*ed; y[m]=q*[s,1,1]
+    return y
