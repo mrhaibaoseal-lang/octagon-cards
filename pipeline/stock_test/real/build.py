@@ -21,6 +21,8 @@ s=sub(s,('land ? 2.7 : 2.25 + (','land ? 2.7 : 2.25 + (D.mw ? .9 * L1(D.mw, x, 1
 s=sub(s,('rest, S = .022','rest, S = .05',1),('Math.max(o.y, .24)','Math.max(o.y, -.15)',1))
 # 手指資料每格有 10 個數字（左右手各 5 指）；舊的讀法當成 2 個，會讀到別格的手指，手型亂跳
 s=sub(s,('L1(A.g, x, 2, j)','(A.g.length > D.n * 5 ? L1(A.g, x, 10, j * 5 + k) : L1(A.g, x, 2, j))',1))
+# 沒有手指資料的招要把手握回拳頭，不然播過十字固後手指會一直張開
+s=sub(s,("j * 5 + k) : L1(A.g, x, 2, j)) / 100))); f.w.updateMatrixWorld(true); }","j * 5 + k) : L1(A.g, x, 2, j)) / 100))); f.w.updateMatrixWorld(true); } else if (f.hd) { ['Left', 'Right'].forEach(s => fingers(f, s, [0, 0, 0, 0, 0])); f.w.updateMatrixWorld(true); }",1))
 s=sub(s,('NB = fixNeck(b.scene, rest, [bh, bs])',"NB = (b.scene.traverse(o => { if (o.isSkinnedMesh) { let p = o; while (p && !/^(Body|Head)/.test(p.name)) p = p.parent; if (p && /^Head/.test(p.name) && !p.isBone) W.raw = Object.fromEntries(['position', 'normal', 'skinIndex', 'skinWeight'].map(n => [n, o.geometry.attributes[n].clone()])); } }), fixNeck(b.scene, rest, [bh, bs]))",1))
 open(S+'y2app.js','w').write(s)
 h=open(S+'dr.html').read(); i=h.index('<header>'); j=h.index('</header>')+9

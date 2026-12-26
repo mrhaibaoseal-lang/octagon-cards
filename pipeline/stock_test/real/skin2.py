@@ -25,8 +25,10 @@ def main(K):
     L=S0[0]+T*(-1.2*up-4.2*fore-3.4*leg-.6*foot-2.2*elb-2.4*knee+1.0*inner)+mel*1.0+mid*.7+fine*.55
     a=S0[1]+T*(.6*up+3.0*fore+1.2*leg+2.2*foot+2.0*elb+1.8*knee+1.6*hand*0)+hem*1.15+mid*.55+fine*.3
     b=S0[2]+T*(.6*up-.4*fore-2.0*leg-2.4*foot-1.*knee)+mel*.9-hem*.4
-    c=np.clip(dt/.006,-1,1); L+=np.where(c>0,c*1.0,c*3.4); a-=np.where(c<0,c,0)*1.8
-    blot=ss(.55,1.5,n3(Q,.022,33,2)); a+=blot*1.3*(.4+fore+leg); L-=blot*.8*(.4+fore+leg)     # 淡淡的紅斑
+    # 鎖骨上下和腋下：手一抬皮膚會擠在一起，凹處的紅和暗要淡，不然變成一條紅線
+    fold=np.clip(q(1.34,1.39,y)*q(.27,.22,x)*q(1.53,1.49,y)+q(.10,.14,x)*q(.30,.25,x)*q(1.18,1.25,y)*q(1.46,1.42,y),0,1); a-=fold*np.maximum(hem*1.15+mid*.55,0)*.7
+    c=np.clip(dt/.006,-1,1); c=np.where(c<0,c*(1-.8*fold),c); L+=np.where(c>0,c*1.0,c*3.4); a-=np.where(c<0,c,0)*1.8
+    blot=ss(.55,1.5,n3(Q,.022,33,2)); a+=blot*1.3*(.4+fore+leg)*(1-fold); L-=blot*.8*(.4+fore+leg)     # 淡淡的紅斑
     # 血管：前臂、上臂內側、腳背；青綠色、微微浮起
     u=np.stack([x,y,z],-1); w_=n3(np.stack([Q[...,0]*.35,Q[...,1]*1.3,Q[...,2]*1.3],-1),.055,51,2); w2=n3(np.stack([Q[...,0]*1.2,Q[...,1]*1.2,Q[...,2]*.4],-1),.05,57,2)
     vz=fore*(1-hand)*.9+.35*up*q(.33,.38,x)+0; v=np.exp(-(w_/.075)**2)*vz*(ss(-.3,.5,n3(Q,.07,61,2)))+np.exp(-(w2/.07)**2)*(.8*foot*q(.05,.09,y)+.3*leg*ss(.3,.15,y)); v*=o['vein']; L-=v*1.6; a-=v*2.2; b-=v*1.6
@@ -65,8 +67,8 @@ def main(K):
         z_=np.load(f'ink_n{K}.npz'); wi=nd.zoom(z_['w'],2,order=1)[...,None]*.96; Ci=np.stack([nd.zoom(z_['C'][...,i],2,order=1) for i in range(3)],-1); lab=lab*(1-wi)+(Ci*np.array([1,.86,.86])+np.array([2.,0,0]))*wi
     rgb=toRGB(lab); sv(rgb,f'n{K}r_Body',86)
     # 法線：高面數的肌肉起伏放大＋毛孔、皮紋、血管、乳頭
-    m,_=frame(P,N,hit); keep=(1-.75*hand)*(1-.6*neck)*(1-.7*foot)*(1-.65*q(1.38,1.42,y)*q(.05,.09,x)*q(.30,.24,x)*(z>-.03)); k=1+(o['cut']-1)*keep; Hh=(fine*.00005+mid*.00006+v*.00035+hN); a1=-np.gradient(Hh,axis=1)*R*m; b1=-np.gradient(Hh,axis=0)*R*m; s=np.hypot(a1,b1); f=np.tanh(s/.5)*.5/np.maximum(s,1e-9)*ok
+    m,_=frame(P,N,hit); keep=(1-.75*hand)*(1-.6*neck)*(1-.7*foot)*(1-.65*q(1.38,1.42,y)*q(.05,.09,x)*q(.30,.24,x)*(z>-.03))*(1-.6*fold); k=1+(o['cut']-1)*keep; Hh=(fine*.00005+mid*.00006+v*.00035+hN); a1=-np.gradient(Hh,axis=1)*R*m; b1=-np.gradient(Hh,axis=0)*R*m; s=np.hypot(a1,b1); f=np.tanh(s/.5)*.5/np.maximum(s,1e-9)*ok
     qn=bend(nm,k)+np.stack([a1*f,b1*f,0*f],-1); qn/=np.linalg.norm(qn,axis=-1,keepdims=True); sv(qn*.5+.5,f'n{K}r_BodyN',92)
-    oil=.55*G(x,0,.09)*(z>.03)*q(1.1,1.2,y)+.5*G(y,1.42,.06)*(x<.26)+.35*up; rough=np.clip(.52-.10*oil+.05*leg+.05*fore+.05*mid*.5+.03*fine+.08*elb+.08*knee,0,1); cv=np.clip(.92+np.where(dt<0,dt/.006,0)*.55,0,1); thin=np.clip(.35+.5*hand+.35*foot+.25*fore-.1*leg,0,1)
+    oil=.55*G(x,0,.09)*(z>.03)*q(1.1,1.2,y)+.5*G(y,1.42,.06)*(x<.26)+.35*up; rough=np.clip(.52-.10*oil+.05*leg+.05*fore+.05*mid*.5+.03*fine+.08*elb+.08*knee,0,1); cv=np.clip(.92+np.where(dt<0,dt/.006,0)*.55*(1-.7*fold),0,1); thin=np.clip(.35+.5*hand+.35*foot+.25*fore-.1*leg,0,1)
     sv(np.stack([rough,cv,thin],-1),f'n{K}r_BodyM',88)
 if __name__=='__main__': main(sys.argv[1])

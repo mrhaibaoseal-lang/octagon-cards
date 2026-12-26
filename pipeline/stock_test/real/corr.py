@@ -31,7 +31,7 @@ def joint(S,kind,angs):
         dr=D; rd2=P-c-((P-c)@D)[:,None]*D; rd2/=np.linalg.norm(rd2,axis=1,keepdims=True)+1e-9; fd=un(-U-((-U)@D)*D); fdo=(rd2@fd).clip(-1,1)
         h=np.zeros(nw); L=np.abs(lat); lc=ss(.095,.06,rn) if kind=='elbow' else ss(.13,.085,rn)
         if kind=='elbow':
-            h+=.0215*f*lc*G(th,17)*G(lat,.022)                                   # 鷹嘴突：手肘的尖
+            h+=.0115*f*lc*G(th,25)*G(lat,.026)                                   # 鷹嘴突：手肘的尖
             h-=.0035*f*lc*(G(np.abs(th)-52,20))*G(lat,.030)                      # 尖的上下兩側是平的
             h-=.0030*f*lc*G(th,40)*G(L-.030,.013)                                # 尖的兩旁小凹
             h+=.0110*f*G(us-.60,.20)*ss(.05,.85,fro)*(1-F)                    # 二頭肌縮起來變高
