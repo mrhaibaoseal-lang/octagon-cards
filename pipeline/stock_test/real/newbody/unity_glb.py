@@ -133,7 +133,7 @@ def gear(nm,ms,tg=None,names=None,src=None,split=None,color=None):
     add(nm,pr,skO,[x[0] for x in tg] if tg else None)
 fa=np.frombuffer(open(fp(f'hf_{S}.bin'),'rb').read(),'<f4'); fa=np.clip(fa,0,1); hc=np.full((len(fa),4),255,'u1'); hc[:,3]=np.round(fa*255); assert len(fa)==len(acc(mesh['Head']['attributes']['POSITION']))
 lo=lambda I:(I[fa[I].min(1)>=.999],I[fa[I].min(1)<.999]); hd=mat('Head',S+'r_Head',S+'r_HeadN',.48); O['materials'].append(json.loads(json.dumps(O['materials'][hd]))|dict(name='HeadFade',alphaMode='BLEND'))
-gear('Head',[hd,len(O['materials'])-1],split=lo,color=hc); ey=mat('Eye',S+'r_Eye',None,.12); gear('Eye_L',[ey]); gear('Eye_R',[ey])
+gear('HeadSkin',[hd,len(O['materials'])-1],src='Head',split=lo,color=hc); ey=mat('Eye',S+'r_Eye',None,.12); gear('Eye_L',[ey]); gear('Eye_R',[ey])
 gear('Shorts',[mat('Shorts',S+'h_ShortsR',None,.72)],ss_); gear('GloveL',[mat('GloveL',S+'h_GloveLR',None,.46)]); gear('GloveR',[mat('GloveR',S+'h_GloveRR',None,.46)]); pp=mat('Piping',None,None,.55,[.02,.05,.25,1]); gear('PipingL',[pp]); gear('PipingR',[pp])
 c=json.load(open(fp(S+'_cards.json'))); d=lambda k,t:np.frombuffer(base64.b64decode(c[k]),t); cp=d('p','<f4').reshape(-1,3); nn=len(cp); ji=np.zeros((nn,4),'u1'); ji[:,0]=SJ.index(c['bone'].split(':')[-1]); wi=np.zeros((nn,4)); wi[:,0]=1; ci=d('i','<u2')
 at=dict(POSITION=A_(cp,'<f4','VEC3',34962,True),NORMAL=A_(nz(d('n','<f4').reshape(-1,3).astype('f8')),'<f4','VEC3',34962),TEXCOORD_0=A_(d('t','<f4').reshape(-1,2),'<f4','VEC2',34962),COLOR_0=A_(d('c','u1').reshape(-1,4),'u1','VEC4',34962,norm=True),JOINTS_0=A_(ji,'u1','VEC4',34962),WEIGHTS_0=A_(wi,'<f4','VEC4',34962)); pr=[]
