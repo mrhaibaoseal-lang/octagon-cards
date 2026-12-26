@@ -80,6 +80,27 @@ module.exports = [
     }
     return out;
   } },
+  { id: '護臉姿勢', judge(T) {
+    // 站著、手沒貼到對方：兩個手腕都舉到頭骨（下巴後面）那個高度、又都在頭旁邊＝拳頭在額頭高，會遮住眼睛。
+    // 舊版手腕只低 0～4 公分，使用者認可的站立招式低 15～30 公分
+    const out = [];
+    for (const [p, who, i] of people(T)) {
+      const near = n => [2, 3].every(j => T.people[1 - i].joints[n].every(q => len(sub(q, p.joints[n][j])) > .12));
+      const r = longest(runs(T.n, n => standing(p.pose[n]) && near(n) && [2, 3].every(j => { const d = sub(p.joints[n][j], p.joints[n][1]); return d[1] > -.08 && len(d) < .32; })));
+      if (r && r[1] - r[0] >= 9) out.push({ bad: r[1] - r[0] >= 15, who: who + '方', t: sec(r[0]), text: `兩拳舉到額頭高、遮住眼睛（${span(r)}）` });
+    }
+    return out;
+  } },
+  { id: '下位沒動', judge(T) {
+    // 躺著的人骨盆和兩腳連續不動太久＝沒在管下位的人。只提醒，要看畫面決定
+    const out = [];
+    for (const [p, who] of people(T)) {
+      const J = p.joints, low = n => J[n][0][1] < .4 && J[n][1][1] < .65;
+      const r = longest(runs(T.n, n => { const a = Math.max(0, n - 6), b = Math.min(T.n - 1, n + 6); return low(n) && [0, 8, 9].every(j => len(sub(J[b][j], J[a][j])) < .008); }));
+      if (r && r[1] - r[0] >= 72) out.push({ bad: false, who: who + '方', t: sec(r[0]), text: `躺著，骨盆和兩腳都沒動 ${sec(r[1] - r[0]).toFixed(1)} 秒（${span(r)}）` });
+    }
+    return out;
+  } },
   { id: '脖子太長', judge(T) {
     const out = [];
     for (const [p, who] of people(T)) {
