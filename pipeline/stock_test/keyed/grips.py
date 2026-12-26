@@ -2,9 +2,11 @@
 import os
 import sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kf import *
-G=lambda i,s,gap=.20,al=1.2:('b',i,'Spine2',al,(.85,0,.55*s),gap)            # 護臉
-E_=lambda i,s:(i,'Spine2',(-.1,-1,.45*s)); F_=lambda i,s:(i,'Spine2',(.45,.85,-.25*s)); N_=lambda i,s:(i,'Spine2',(-.55,.2,-.8*s))
-def gd(t,i,s,**k): return (t,G(i,s,**k),E_(i,s),F_(i,s),N_(i,s),0)
+# 護臉站架：前手在前、後手貼下巴，拳頭在下巴高度，不遮眼睛。數字照使用者認可的站立招式（low/mid/high/back_t 頭尾）量的，胸口座標（前,上,左）；胸口座標比脊椎往前倒約 25 度
+# 兩手對稱、舉到額頭、拳心朝自己（像照鏡子）是舊版的錯，不要改回去。ld=前手，+1 左、-1 右
+def gd(t,i,s,ld=1,dx=0,dy=0,ez=0): # dx、dy 前後上下挪，ez 手肘往外；躺著被壓住時手收近一點
+    e=lambda v:(i,'Spine2',(v[0],v[1],v[2]*s)); h=lambda w,el,f,n:(t,('c',i,(w[0]+dx,w[1]+dy,w[2]*s)),e((el[0],el[1],el[2]+ez)),e(f),e(n),0)
+    return h((.355,.10,.17),(-.15,-1,.55),(.63,.64,-.40),(-.26,-.32,-.90)) if s==ld else h((.31,.155,.10),(-.1,-1,.75),(.46,.63,-.65),(-.43,-.46,-.77))
 def thigh(t,s): # A 的手從外側扣到 B 大腿後面；s=+1 是 A 的左手（扣 B 右腿）
     b='RightUpLeg' if s>0 else 'LeftUpLeg'; o=-s
     return (t,('b',1,b,.72,(-.72,0,.7*o),.045),(0,'Spine2',(.2,-.5,1.*s)),(1,b,(-.66,.1,-.75*o)),(1,b,(.75,0,-.66*o)),.75)
