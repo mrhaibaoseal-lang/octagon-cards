@@ -198,6 +198,7 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
             f=un(wr-e); Hn=R[s+'ForeArm']@rig.rel(s+'Hand',s+'ForeArm')
             def hand(h): # 這個關鍵格的手掌，相對前臂拆成「彎」和「扭」；手腕最多彎 78 度
                 hd=f if isinstance(h[3],str) else un((1-h[3][1])*f+h[3][1]*h[3][2]) if h[3][0]=='f+' else un(dirv(h[3],o)); pn=dirv(h[4],o); hn=un(pn-hd*np.dot(pn,hd)); M=np.stack([hd,hn,np.cross(hd,hn)],1); b=np.degrees(np.arccos(np.clip(np.dot(f,hd),-1,1)))
+                if 'WM' in k and b>k['WM']: M=rot(np.cross(hd,f),(b-k['WM'])*.85)@M; b=k['WM']+(b-k['WM'])*.15 # 握拳時手背要跟前臂一直線：超過 WM 度的彎只留一成半
                 if b>78: M=rot(np.cross(hd,f),b-78)@M
                 Hw=M@A[s+'Hand'].T; q=m2q(Hw@Hn.T); tw=np.degrees(2*np.arctan2(np.dot(q[:3],f),q[3])); tw=(tw+180)%360-180
                 return tw,rot(f,-tw)@Hw
