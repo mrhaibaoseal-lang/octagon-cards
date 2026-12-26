@@ -38,12 +38,16 @@ def adj(K,TW):
             k=list(k)
             if not sub: v=[float(q) for q in np.ravel(k[1])]
             elif sub=='e': st=isinstance(k[2][1],str); v=list(map(float,k[2][-1] if st else k[2]))
+            elif sub=='w': # 世界座標的落點（公尺），只動 'w' 種類
+                if k[1][0]!='w': continue
+                v=[float(q) for q in k[1][1]]
             else:
                 q=list(k[1]); 
                 if q[0]!='b': continue
                 j={'p':4,'g':5,'a':3}[sub]; v=list(map(float,q[j])) if sub=='p' else [float(q[j])]
             for z,x in D.items(): v[z]+=x
             if not sub: k[1]=tuple(v)
+            elif sub=='w': k[1]=('w',tuple(v))
             elif sub=='e': k[2]=(*k[2][:-1],tuple(v)) if st else tuple(v)
             else: q[j]=tuple(v) if sub=='p' else v[0]; k[1]=tuple(q)
             L[i]=tuple(k)

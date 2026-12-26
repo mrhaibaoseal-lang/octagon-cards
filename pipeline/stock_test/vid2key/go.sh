@@ -1,0 +1,2 @@
+cd /home/user/ammarkov/sam3dbody-cpp; export SAM3D_AUTO_FETCH=0 QT_QPA_PLATFORM=offscreen
+for a in a1 a2; do BOXFILE=/tmp/vid/$a.box ./build/fast_sam_3dbody_run --onnx-dir ./onnx --gguf ./onnx/pipeline.gguf --yolo ./onnx/yolo.onnx --cuda -1 --headless --from /tmp/vid/$a.mp4 --fx 1900 --fy 1900 --out /tmp/vid/$a.csv --bvh /tmp/vid/$a.bvh --bvh-template ./bvh/mixamo.bvh --rot-clamp 0 >/tmp/vid/$a.log 2>&1; done; echo done >/tmp/vid/ALL
