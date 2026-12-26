@@ -100,6 +100,10 @@ def pchip(T,Y,t):
     i=min(np.searchsorted(T,t,'right')-1,len(T)-2); x=(t-T[i])/h[i]
     return (1+2*x)*(1-x)**2*Y[i]+x*(1-x)**2*h[i]*m[i]+x*x*(3-2*x)*Y[i+1]+x*x*(x-1)*h[i]*m[i+1]
 ch=lambda K,t:K(t) if callable(K) else pchip([k[0] for k in K],[np.ravel(k[1]) for k in K],t) # 軌跡也可以是函式（mocap.py）
+_SO=np.array([-2,-1.5,-1,-.5,0,.5,1,1.5,2]); _SW=np.exp(-_SO**2/2); _SW/=_SW.sum()
+def flow(k,f): # k['FLOW']：關鍵格之間不要每格煞車。整條軌跡在時間上抹平幾秒；'-' 列出不抹的（拍地、出拳這種要脆的）
+    s=k.get('FLOW',0); return [(0,1.)] if not s or f in k.get('-',()) else list(zip(_SO*s,_SW))
+def fch(k,f,t): return sum(w*np.asarray(ch(k[f],t+d),float) for d,w in flow(k,f))
 def limb(a,b,c,L1,L2,pole,mx=.995): # a 起點、c 目標；回傳中間關節與終點；mx 是最多伸到全長的幾成
     d=c-a; D=np.linalg.norm(d); D2=min(D,(L1+L2)*mx); D2=max(D2,abs(L1-L2)*1.05); d=un(d); x=(L1*L1-L2*L2+D2*D2)/(2*D2); h=np.sqrt(max(L1*L1-x*x,0)); n=pole-d*np.dot(pole,d); return a+d*x+un(n)*h, a+d*D2, D-D2
 ZX=np.array([[0,0,1.],[0,1,0],[1,0,0]]) # (前,上,左) 換成 (左,上,前)
@@ -115,7 +119,7 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
     """K[i]：每個人的關鍵格。先算兩人的軀幹和腿，再算手（手可貼在任何人的任何骨頭上）"""
     O=[]; RG=pair(rig)
     for i,k in enumerate(K):
-        rig=RG[i]; R={}; A=rig.A; hp=ch(k['P'],t); Rp=body(*ch(k['Pd'],t)); Rc=body(*ch(k['C'],t)); Rh=body(*ch(k['H'],t)); RX=None
+        rig=RG[i]; R={}; A=rig.A; hp=fch(k,'P',t); Rp=body(*fch(k,'Pd',t)); Rc=body(*fch(k,'C',t)); Rh=body(*fch(k,'H',t)); RX=None
         if 'RX' in k: # 整個人繞 x 軸滾：(角度, 軸心 y, 軸心 z, 滾完軸心在 y, z)；骨盆、胸、頭、腳、膝蓋方向都寫滾之前的樣子
             x=ch(k['RX'],t); RX=rot([1,0,0],x[0]); mv=lambda q:RX@(np.asarray(q,float)-[0,x[1],x[2]])+[0,x[3],x[4]]; hp=mv(hp); Rp,Rc,Rh=RX@Rp,RX@Rc,RX@Rh
         p0=hp/rig.S
@@ -123,11 +127,11 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
         bS=[rig.rel(n,'Hips') for n in('Spine','Spine1','Spine2')]; c0=R['Hips']@bS[2]; c1=Rc@A['Spine2'].T
         for n,w,b in zip(('Spine','Spine1','Spine2'),(.33,.7,1),bS): R[n]=slerp(c0,c1,w)@bS[2].T@b
         n0=R['Spine2']@rig.rel('Head','Spine2'); h1=Rh@A['Head'].T; R['Neck']=slerp(n0,h1,.5)@rig.rel('Head','Neck').T; R['Head']=h1
-        sg=ch(k['SH'],t)[0] if 'SH' in k else 0
+        sg=fch(k,'SH',t)[0] if 'SH' in k else 0
         for s in('Left','Right'): R[s+'Shoulder']=rot((R['Spine2']@A['Spine2'])[:,0],sg*(1 if s=='Left' else -1)*SG)@R['Spine2']@rig.rel(s+'Shoulder','Spine2') # 聳肩
         g={'p':p0,'R':R}; p,_=rig.fk(g); miss={}
         for s in('Left','Right'):
-            f=ch(k['F'+s[0]],t); a=p[rig.i[s+'UpLeg']]; pole=ch(k['K'+s[0]],t); fp=f[:3]
+            f=fch(k,'F'+s[0],t); a=p[rig.i[s+'UpLeg']]; pole=fch(k,'K'+s[0],t); fp=f[:3]
             if RX is not None: pole=RX@pole; fp=mv(fp)
             kn,an,m=limb(a,None,fp/rig.S,rig.len[s+'UpLeg'],rig.len[s+'Leg'],pole); miss[s+'腿']=m
             for n,u,v in((s+'UpLeg',a,kn),(s+'Leg',kn,an)):
@@ -168,7 +172,10 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
         rig=RG[i]; o=O[i]; R=o['g']['R']; A=rig.A; o['fg']={}
         for s in('Left','Right'):
             H=k['H'+s[0]]; T=[h[0] for h in H]; j=min(max(np.searchsorted(T,t,'right')-1,0),len(T)-1); n=min(j+1,len(T)-1); w=0 if n==j else np.clip((t-T[j])/(T[n]-T[j]),0,1); xo=H[n][6] if len(H[n])>6 else {}; w=w**xo.get('ease',1); w=w*w*(3-2*w)
-            mix=lambda f:(1-w)*f(H[j])+w*f(H[n]); wp=(mix(lambda h:tgt(h[1]))+np.sin(np.pi*w)*(o['R'][rig.i['Spine2']]@rig.A['Spine2']@np.array(xo.get('arc',(0,0,0)),float)))/rig.S; # 手的關鍵格可加第七項：arc＝途中往胸口座標的哪邊繞（公尺）、ease＝大於 1 會晚一點才加速
+            def one(t,f,arc=0): # 某一刻的混合值
+                j=min(max(np.searchsorted(T,t,'right')-1,0),len(T)-1); n=min(j+1,len(T)-1); w=0 if n==j else np.clip((t-T[j])/(T[n]-T[j]),0,1); xo=H[n][6] if len(H[n])>6 else {}; w=w**xo.get('ease',1); w=w*w*(3-2*w)
+                return (1-w)*f(H[j])+w*f(H[n])+(np.sin(np.pi*w)*(o['R'][rig.i['Spine2']]@rig.A['Spine2']@np.array(xo.get('arc',(0,0,0)),float)) if arc else 0)
+            mix=lambda f,arc=0:sum(q*one(t+dt,f,arc) for dt,q in flow(k,'H'+s[0])); wp=mix(lambda h:tgt(h[1]),1)/rig.S; # 手的關鍵格可加第七項：arc＝途中往胸口座標的哪邊繞（公尺）、ease＝大於 1 會晚一點才加速
             sa=rig.fk(o['g'])[0][rig.i[s+'Arm']]*rig.S; el=mix(lambda h:un(tgt(h[1][2][1] if h[1][0]=='f' else h[1][1])-sa) if isinstance(h[2],str) else un(dirv(h[2],o))); o['fg'][s]=mix(lambda h:np.array(h[5] if hasattr(h[5],'__len__') else [h[5]]*5,float))
             sh=rig.i[s+'Shoulder']; ar=rig.i[s+'Arm']; p,Rw=rig.fk(o['g']); a=p[ar]; c=p[sh]; reach=(rig.len[s+'Arm']+rig.len[s+'ForeArm']); d=np.linalg.norm(wp-a); ax=np.cross(un(a-c),un(wp-c)); ang=np.degrees(np.arcsin(min(1,np.linalg.norm(ax)))); amt=min(25,ang)*np.clip((d/reach-.55)/.4,0,1)
             if amt>.1: R[s+'Shoulder']=rot(ax,amt)@R[s+'Shoulder']
@@ -186,17 +193,24 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
                 Hw=M@A[s+'Hand'].T; q=m2q(Hw@Hn.T); tw=np.degrees(2*np.arctan2(np.dot(q[:3],f),q[3])); tw=(tw+180)%360-180
                 return tw,rot(f,-tw)@Hw
             # 換動作的途中，手掌先照「各關鍵格當下、相對前臂的角度」混合，快到位才貼準目標：不會抄近路翻一圈，也不會跳
-            lim=lambda x:np.clip(x,-85,85); ta,Ha=hand(H[j]); hold=ref or 'dense' in k or w==0 or w==1 or H[j][1]==H[n][1]
-            if hold: tb,Hb=hand(H[n]) if not ref else (ta,Ha)
-            else:
-                tb,Hb=hand(H[n]); r=rig.__dict__.setdefault('handref',{}); q2=[]
-                for m,tw,HH,g2 in((j,ta,Ha,1-w),(n,tb,Hb,w)):
-                    key=(id(H),m)
-                    if key not in r: r[key]=solve(RG,K,T[m],ref=True)[i]['hr'][s]
-                    t0,D0=r[key]; u=np.clip((g2-.5)/.5,0,1); u=u*u*(3-2*u); dt=(tw-t0+180)%360-180
-                    q2.append((t0+u*dt,Hn@slerp(D0,Hn.T@HH,u)))
-                (ta,Ha),(tb,Hb)=q2
-            o.setdefault('hr',{})[s]=(ta,Hn.T@Ha); o.setdefault('tw',{})[s]=(1-w)*ta+w*tb; tc=(1-w)*lim(ta)+w*lim(tb); Hw=rot(f,tc)@slerp(Ha,Hb,w)
+            lim=lambda x:np.clip(x,-85,85)
+            def ori(t): # 某一刻的手掌：(顯示用扭角, 夾過的扭角, 相對前臂的手掌)
+                j=min(max(np.searchsorted(T,t,'right')-1,0),len(T)-1); n=min(j+1,len(T)-1); w=0 if n==j else np.clip((t-T[j])/(T[n]-T[j]),0,1); w=w**(H[n][6] if len(H[n])>6 else {}).get('ease',1); w=w*w*(3-2*w)
+                ta,Ha=hand(H[j]); hold=ref or 'dense' in k or w==0 or w==1 or H[j][1]==H[n][1]
+                if hold: tb,Hb=hand(H[n]) if not ref else (ta,Ha)
+                else:
+                    tb,Hb=hand(H[n]); r=rig.__dict__.setdefault('handref',{}); q2=[]
+                    for m,tw,HH,g2 in((j,ta,Ha,1-w),(n,tb,Hb,w)):
+                        key=(id(H),m)
+                        if key not in r: r[key]=solve(RG,K,T[m],ref=True)[i]['hr'][s]
+                        t0,D0=r[key]; u=np.clip((g2-.5)/.5,0,1); u=u*u*(3-2*u); dt=(tw-t0+180)%360-180
+                        q2.append((t0+u*dt,Hn@slerp(D0,Hn.T@HH,u)))
+                    (ta,Ha),(tb,Hb)=q2
+                if t==t_: o.setdefault('hr',{})[s]=(ta,Hn.T@Ha)
+                return (1-w)*ta+w*tb,(1-w)*lim(ta)+w*lim(tb),slerp(Ha,Hb,w)
+            t_=t; V=[(w,ori(t+d)) for d,w in ([(0,1.)] if ref else flow(k,'H'+s[0]))]; q0=m2q(V[len(V)//2][1][2]); qs=[m2q(v[2]) for _,v in V]
+            q=sum(w*(x if x@q0>=0 else -x) for (w,_),x in zip(V,qs)); tc=sum(w*v[1] for w,v in V); o.setdefault('tw',{})[s]=sum(w*v[0] for w,v in V)
+            Hw=rot(f,tc)@(V[0][1][2] if len(V)==1 else Rot.from_quat(q/np.linalg.norm(q)).as_matrix())
             R[s+'ForeArm']=rot(f,tc*.65)@R[s+'ForeArm']; R[s+'Hand']=Hw
         o['p'],o['R']=rig.fk(o['g'])
     return O
