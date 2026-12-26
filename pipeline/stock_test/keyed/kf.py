@@ -163,6 +163,7 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
         if kind=='arm': # 自己的肩膀往外多少（世界座標），動捕的空手用
             _,who,sd,v=x; return O[who]['p'][RG[who].i[sd+'Arm']]*RG[who].S+np.array(v,float)
         if kind=='mix': return (1-x[1])*tgt(x[2],O)+x[1]*tgt(x[3],O) # 兩個落點依比例混合（動捕的手慢慢貼上對方）
+        if kind=='off': return tgt(x[2],O)+x[1]*(tgt(x[3],O)-tgt(x[4],O)) # 沿用別段的拳路，只平移：(比例, 原路徑現在, 新落點, 原路徑的落點)。用 mix 會提早把拳頭拉過去，拳速變快
         if kind=='a': # 抓在別人的前臂上：(誰,左右,沿前臂比例,方向（那人胸口座標）,離骨頭多遠)
             _,who,sd,al,d,gap=x; o=O[who]; rig=RG[who]; e,q=[o['p'][rig.i[sd+z]] for z in('ForeArm','Hand')]; return (e+(q-e)*al)*rig.S+o['R'][rig.i['Spine2']]@rig.A['Spine2']@un(d)*gap
         _,who,bone,al,d,gap=x; o=O[who]; rig=RG[who]; R=o['R'][rig.i[bone]]@rig.A[bone]; q=o['p'][rig.i[bone]]; c=rig.ch.get(bone); L=.24 if bone=='Head' else np.linalg.norm(rig.t[rig.i[c]]); ax=np.array([0,1,0]) if bone in('Hips','Spine','Spine2','Head') else np.array([0,-1,0])
@@ -179,10 +180,13 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
                 return (1-w)*f(H[j])+w*f(H[n])+(np.sin(np.pi*w)*(o['R'][rig.i['Spine2']]@rig.A['Spine2']@np.array(xo.get('arc',(0,0,0)),float)) if arc else 0)
             mix=lambda f,arc=0:sum(q*one(t+dt,f,arc) for dt,q in flow(k,'H'+s[0])); wp=mix(lambda h:tgt(h[1]),1)/rig.S; # 手的關鍵格可加第七項：arc＝途中往胸口座標的哪邊繞（公尺）、ease＝大於 1 會晚一點才加速
             sa=rig.fk(o['g'])[0][rig.i[s+'Arm']]*rig.S; el=mix(lambda h:un(tgt(h[1][2][1] if h[1][0]=='f' else h[1][1])-sa) if isinstance(h[2],str) else un(dirv(h[2],o))); o['fg'][s]=mix(lambda h:np.array(h[5] if hasattr(h[5],'__len__') else [h[5]]*5,float))
-            sh=rig.i[s+'Shoulder']; ar=rig.i[s+'Arm']; p,Rw=rig.fk(o['g']); a=p[ar]; c=p[sh]; reach=(rig.len[s+'Arm']+rig.len[s+'ForeArm']); d=np.linalg.norm(wp-a); ax=np.cross(un(a-c),un(wp-c)); ang=np.degrees(np.arcsin(min(1,np.linalg.norm(ax)))); amt=min(25,ang)*np.clip((d/reach-.55)/.4,0,1)
-            if amt>.1: R[s+'Shoulder']=rot(ax,amt)@R[s+'Shoulder']
-            if 'SM' in k: # 鎖骨跟著上臂走：上臂離開原本方向多少，肩胛先轉三成（最多 28 度），剩下才由肩關節轉
-                p,Rw=rig.fk(o['g']); e=limb(p[ar],None,wp,rig.len[s+'Arm'],rig.len[s+'ForeArm'],el)[0]; u=un(R[s+'Shoulder']@rig.rel(s+'Arm',s+'Shoulder')@rig.t[rig.i[s+'ForeArm']]); v=un(e-p[ar]); R[s+'Shoulder']=rot(np.cross(u,v)+1e-9,min(28,k['SM']*np.degrees(np.arccos(np.clip(u@v,-1,1)))))@R[s+'Shoulder']
+            sh=rig.i[s+'Shoulder']; ar=rig.i[s+'Arm']
+            if 'CL' in k: R[s+'Shoulder']=R['Spine2']@A['Spine2']@k['CL'](t,s)@A[s+'Shoulder'].T # 鎖骨直接照參考段（gptarm.clav），不用算的
+            else:
+                p,Rw=rig.fk(o['g']); a=p[ar]; c=p[sh]; reach=(rig.len[s+'Arm']+rig.len[s+'ForeArm']); d=np.linalg.norm(wp-a); ax=np.cross(un(a-c),un(wp-c)); ang=np.degrees(np.arcsin(min(1,np.linalg.norm(ax)))); amt=min(25,ang)*np.clip((d/reach-.55)/.4,0,1)
+                if amt>.1: R[s+'Shoulder']=rot(ax,amt)@R[s+'Shoulder']
+                if 'SM' in k: # 鎖骨跟著上臂走：上臂離開原本方向多少，肩胛先轉三成（最多 28 度），剩下才由肩關節轉
+                    p,Rw=rig.fk(o['g']); e=limb(p[ar],None,wp,rig.len[s+'Arm'],rig.len[s+'ForeArm'],el)[0]; u=un(R[s+'Shoulder']@rig.rel(s+'Arm',s+'Shoulder')@rig.t[rig.i[s+'ForeArm']]); v=un(e-p[ar]); R[s+'Shoulder']=rot(np.cross(u,v)+1e-9,min(28,k['SM']*np.degrees(np.arccos(np.clip(u@v,-1,1)))))@R[s+'Shoulder']
             p,Rw=rig.fk(o['g']); a=p[ar]; e,wr,m=limb(a,None,wp,rig.len[s+'Arm'],rig.len[s+'ForeArm'],el,.955 if 'SM' in k else .995); o['miss'][s+'手']=m
             for n2,u,v in((s+'Arm',a,e),(s+'ForeArm',e,wr)):
                 d=un(v-u); h=np.cross(e-a,wr-e); h=un(h) if np.linalg.norm(h)>1e-3 else un(np.cross(d,-el)); l=un(h-d*np.dot(h,d)); R[n2]=np.stack([d,np.cross(l,d),l],1)@A[n2].T
