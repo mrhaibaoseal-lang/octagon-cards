@@ -53,3 +53,11 @@
 `FIGHTER=<名字> python realtex.py` 在工作資料夾產生 `site2/Real_face.webp`（2048 顏色）、`Real_bump`、`Real_orm`、`EyeReal`；`PAGE=real node render.js . r '[]' cam` 用照片的鏡頭、棚拍式打光拍 `rc0～5.png`，跟 `set/0～5.png` 並排比長相（一位約 1 分鐘，三位可同時跑）。寫實版直接用；2000 年主機風從這張縮小，不要覆蓋原檔。
 - 五官、眉、鬍渣、皺紋、痣全部來自照片（`photoface.py` 減掉大範圍明暗），不手畫。設定在 `head.real`：`use`（臉用哪幾張、權重）、`hair`（頭髮用哪張，髮型不同的照片不能混）、`hair_photo`（頭髮夠長時髮際線直接用照片）、`skin`／`hair_tint`（Lab 微調）、`fade`（鬢角濃度）、`lips`、`flat`（臉頰明暗減多少）、`under`（下巴底補鬍渣）、`iris`。濃鬍黑髮（像 Makhachev）加 `dark`（毛髮的明度範圍，減明暗時先排除，不然鬍子會變藍灰）、`mane`（毛髮顏色）、`neck`（這個高度以下不用照片，避開腰帶）、`socket`（減輕眼窩烤進的影子），範例 `configs/makhachev_real.json`。
 - 踩過的坑：反光處顏色會變灰（額頭灰斑）；靠輪廓的像素有背景和邊光（臉側髒塊）；短髮會被當成膚色減掉（頭頂變禿）；眼白太亮會像瞪人。看圖前先刪掉舊的 `rc*.png`，算圖失敗才不會看到舊圖。
+
+## 外來模型（Tripo 等）當臉型目標（2026-12-26，工具試通，還沒用真的 Tripo 檔）
+外來的頭只提供外形，我們的頂點排列、UV、權重、脖子切口都不變；貼圖照舊用本人照片。
+1. `python fitmesh.py view 外來.glb 圖資料夾 [--yaw 度]`：出正面、左、背、右的灰模。正面那格臉要朝前，不是就調 `--yaw`（標點檔的 yaw 要寫一樣）。
+2. 看圖寫標點.json（68 點編號，正面至少兩眼角、嘴角、下巴、鼻尖，格式在 `fithead.py` 開頭）。
+3. 在選手工作資料夾跑 `python fithead.py 外來.glb 標點.json`，看 `fit_ext.jpg`（上排原本、中排外來、下排貼完）。好了才加 `--write`，照片版留在 `cari_photo.npz`；之後照常跑 `realtex.py` 和 `newhead.py`。
+- 外來的頭包含頭髮、鬍子厚度，比對時已把我們的厚度加上去。餃子耳外來模型常糊掉，`ears` 預設只貼 35%。
+- 測試：Blender CC0 的頭，離表面中位 0.03 mm、九成 0.08 mm，鎖住的點沒動。已知答案（拿 Pereira 的臉型餵 Poirier 的網格）：表面貼得上，但同一頂點仍差中位 2.8 mm，主要是沿表面滑動，所以五官靠標點對準，標點不要省。
