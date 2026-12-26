@@ -2,6 +2,11 @@
 
 > 格式見 `AGENTS.md` §1：最新在最上方，每筆約 5 行，只留 3 筆。舊方向的紀錄在 `docs/archive/HANDOFF_LEGACY.md` 與 `HANDOFF_ARCHIVE.md`。
 
+## 2026-12-26 · Claude Opus 5.6（五位選手的頭身比例和脖子）
+- 使用者說頭的比例和脖子銜接很糟。五位都照官方全身照重量，頭縮小、後頸和斜方肌重做、轉頭不再裂邊；試看頁已更新，等使用者看。
+- 做法：`pipeline/stock_test/real/newbody/README.md`「最後一步」。肩膀以下沒動。
+- 下一步：Unity 的五個模型檔和動作檔用新的頭和脖子重做，再接著做皮膚、頭髮材質（做到一半的檔案在專案檔案 `fighters/Unity模型/未完成/`）。
+
 ## 2026-12-26 · Claude Opus 5.6（Unity 用的選手模型檔）
 - Holloway、Poirier、Pereira 的腿色照本人校正，試看頁已更新。
 - 五位選手的 Unity 模型檔做好：輔助骨、修正形狀都在 GLB 裡，`FighterRig.cs` 帶動，跟試看頁平均差約 0.5 公釐。成品在專案檔案「fighters/Unity模型」。
