@@ -162,8 +162,9 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
     for i,k in enumerate(K):
         rig=RG[i]; o=O[i]; R=o['g']['R']; A=rig.A; o['fg']={}
         for s in('Left','Right'):
-            H=k['H'+s[0]]; T=[h[0] for h in H]; j=min(max(np.searchsorted(T,t,'right')-1,0),len(T)-1); n=min(j+1,len(T)-1); w=0 if n==j else np.clip((t-T[j])/(T[n]-T[j]),0,1); w=w*w*(3-2*w)
-            mix=lambda f:(1-w)*f(H[j])+w*f(H[n]); wp=mix(lambda h:tgt(h[1]))/rig.S; sa=rig.fk(o['g'])[0][rig.i[s+'Arm']]*rig.S; el=mix(lambda h:un(tgt(h[1][2][1] if h[1][0]=='f' else h[1][1])-sa) if h[2]=='e' else un(dirv(h[2],o))); o['fg'][s]=mix(lambda h:np.array(h[5] if hasattr(h[5],'__len__') else [h[5]]*5,float))
+            H=k['H'+s[0]]; T=[h[0] for h in H]; j=min(max(np.searchsorted(T,t,'right')-1,0),len(T)-1); n=min(j+1,len(T)-1); w=0 if n==j else np.clip((t-T[j])/(T[n]-T[j]),0,1); xo=H[n][6] if len(H[n])>6 else {}; w=w**xo.get('ease',1); w=w*w*(3-2*w)
+            mix=lambda f:(1-w)*f(H[j])+w*f(H[n]); wp=(mix(lambda h:tgt(h[1]))+np.sin(np.pi*w)*(o['R'][rig.i['Spine2']]@rig.A['Spine2']@np.array(xo.get('arc',(0,0,0)),float)))/rig.S; # 手的關鍵格可加第七項：arc＝途中往胸口座標的哪邊繞（公尺）、ease＝大於 1 會晚一點才加速
+            sa=rig.fk(o['g'])[0][rig.i[s+'Arm']]*rig.S; el=mix(lambda h:un(tgt(h[1][2][1] if h[1][0]=='f' else h[1][1])-sa) if h[2]=='e' else un(dirv(h[2],o))); o['fg'][s]=mix(lambda h:np.array(h[5] if hasattr(h[5],'__len__') else [h[5]]*5,float))
             sh=rig.i[s+'Shoulder']; ar=rig.i[s+'Arm']; p,Rw=rig.fk(o['g']); a=p[ar]; c=p[sh]; reach=(rig.len[s+'Arm']+rig.len[s+'ForeArm']); d=np.linalg.norm(wp-a); ax=np.cross(un(a-c),un(wp-c)); ang=np.degrees(np.arcsin(min(1,np.linalg.norm(ax)))); amt=min(25,ang)*np.clip((d/reach-.55)/.4,0,1)
             if amt>.1: R[s+'Shoulder']=rot(ax,amt)@R[s+'Shoulder']
             p,Rw=rig.fk(o['g']); a=p[ar]; e,wr,m=limb(a,None,wp,rig.len[s+'Arm'],rig.len[s+'ForeArm'],el); o['miss'][s+'手']=m
