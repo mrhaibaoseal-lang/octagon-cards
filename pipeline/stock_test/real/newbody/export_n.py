@@ -6,7 +6,12 @@ GA,GB=(float(x) for x in (sys.argv[1:3] or (-.085,.05)))
 lo=np.load(fi.f('lo')); G=np.load(fi.f('guard')); o=np.load(fi.f('old')); ibm=o['ibm']; B=b''; ix={}
 def put(k,a): 
     global B; a=np.ascontiguousarray(a); ix[k]=[len(B),int(a.size)]; B+=a.tobytes(); B+=b'\0'*(-len(B)%4)
-put('p',lo['p'].astype('<f4')); put('n',lo['n'].astype('<f4')); put('u',lo['u'].astype('<f4')); 
+PL=fi.leg(lo['p']); NL=lo['n']
+if np.abs(PL-lo['p']).max()>1e-7:   # 小腿形狀（body.json 的 leg）：只改輸出的位置和法線，權重照原本的算
+    _,w_=np.unique(lo['p'].round(5),axis=0,return_inverse=True); w_=w_.ravel()
+    def nr_(P): f=np.cross(P[lo['T'][:,1]]-P[lo['T'][:,0]],P[lo['T'][:,2]]-P[lo['T'][:,0]]); q=np.zeros((w_.max()+1,3)); [np.add.at(q,w_[lo['T'][:,k]],f) for k in range(3)]; return (q/(np.linalg.norm(q,axis=1,keepdims=True)+1e-12))[w_]
+    NL=NL+nr_(PL)-nr_(lo['p']); NL/=np.linalg.norm(NL,axis=1,keepdims=True)
+put('p',PL.astype('<f4')); put('n',NL.astype('<f4')); put('u',lo['u'].astype('<f4')); 
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 # 肩膀輔助骨（每邊 3 根，由程式每格算）：半轉骨、不自轉的上臂骨、肩胛骨。權重從原本的 肩／上臂 分出來
 NB=[str(x).replace('mixamorig','').strip(':') for x in o['names']]; WF=np.zeros((len(lo['p']),58)); [np.add.at(WF,(np.arange(len(WF)),lo['j'][:,k]),lo['w'][:,k]) for k in range(4)]

@@ -13,6 +13,7 @@ for K,(s,d) in PICK.items():
         shutil.rmtree(OUT+K,ignore_errors=True); shutil.copytree(f'{KEEP}/{K}',OUT+K); FT[K]=json.loads(re.search(r'const FT = (\{.*\});',open(f'{KEEP}/y2app.js').read()).group(1))[K]
         for n in('Body','BodyN','BodyM'): shutil.copyfile(f'{W}out_real/n{K}r_{n}.webp',f'{OUT}{K}/n{s}r_{n}.webp')
         for x in('json','bin'): shutil.copyfile(f'{W}site/nc_{K}.{x}',f'{OUT}{K}/nc_{s}.{x}')
+        if os.path.exists(f'{W}site/nb_{K}.bin'): shutil.copyfile(f'{W}site/nb_{K}.bin',f'{OUT}{K}/nb_{s}.bin')   # legs.py 改過小腿形狀的身體
         FT[K]['files']=sorted(os.listdir(OUT+K)); continue
     S=W+d+'/'; os.makedirs(OUT+K,exist_ok=True); fs=[f for f in sorted(os.listdir(S)) if not os.path.islink(S+f) and f not in('y2app.js','duo_takes.json') and re.match(rf'(n[bc]_{s}\.|hf_{s}\.|n?{s}(r|h)?[_.])',f)]
     for f in fs: shutil.copyfile(S+f,OUT+K+'/'+f)

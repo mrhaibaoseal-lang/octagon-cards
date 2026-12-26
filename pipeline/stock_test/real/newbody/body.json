@@ -1,5 +1,6 @@
 {
  "說明": "每位選手的體型。lines＝肌肉線條深淺；size＝各部位加粗或縮小，單位公分，0＝底模原樣；stance＝站姿（right 右架、left 左架）；spine＝背溝深淺倍率；thigh＝短褲底下大腿皮膚切在哪個高度（公尺）、往內縮多少。照片流程的選手另有：base 底稿、sc 身高比例、skin 膚色 Lab、waist／hem 褲頭和褲腳高度（公尺，中性姿勢）、hip [髖部加寬, 褲腳收窄] 公分、tuck 腰頭底下皮膚多收幾公尺、tight 緊身褲、hair_dark／beard_dark／hair_fill 頭髮鬍渣補深。標準身體另有（見 README）：width 肩腰腹胸髖寬度公分、absoft 腹肌抹平、short_hem 褲腳高度、rim 褲頭往外、hairline 髮際線[往下,往內]",
+ "量級": {"輕": {"width": {"shoulder": -1.2, "waist": -1.0, "rib": -0.7, "belly": -0.6, "hip": -0.8}, "size": {"arm": -0.4, "thigh": -0.6, "chest": -0.4, "back": -0.3, "forearm": -0.3}, "leg": {"calf": -0.5, "calf_up": 1.5, "low": -0.4, "bow": 0.4, "knee": 0.3, "patella": 0.4}}, "中": {}, "重": {"width": {"shoulder": 1.6, "waist": 2.4, "rib": 1.6, "belly": 2.4, "hip": 1.2}, "size": {"arm": 0.7, "thigh": 0.8, "forearm": 0.3}, "leg": {"calf": 0.6, "low": 0.4, "ankle": 0.2, "knee": 0.2}}},
  "m": {
   "name": "MAKHACHEV",
   "base": "m",
@@ -74,7 +75,7 @@
   "head": 1.0,
   "lines": 1.35,
   "stance": "right",
-  "size": {
+  "leg": {"calf": 0.25, "calf_up": 2.4, "low": -0.45, "bow": 0.5, "knee": 0.5, "patella": 0.6}, "size": {
    "thigh": -0.8,
    "chest": -0.8,
    "back": -0.5,
@@ -167,7 +168,7 @@
   },
   "absoft": 0.0,
   "rim": 1.068,
-  "skin2": {
+  "skin2": {"leg_hair": 3.5, "leg_alpha": 0.8, 
    "photo": "/tmp/orig3/h/ntr",
    "cut": 1.5,
    "rough": 0.07
@@ -186,7 +187,7 @@
   "head": 0.96,
   "lines": 1.6,
   "stance": "left",
-  "size": {
+  "leg": {"calf": -0.35, "calf_up": 3, "low": -1.0, "bow": 0.6, "knee": 0.5, "patella": 0.7, "ankle": 0.1}, "size": {
    "thigh": -0.6,
    "chest": -0.4,
    "arm": 0.3
@@ -273,7 +274,7 @@
    "belly": -0.6
   },
   "rim": 1.036,
-  "skin2": {
+  "skin2": {"leg_hair": 2.2, "leg_alpha": 0.6, 
    "photo": "/tmp/orig3/p/nmr",
    "cut": 1.5,
    "rough": 0.07
@@ -292,7 +293,7 @@
   "head": 1.0,
   "lines": 1.4,
   "stance": "right",
-  "size": {
+  "leg": {"calf": -1.1, "calf_up": 3, "low": -0.5, "bow": 0.8, "knee": 0.6, "patella": 0.6, "ankle": 0.1}, "size": {
    "thigh": -0.6,
    "chest": -0.6,
    "arm": -0.4,

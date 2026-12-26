@@ -1,5 +1,5 @@
 """皮膚 v2：分區膚色、一根根的體毛、毛孔、血管 → 4K 底色＋法線＋遮罩（R 粗糙度、G 凹陷、B 透光）。python3 skin2.py 代號
-每人可調寫在 body.json 的 skin2：tone 分區深淺倍率、hair 體毛、vein 血管、cut 肌肉線條、mole 痣"""
+每人可調寫在 body.json 的 skin2：tone 分區深淺倍率、hair 體毛、leg_hair 腿毛多少（倍率）、leg_alpha 腿毛深淺（0～1）、vein 血管、cut 肌肉線條、mole 痣"""
 import numpy as np,sys,os,json; sys.path.insert(0,'/tmp/w')
 from scipy import ndimage as nd
 from PIL import Image,ImageDraw
@@ -60,20 +60,34 @@ def main(K):
     dF=np.stack([sgn*.85,-.55+zr,-.25+zr],-1); dL=np.stack([sgn*.18,-1+zr,-.12+zr],-1); dC=np.stack([-sgn*.75,-.55+zr,zr],-1); dB=np.stack([-sgn*.35,-1+zr,zr],-1)
     den=[(1.0*fore*q(.665,.64,x)*(.45+.55*q(.02,-.02,z)),dF,(.008,.017),.35),(.95*q(.11,.17,y)*q(.60,.50,y)*(x<.36),dL,(.009,.019),.35),(.30*q(.60,.68,y)*(y<.85)*(x<.36),dL,(.007,.014),.4),
          (.62*G(x,.0,.085)*G(y,1.33,.075)*(z>.05)+.18*G(x,.10,.05)*G(y,1.30,.05)*(z>.05),dC,(.009,.021),.9),(.40*G(x,0,.022)*q(.94,1.0,y)*q(1.24,1.14,y)*(z>.03),dB,(.006,.012),.5),(.10*up,dF,(.004,.009),.4)]
-    W=4*R; im=Image.new('L',(W,W),0); dr=ImageDraw.Draw(im); cnt=0
-    for D,dv,(l0,l1),curl in den:
-        pk=I[g.integers(len(I),size=int(260000*o['hair']))]; pk=pk[g.random(len(pk))<D[pk[:,0],pk[:,1]]*(.55+.45*np.tanh(n3(Q,.02,81,1)[pk[:,0],pk[:,1]]))]*1
-        for yy,xx in pk:
-            d=dv[yy,xx]+g.normal(0,.16,3); n=N[yy,xx]; d=d-n*(d@n); d/=np.linalg.norm(d)+1e-9; e=np.cross(n,d); c_=g.normal(0,curl)*55; ln=g.uniform(l0,l1); px,py=float(xx)+g.random(),float(yy)+g.random(); a_=0; pts=[(px*4,py*4)]; good=True
+    AL=max(S0[3],o.get('leg_alpha',S0[3]))   # 腿毛可以比其他體毛明顯
+    dE=nd.distance_transform_edt(ok); dO=nd.distance_transform_edt(~ok); W=4*R; im=Image.new('L',(W,W),0); dr=ImageDraw.Draw(im); cnt=0
+    for q_,(D,dv,(l0,l1),curl) in enumerate(den):
+        pk=I[g.integers(len(I),size=int(260000*o['hair']*(o.get('leg_hair',1) if q_ in(1,2) else 1)))]; pk=pk[g.random(len(pk))<D[pk[:,0],pk[:,1]]*(.55+.45*np.tanh(n3(Q,.02,81,1)[pk[:,0],pk[:,1]]))]*1
+        if q_ in(1,2) and o.get('leg_alpha'):   # 展開圖邊緣：旁邊那塊的毛長不過來，邊上會露出一條沒毛的線，照距離補密
+            Lp=.6*(l0+l1)/2*R*np.median(np.linalg.norm(Gu[ok],axis=-1)); pe=I[g.integers(len(I),size=int(260000*o['hair']*o.get('leg_hair',1)*2.6))]; pe=pe[g.random(len(pe))<D[pe[:,0],pe[:,1]]*np.exp(-dE[pe[:,0],pe[:,1]]/Lp)]; pk=np.r_[pk,pe]; jit=[0]*(len(pk)-len(pe))+[9]*len(pe)   # 補的毛根往外散幾個像素、順著毛往回退最多一根毛長，跨過邊緣
+        else: jit=[0]*len(pk)
+        leg=q_ in(1,2) and 'leg_alpha' in o
+        for (yy,xx),jt in zip(pk,jit):
+            d=dv[yy,xx]+g.normal(0,.16,3); n=N[yy,xx]; d=d-n*(d@n); d/=np.linalg.norm(d)+1e-9; e=np.cross(n,d); c_=g.normal(0,curl)*55; ln=g.uniform(l0,l1); px,py=float(xx)+g.random(),float(yy)+g.random(); la=yy,xx
+            if jt: bk_=g.uniform(0,1)*ln*R; px+=g.uniform(-jt,jt)-(d@Gu[yy,xx])*bk_; py+=g.uniform(-jt,jt)-(d@Gv[yy,xx])*bk_
+            a_=0; pts=[(px*4,py*4)]; good=True
             for k in range(5):
                 a_+=c_*ln/5; dd=d*np.cos(a_)+e*np.sin(a_); iy,ix=int(py),int(px)
-                if not(2<=iy<R-2 and 2<=ix<R-2) or not ok[iy,ix]: good=k>1; break
+                if not(2<=iy<R-2 and 2<=ix<R-2): good=k>1; break
+                if not ok[iy,ix]:
+                    if not leg or dO[iy,ix]>60: good=k>1 or leg; break
+                    iy,ix=la   # 腿毛畫出展開圖邊緣幾個像素，邊上才不會有一條沒毛的亮線
+                elif jt and np.abs(P[iy,ix]-P[yy,xx]).max()>.05: good=False; break   # 退到別塊展開圖上了
+                la=iy,ix
                 du=(dd@Gu[iy,ix])*R*ln/5; dw=(dd@Gv[iy,ix])*R*ln/5
                 if abs(du)+abs(dw)>14: good=False; break
                 px+=du; py+=dw; pts.append((px*4,py*4))
+            if good and len(pts)==2: pts.insert(1,((pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2))
             if not good or len(pts)<3: continue
-            cnt+=1; v0=g.uniform(70,190); h=len(pts)//2; dr.line(pts[:h+1],fill=int(v0),width=1); dr.line(pts[h:],fill=int(v0*.7),width=1)
-    w=np.asarray(im.resize((2*R,2*R),Image.Resampling.BOX),'f4')/255*S0[3]; print('體毛',cnt); t=np.array([24.,7.,9.]); lab=lab*(1-w[...,None])+(lab*.12+t*.88)*w[...,None]
+            cnt+=1; v0=g.uniform(70,190)*(o.get('leg_alpha',S0[3]) if q_ in(1,2) else S0[3])/AL; h=len(pts)//2; dr.line(pts[:h+1],fill=int(v0),width=1); dr.line(pts[h:],fill=int(v0*.7),width=1)
+    w=np.asarray(im.resize((2*R,2*R),Image.Resampling.BOX),'f4')/255*AL
+    print('體毛',cnt); t=np.array([24.,7.,9.]); lab=lab*(1-w[...,None])+(lab*.12+t*.88)*w[...,None]
     if os.path.exists(f'ink_n{K}.npz'):
         z_=np.load(f'ink_n{K}.npz'); wi=nd.zoom(z_['w'],2,order=1)[...,None]*.96; Ci=np.stack([nd.zoom(z_['C'][...,i],2,order=1) for i in range(3)],-1); lab=lab*(1-wi)+(Ci*np.array([1,.86,.86])+np.array([2.,0,0]))*wi
     rgb=toRGB(lab); sv(rgb,f'n{K}r_Body',86)
