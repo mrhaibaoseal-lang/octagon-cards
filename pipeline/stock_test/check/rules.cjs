@@ -102,10 +102,10 @@ module.exports = [
     return out;
   } },
   { id: '脖子太長', judge(T) {
-    const out = [];
+    const out = [], max = T.body ? 13.5 : 11.5; // 標準身體站直時就有 12.5 公分（2026-12-25 看過，自然）；舊身體是 9～10
     for (const [p, who] of people(T)) {
-      const r = longest(runs(T.n, n => apart(T, n) && p.pose[n].neck > 11.5 && !nearHit(T, sec(n), .1, .6)));
-      if (r && r[1] - r[0] >= 12) out.push({ bad: true, who: who + '方', t: sec(r[0]), text: `頭到肩線 ${Math.max(...p.pose.slice(r[0], r[1] + 1).map(q => q.neck)).toFixed(1)} 公分，標準 9～10（${span(r)}）` });
+      const r = longest(runs(T.n, n => apart(T, n) && p.pose[n].neck > max && !nearHit(T, sec(n), .1, .6)));
+      if (r && r[1] - r[0] >= 12) out.push({ bad: true, who: who + '方', t: sec(r[0]), text: `頭到肩線 ${Math.max(...p.pose.slice(r[0], r[1] + 1).map(q => q.neck)).toFixed(1)} 公分，標準 ${T.body ? '12.5' : '9～10'}（${span(r)}）` });
     }
     return out;
   } },
@@ -160,9 +160,9 @@ module.exports = [
     return Object.entries(worst).map(([who, w]) => ({ bad: w.part > .2 && w.deep > 4, who, t: w.t, text: `有 ${(w.part * 100).toFixed(0)}% 插進自己身體，最深 ${w.deep.toFixed(0)} 公分（${w.n} 個時間點）` }));
   } },
   { id: '手腳插進身體', judge(T) {
-    if (!T.skin?.[0]?.core) return null; const worst = {}; // 骨頭中線在身體裡的長度（公分）
-    for (const row of T.skin) for (const [who, into, cm] of row.core) { const w = worst[who + '|' + into] ||= { n: 0, cm: 0 }; w.n++; if (cm > w.cm) { w.cm = cm; w.t = row.t; } }
-    return Object.entries(worst).map(([k, w]) => ({ bad: w.cm > 6, who: k.split('|')[0], t: w.t, text: `插進${k.split('|')[1]}身體 ${w.cm.toFixed(0)} 公分（${w.n} 個時間點）` }));
+    if (!T.skin?.[0]?.core) return null; const worst = {}; // 骨頭中線在身體裡的長度，和離外皮多深（公分）。貼身纏鬥時肉會互相壓進去，近拍看過 24 處：中線陷 3.5 公分以內看不出來
+    for (const row of T.skin) for (const [who, into, cm, d] of row.core) { const w = worst[who + '|' + into] ||= { n: 0, cm: 0, deep: 0 }; w.n++; if (cm > 6 && d >= w.deep || cm > w.cm && !w.deep) { w.cm = cm; w.t = row.t; w.deep = cm > 6 ? d ?? 9 : 0; } }
+    return Object.entries(worst).map(([k, w]) => ({ bad: w.cm > 6 && w.deep > 3.5, who: k.split('|')[0], t: w.t, text: `插進${k.split('|')[1]}身體 ${w.cm.toFixed(0)} 公分長${w.deep ? `、中線離外皮 ${w.deep.toFixed(1)} 公分` : ''}（${w.n} 個時間點）` }));
   } },
   { id: '手臂穿過腿', judge(T) {
     if (!T.cross) return null; // 兩根骨頭的中線幾乎碰到，就是整隻手臂穿過去
