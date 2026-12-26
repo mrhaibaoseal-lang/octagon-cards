@@ -51,7 +51,7 @@ def joint(S,kind,angs):
                 own=((F<.5) if side==0 else (F>=.5))&act; r0=P-o0; r0=r0-(r0@dd)[:,None]*dd; r0=np.linalg.norm(r0,axis=1); rv=V-o1; al=(rv@d1)/LL; rv=rv-(rv@d1)[:,None]*d1; rr=np.linalg.norm(rv,axis=1)+1e-9
                 k=np.maximum(r0/rr-1,0).clip(0,.35)*own*(ss(1.0,.90,al) if side==0 else ss(.0,.09,al)); V=V+rv*k[:,None]
             V=V+.35*act[:,None]*(A@(V-lbs)-(V-lbs))
-        V=sm(V,22,sm(inn[:,None]*ss(.085,.05,rn)[:,None],3))   # 只有折痕正中央那一小塊多磨
+        V=sm(V,80 if kind=='elbow' else 22,sm((ss(55,100,np.abs(th))*ss(.066,.040,rn)*act*ss(20,60,an) if kind=='elbow' else inn*ss(.085,.05,rn))[:,None],3))   # 只有折痕正中央那一小塊多磨
         ed_=ss(.0,1.,act.astype(float)); m=sm(ed_[:,None],6); V=sm(V,3,.5*m*(F*(1-F)*4).clip(0,1)[:,None]); d=(V-lbs)*m
         M=(1-F)[:,None,None]*np.eye(3)+F[:,None,None]*R; d=np.einsum('vji,vj->vi',M,d); I_=np.einsum('vji,vjk->vik',M,M)+np.eye(3)*.02; d=np.linalg.solve(I_,d[...,None])[...,0]
         # 法線：目標表面的法線轉回綁定姿勢
