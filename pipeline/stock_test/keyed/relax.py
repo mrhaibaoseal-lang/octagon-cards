@@ -67,8 +67,9 @@ if __name__=='__main__':
     G=lambda i,k:fx[i].setdefault(k,np.zeros((n,3)))
     for it in range(N):
         np.savez(FX,**{str(i)+k:v for i in(0,1) for k,v in fx[i].items()}); importlib.reload(m)
-        with Pool(4) as P: O=P.map(frame,range(n),chunksize=5)
+        with Pool(4) as P: L=[f for f in range(n) if not hasattr(m,'MASK') or max(v[f] for v in m.MASK.values())>0]; Q=dict(zip(L,P.map(frame,L,chunksize=5))); z0={k:v*0 for k,v in Q[L[0]].items()}; O=[Q.get(f,z0) for f in range(n)]
         print(it,'腿交叉',round(max(o['leg'] for o in O)*100,1),*[f"{'紅藍'[i]}左手{max(o[i,'mL' if 0 else 'mL']*0+o[i,'m'+'L'] for o in O)*100:.0f}" for i in()],*[f"{'紅藍'[i]}{t} 最深{np.max(q)*100:.1f} 平均{np.mean(q)*100:.2f}@{np.argmax(q)/60:.2f}" for i in(0,1) for t,k in(('手L','mL_'),('手R','mR'),('身','mP'),('頭','mH'),('腿','mL'),('搆','ms')) for q in [[o[i,k] if k!='mL_' else np.linalg.norm(o[i,'WL']) for o in O]]],flush=True)
+        old=[{k:v.copy() for k,v in x.items()} for x in fx]
         for i in(0,1):
             for k in('WL','WR'): G(i,k)[:]+=.7*spread([o[i,k] for o in O])
             for k in('EL','ER'): G(i,k)[:]+=.5*spread([o[i,k] for o in O])
@@ -76,4 +77,7 @@ if __name__=='__main__':
             for k in('FL','FR','KL','KR'): G(i,k)[:]+=.6*spread([o[i,k] for o in O])
             y=-np.array([o[i,'ms'] for o in O]); lo=np.array([o[i,'low'] for o in O]); y=y-np.array([np.interp(f/60,*m.DOWN[i])*lo[f] if i in m.DOWN else 0 for f in range(n)]); G(i,'P')[:,1]+=.7*gf(y,3,mode='nearest')
             h=np.array([np.degrees(np.cross(un(o[i,'fwd']),o[i,'Hd']))/.16 for o in O]); G(i,'H')[:]+=.5*spread(h)
+        if hasattr(m,'MASK'): # 只准動某些時段、某些部位：MASK＝{(誰,欄位):每格 0～1}
+            for i in(0,1):
+                for k,v in fx[i].items(): o_=old[i].get(k,np.zeros((n,3))); v[:]=o_+(v-o_)*(m.MASK[i,k][:,None] if (i,k) in m.MASK else 0)
     np.savez(FX,**{str(i)+k:v for i in(0,1) for k,v in fx[i].items()})

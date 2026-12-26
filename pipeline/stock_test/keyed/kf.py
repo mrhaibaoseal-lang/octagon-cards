@@ -68,6 +68,7 @@ class Rig:
             W0=P(sd+'Hand'); d=un(P(sd+'HandMiddle1')-W0); c=P(sd+'HandIndex1')-P(sd+'HandPinky1'); c=un(c-d*np.dot(c,d)); n=np.cross(c,d); n=n if np.dot(n,P(sd+'HandThumb3')-P(sd+'HandIndex1'))>0 else -n
             s.A[sd+'Hand']=s.B[s.i[sd+'Hand']].T@np.stack([d,n,np.cross(d,n)],1) # 手：(指向,掌心,側)
             s.A[sd+'Shoulder']=s.B[s.i[sd+'Shoulder']].T@s.B[s.i['Spine2']]@s.A['Spine2']
+        for n in('Spine','Spine1','Neck'): s.A[n]=s.B[s.i[n]].T@s.B[s.i['Spine2']]@s.A['Spine2']
         s.len={n:np.linalg.norm(s.t[s.i[c]]) for n,c in(('LeftUpLeg','LeftLeg'),('LeftLeg','LeftFoot'),('RightUpLeg','RightLeg'),('RightLeg','RightFoot'),('LeftArm','LeftForeArm'),('LeftForeArm','LeftHand'),('RightArm','RightForeArm'),('RightForeArm','RightHand'))}
         s.rel=lambda c,p: s.B[s.i[p]].T@s.B[s.i[c]]
         s.ch={'Hips':'Spine','Spine':'Spine1','Spine2':'Neck','LeftUpLeg':'LeftLeg','RightUpLeg':'RightLeg','LeftLeg':'LeftFoot','RightLeg':'RightFoot','Head':None,'LeftArm':'LeftForeArm','RightArm':'RightForeArm'}
@@ -127,6 +128,8 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
         bS=[rig.rel(n,'Hips') for n in('Spine','Spine1','Spine2')]; c0=R['Hips']@bS[2]; c1=Rc@A['Spine2'].T
         for n,w,b in zip(('Spine','Spine1','Spine2'),(.33,.7,1),bS): R[n]=slerp(c0,c1,w)@bS[2].T@b
         n0=R['Spine2']@rig.rel('Head','Spine2'); h1=Rh@A['Head'].T; R['Neck']=slerp(n0,h1,.5)@rig.rel('Head','Neck').T; R['Head']=h1
+        if 'SP' in k: # 接段落用（comp.py）：下脊、中脊、脖子直接給三軸，彎法跟原段落一樣
+            for n,m in zip(('Spine','Spine1','Neck'),ch(k['SP'],t).reshape(3,3,3)): R[n]=m@A[n].T
         sg=fch(k,'SH',t)[0] if 'SH' in k else 0
         for s in('Left','Right'): R[s+'Shoulder']=rot((R['Spine2']@A['Spine2'])[:,0],sg*(1 if s=='Left' else -1)*SG)@R['Spine2']@rig.rel(s+'Shoulder','Spine2') # 聳肩
         g={'p':p0,'R':R}; p,_=rig.fk(g); miss={}
@@ -151,6 +154,8 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
         kind=x[0]; O=top if O is None else O
         if kind=='c': # 某人骨頭座標裡的一點（公尺；前,上,左），站架、舉拳這種沒碰到東西的手用
             _,who,v=x; o=O[who]; rig=RG[who]; return o['p'][rig.i['Spine2']]*rig.S+o['R'][rig.i['Spine2']]@rig.A['Spine2']@np.array(v,float)
+        if kind=='cb': # 同 c，但可以指定骨頭：(誰,骨頭,那根骨頭座標裡的一點)，手貼在對方腿上用
+            _,who,bn,v=x; o=O[who]; rig=RG[who]; return o['p'][rig.i[bn]]*rig.S+o['R'][rig.i[bn]]@rig.A[bn]@np.array(v,float)
         if kind=='f': # 停在某一刻的位置：拳頭打中後不跟著對方的頭跑
             c=RG[0].__dict__.setdefault('frz',{}); k=(id(K[0]),x[1])
             if k not in c: c[k]=solve(RG,K,x[1],body_only=True)
