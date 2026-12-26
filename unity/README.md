@@ -6,6 +6,10 @@
 - App 名稱 Octagon Unity，Bundle ID `com.mrhaibaoseal.octagonunity`，和舊的 Octagon Cards（`com.mrhai.octagoncards`）可以並存。最低 iOS 16，只支援 iPhone 橫向。
 - **repo 是公開的**：選手模型、貼圖、動作放 `Assets/Private/`（已 gitignore），不要 commit。雲端打包怎麼拿到這些素材還沒做，搬選手前要先決定（建議加密後放 Release，鑰匙放 Secrets）。打包出來的 IPA 和一天內的 Xcode 專案 artifact 也是公開可下載的。
 
+## 選手模型
+
+`FighterRig` 掛在選手最上層，填同名的 `_rig.json`，每格帶動肩膀輔助骨和修正形狀；算法在 `FighterRigCore`，不碰 Unity，可以用 `tools/rig_check` 在外面測。GLB 用 glTFast（`com.unity.cloud.gltfast`）匯入，還沒加進專案。模型怎麼產生看 `pipeline/stock_test/real/newbody/README.md`「Unity 模型檔」。
+
 ## 打包：`.github/workflows/unity-ios.yml`
 
 兩條路，最後都在免費的 macOS runner 編譯成未簽名 IPA，再由 `tools/check_ipa.sh` 檢查結構。
