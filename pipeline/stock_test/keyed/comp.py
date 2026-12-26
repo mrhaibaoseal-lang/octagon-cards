@@ -83,6 +83,18 @@ def tracks(E,fix=None,sh=2.5):
             k['H'+z]=[(f/60,('w',W[f]),un(el[f]),M[f][:,0],M[f][:,1],e['g'+z][f]) for f in range(n)]
         K.append(k)
     return K
+def guardhand(K,i,z,ab,roll=40):
+    """站架的拳頭：手背跟前臂一直線（手腕不折）、拳心朝內再往下轉 roll 度；ab＝幾秒開始淡回原本的手、幾秒淡完"""
+    for f,h in enumerate(K[i]['H'+z]):
+        w=1-float(smoothstep((h[0]-ab[0])/(ab[1]-ab[0])))
+        if w<=0: break
+        C=K[i]['C'].a[f].reshape(3,3); fw=un(C[:,0]*[1,0,1]); n=np.cross([0,1,0],fw)*(-1 if z=='L' else 1); g=n*np.cos(np.radians(roll))-np.array([0,np.sin(np.radians(roll)),0])
+        K[i]['H'+z][f]=(h[0],h[1],h[2],('f+',1-w,h[3]),un(h[4]*(1-w)+g*w),h[5])
+def straight(K,i,z,a,b,fa,fb,g=None):
+    """握拳時手腕打直：a～b 秒手背跟前臂一直線，fa、fb 是淡入淡出；拳心朝哪不改。g 給了就把手指收到這麼緊"""
+    for f,h in enumerate(K[i]['H'+z]):
+        w=float(smoothstep((h[0]-a+fa)/fa)*smoothstep((b+fb-h[0])/fb))
+        if w>0: K[i]['H'+z][f]=(*h[:3],('f+',1-w,h[3]),h[4],h[5] if g is None else h[5]*(1-w)+np.minimum(h[5],g)*w)
 def extb(RG,take):
     """已經烘好的動作（takes.json 的一段）也拿來接：回傳同樣的軌跡"""
     from kf import q2m
