@@ -149,3 +149,25 @@ def posthand(E,i,z,t0,t1,k=1.,edge=.12):
     for f in range(n):
         if w[f]<=0: continue
         C=e['C'][f]; h=un(C[:,1]*[1,0,1]); l=un(C[:,2]*[1,0,1])*s; d=un(h*.8+l*.6+[0,-.38,0]); p=np.array([0,-1.,0]); p=un(p-d*(p@d)); T=C.T@np.stack([d,p,np.cross(d,p)],1); e['e'+z][f]=un(e['e'+z][f]*(1-w[f])+w[f]*np.array([-.35,-.75,.55*s])); e['M'+z][f]=rmix(e['M'+z][f][None],T[None],w[f:f+1])[0]
+def arch(E,i,t0,t1,deg=4,edge=.15):
+    """腰有一節往後折太多時：下脊往前轉 deg 度、中脊轉兩倍，後仰分一點給胸椎（骨盆、胸口、手都不動）"""
+    from mocap import window
+    e=E[i]; w=window(len(e['P']),t0,t1,edge,edge)*deg
+    for f in np.nonzero(w>0)[0]: R=rot(e['Pd'][f][:,2],w[f]); e['S0'][f]=R@e['S0'][f]; e['S1'][f]=R@R@e['S1'][f]
+def plant(E,i,z,t0,t1,ref,edge=.09,h=.082):
+    """動捕的腳常差幾公分才踩到地：t0～t1 秒把這隻腳壓到地面、釘住不滑、腳底放平（照 ref 秒踩平時的樣子，只留轉向）"""
+    from mocap import window
+    e=E[i]; n=len(e['P']); w=window(n,t0,t1,edge,edge); r=int(ref*60); a,b=e['F'+z+'a'],e['F'+z+'t']; hd=lambda M:np.arctan2(-M[2,0],M[0,0]); A,B=a[r].copy(),b[r].copy(); p=e['F'+z+'p']; o=p[int((t0+t1)*30)]*[1,0,1]+[0,h,0]
+    for f in np.nonzero(w>0)[0]:
+        R=rot([0,1,0],np.degrees(hd(b[f])-hd(B))); p[f]+=(o-p[f])*w[f]; a[f]=rmix(a[f][None],(R@A)[None],w[f:f+1])[0]; b[f]=rmix(b[f][None],(R@B)[None],w[f:f+1])[0]
+def apart(E,t0,t1,d,hold=(),edge=.12):
+    """兩人貼太深時把身體挪開：d＝(紅的位移,藍的位移)（公尺，世界座標）。hold 列出抓著對方的手 (誰,左右)，會跟著對方走；其他的手留在原地（例如撐在墊子上），腳不動"""
+    from mocap import window
+    w=window(len(E[0]['P']),t0,t1,edge,edge)[:,None]
+    for i in(0,1):
+        e=E[i]; e['P']=e['P']+w*np.array(d[i],float)
+        for z in 'LR': e['W'+z]=e['W'+z]+np.einsum('nji,nj->ni',e['C'],w*(np.array(d[1-i] if (i,z) in hold else (0,0,0),float)-np.array(d[i],float)))
+def handmove(E,i,z,t0,t1,to=None,by=None,edge=.1):
+    """手腕用世界座標移動（E 裡的手腕是自己胸口的座標，不能直接加）：to＝釘在這個點（例如撐在墊子上），by＝逐格或固定的位移（公尺）"""
+    from mocap import window
+    e=E[i]; w=window(len(e['P']),t0,t1,edge,edge)[:,None]; p=e['P']+np.einsum('nij,nj->ni',e['C'],e['W'+z]); d=(np.array(to,float)-p if to is not None else np.asarray(by,float))*w; e['W'+z]=e['W'+z]+np.einsum('nji,nj->ni',e['C'],d)
