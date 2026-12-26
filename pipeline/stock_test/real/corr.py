@@ -31,7 +31,7 @@ def joint(S,kind,angs):
         dr=D; rd2=P-c-((P-c)@D)[:,None]*D; rd2/=np.linalg.norm(rd2,axis=1,keepdims=True)+1e-9; fd=un(-U-((-U)@D)*D); fdo=(rd2@fd).clip(-1,1)
         h=np.zeros(nw); L=np.abs(lat); lc=ss(.095,.06,rn) if kind=='elbow' else ss(.13,.085,rn)
         if kind=='elbow':
-            h+=.0115*f*lc*G(th,25)*G(lat,.026)                                   # 鷹嘴突：手肘的尖
+            h+=.0145*f*lc*G(th,25)*G(lat,.026)                                   # 鷹嘴突：手肘的尖
             h-=.0035*f*lc*(G(np.abs(th)-52,20))*G(lat,.030)                      # 尖的上下兩側是平的
             h-=.0030*f*lc*G(th,40)*G(L-.030,.013)                                # 尖的兩旁小凹
             h+=.0110*f*G(us-.60,.20)*ss(.05,.85,fro)*(1-F)                    # 二頭肌縮起來變高
@@ -43,8 +43,15 @@ def joint(S,kind,angs):
             h-=.0040*f*lc*G(th-15,12)*G(L-.034,.013)                             # 髕骨兩側的凹
             h+=.0050*f*lc*G(th+30,20)*G(L-.036,.018)                             # 股骨髁：膝蓋上緣兩個角，正面看是方的
             h+=.0060*f*G(ds-.24,.16)*ss(-.1,.8,fdo)*F+.005*f*G(us-.72,.18)*ss(.0,.8,fro)*(1-F)   # 小腿肚、大腿後側互相擠鼓
-        inn=ss(70,120,np.abs(th))*lc*act; V=sm(V,70,sm(inn[:,None],6))   # 彎折內側攤平，不要擠出小洞
+        inn=ss(70,120,np.abs(th))*lc*act*ss(25,75,an); V=lbs+(V-lbs)*.0; V=sm(V,14,sm(inn[:,None],6)*.8)   # 彎折內側攤平，不要擠出小洞（只在大角度；磨太多次整條腿會跟著變細）
         V=V+nrm(V)*(h*act*(1-.8*inn))[:,None]
+        # 粗細下限：離關節遠一點的每一點，到骨頭軸線的距離不可以比伸直時小（使用者抓過「腿是不是變細了」）
+        for _ in range(4):
+            for side,(o0,dd,o1,d1,LL) in enumerate(((a0,U,a0,U,LU),(c,D,c,d2,LD))):
+                own=((F<.5) if side==0 else (F>=.5))&act; r0=P-o0; r0=r0-(r0@dd)[:,None]*dd; r0=np.linalg.norm(r0,axis=1); rv=V-o1; al=(rv@d1)/LL; rv=rv-(rv@d1)[:,None]*d1; rr=np.linalg.norm(rv,axis=1)+1e-9
+                k=np.maximum(r0/rr-1,0).clip(0,.35)*own*(ss(1.0,.90,al) if side==0 else ss(.0,.09,al)); V=V+rv*k[:,None]
+            V=V+.35*act[:,None]*(A@(V-lbs)-(V-lbs))
+        V=sm(V,22,sm(inn[:,None]*ss(.085,.05,rn)[:,None],3))   # 只有折痕正中央那一小塊多磨
         ed_=ss(.0,1.,act.astype(float)); m=sm(ed_[:,None],6); V=sm(V,3,.5*m*(F*(1-F)*4).clip(0,1)[:,None]); d=(V-lbs)*m
         M=(1-F)[:,None,None]*np.eye(3)+F[:,None,None]*R; d=np.einsum('vji,vj->vi',M,d); I_=np.einsum('vji,vjk->vik',M,M)+np.eye(3)*.02; d=np.linalg.solve(I_,d[...,None])[...,0]
         # 法線：目標表面的法線轉回綁定姿勢
