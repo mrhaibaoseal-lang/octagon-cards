@@ -16,7 +16,8 @@ def rot(a,d):
 def fr(f,u): # 由前方、上方做出 (前,上,左) 三軸；上方優先
     u=un(u); f=un(np.asarray(f)-u*np.dot(f,u)); return np.stack([f,u,np.cross(u,f)],1)
 def head(h): h=np.radians(h); return np.array([np.cos(h),0,np.sin(h)])
-def body(yaw,lean,roll=0,turn=0): # 朝向、前傾、往左側倒、繞自己的脊椎往右轉（躺著轉頭轉肩用）
+def body(yaw,lean,roll=0,turn=0,*m): # 朝向、前傾、往左側倒、繞自己的脊椎往右轉（躺著轉頭轉肩用）
+    if m: return np.array([yaw,lean,roll,turn,*m]).reshape(3,3) # 動捕軌跡直接給九個數（前,上,左 三軸）
     f=head(yaw); u=np.array([0,1.,0]); l=np.cross(u,f); R=rot(l,lean); M=fr(R@f,R@u)
     if roll: M=M@rot([1,0,0],-roll)
     return M@rot([0,1,0],turn) if turn else M
@@ -98,7 +99,7 @@ def pchip(T,Y,t):
         a,b=d[i-1],d[i]; w1,w2=2*h[i]+h[i-1],h[i]+2*h[i-1]; ok=a*b>0; m[i][ok]=((w1+w2)/(w1/a[ok]+w2/b[ok]))
     i=min(np.searchsorted(T,t,'right')-1,len(T)-2); x=(t-T[i])/h[i]
     return (1+2*x)*(1-x)**2*Y[i]+x*(1-x)**2*h[i]*m[i]+x*x*(3-2*x)*Y[i+1]+x*x*(x-1)*h[i]*m[i+1]
-ch=lambda K,t:pchip([k[0] for k in K],[np.ravel(k[1]) for k in K],t)
+ch=lambda K,t:K(t) if callable(K) else pchip([k[0] for k in K],[np.ravel(k[1]) for k in K],t) # 軌跡也可以是函式（mocap.py）
 def limb(a,b,c,L1,L2,pole): # a 起點、c 目標；回傳中間關節與終點
     d=c-a; D=np.linalg.norm(d); D2=min(D,(L1+L2)*.995); D2=max(D2,abs(L1-L2)*1.05); d=un(d); x=(L1*L1-L2*L2+D2*D2)/(2*D2); h=np.sqrt(max(L1*L1-x*x,0)); n=pole-d*np.dot(pole,d); return a+d*x+un(n)*h, a+d*D2, D-D2
 ZX=np.array([[0,0,1.],[0,1,0],[1,0,0]]) # (前,上,左) 換成 (左,上,前)
@@ -135,8 +136,9 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
                 l=un(h-d*np.dot(h,d)); M=np.stack([np.cross(l,-d),-d,l],1); R[n]=M@A[n].T
             hd=head(f[3]); up=np.array([0,1.,0]); l=np.cross(up,hd); FF=rot(l,17+f[4])  # 平放時腳背往下斜 17 度
             Rf=FF@fr(hd,up)
-            if len(f)>5: Rf=Rf@rot([1,0,0],f[5])
-            RT=np.eye(3) if RX is None else RX; R[s+'Foot']=RT@Rf@A[s+'Foot'].T; R[s+'ToeBase']=RT@(rot(l,f[4] if f[4]>95 or f[4]<=0 else max(0,min(f[4],90)-55))@fr(hd,up)@(rot([1,0,0],f[5]) if len(f)>5 else np.eye(3)))@A[s+'ToeBase'].T
+            if len(f)==6: Rf=Rf@rot([1,0,0],f[5])
+            RT=np.eye(3) if RX is None else RX; R[s+'Foot']=RT@Rf@A[s+'Foot'].T; R[s+'ToeBase']=RT@(rot(l,f[4] if f[4]>95 or f[4]<=0 else max(0,min(f[4],90)-55))@fr(hd,up)@(rot([1,0,0],f[5]) if len(f)==6 else np.eye(3)))@A[s+'ToeBase'].T
+            if len(f)==21: R[s+'Foot']=f[3:12].reshape(3,3)@A[s+'Foot'].T; R[s+'ToeBase']=f[12:].reshape(3,3)@A[s+'ToeBase'].T # 動捕：腳掌、腳趾直接給三軸
             W=ankle(R[s+'Leg']@A[s+'Leg'],R[s+'Foot']@A[s+'Foot']); R[s+'Foot']=W@R[s+'Foot']; R[s+'ToeBase']=W@R[s+'ToeBase']
         p,Rw=rig.fk(g); O.append(dict(g=g,p=p,R=Rw,miss=miss))
     if body_only: return O
@@ -152,6 +154,9 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
         if kind=='e': # 肘擊：(手肘落點, 前臂方向)，換算成手腕位置
             return tgt(x[1],O)+un(dirv(x[2],None,O))*RG[0].len['LeftForeArm']*.925
         if kind=='w': return np.array(x[1],float)
+        if kind=='arm': # 自己的肩膀往外多少（世界座標），動捕的空手用
+            _,who,sd,v=x; return O[who]['p'][RG[who].i[sd+'Arm']]*RG[who].S+np.array(v,float)
+        if kind=='mix': return (1-x[1])*tgt(x[2],O)+x[1]*tgt(x[3],O) # 兩個落點依比例混合（動捕的手慢慢貼上對方）
         if kind=='a': # 抓在別人的前臂上：(誰,左右,沿前臂比例,方向（那人胸口座標）,離骨頭多遠)
             _,who,sd,al,d,gap=x; o=O[who]; rig=RG[who]; e,q=[o['p'][rig.i[sd+z]] for z in('ForeArm','Hand')]; return (e+(q-e)*al)*rig.S+o['R'][rig.i['Spine2']]@rig.A['Spine2']@un(d)*gap
         _,who,bone,al,d,gap=x; o=O[who]; rig=RG[who]; R=o['R'][rig.i[bone]]@rig.A[bone]; q=o['p'][rig.i[bone]]; c=rig.ch.get(bone); L=.24 if bone=='Head' else np.linalg.norm(rig.t[rig.i[c]]); ax=np.array([0,1,0]) if bone in('Hips','Spine','Spine2','Head') else np.array([0,-1,0])
@@ -163,7 +168,7 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
         rig=RG[i]; o=O[i]; R=o['g']['R']; A=rig.A; o['fg']={}
         for s in('Left','Right'):
             H=k['H'+s[0]]; T=[h[0] for h in H]; j=min(max(np.searchsorted(T,t,'right')-1,0),len(T)-1); n=min(j+1,len(T)-1); w=0 if n==j else np.clip((t-T[j])/(T[n]-T[j]),0,1); w=w*w*(3-2*w)
-            mix=lambda f:(1-w)*f(H[j])+w*f(H[n]); wp=mix(lambda h:tgt(h[1]))/rig.S; sa=rig.fk(o['g'])[0][rig.i[s+'Arm']]*rig.S; el=mix(lambda h:un(tgt(h[1][2][1] if h[1][0]=='f' else h[1][1])-sa) if h[2]=='e' else un(dirv(h[2],o))); o['fg'][s]=mix(lambda h:np.array(h[5] if hasattr(h[5],'__len__') else [h[5]]*5,float))
+            mix=lambda f:(1-w)*f(H[j])+w*f(H[n]); wp=mix(lambda h:tgt(h[1]))/rig.S; sa=rig.fk(o['g'])[0][rig.i[s+'Arm']]*rig.S; el=mix(lambda h:un(tgt(h[1][2][1] if h[1][0]=='f' else h[1][1])-sa) if isinstance(h[2],str) else un(dirv(h[2],o))); o['fg'][s]=mix(lambda h:np.array(h[5] if hasattr(h[5],'__len__') else [h[5]]*5,float))
             sh=rig.i[s+'Shoulder']; ar=rig.i[s+'Arm']; p,Rw=rig.fk(o['g']); a=p[ar]; c=p[sh]; reach=(rig.len[s+'Arm']+rig.len[s+'ForeArm']); d=np.linalg.norm(wp-a); ax=np.cross(un(a-c),un(wp-c)); ang=np.degrees(np.arcsin(min(1,np.linalg.norm(ax)))); amt=min(25,ang)*np.clip((d/reach-.55)/.4,0,1)
             if amt>.1: R[s+'Shoulder']=rot(ax,amt)@R[s+'Shoulder']
             p,Rw=rig.fk(o['g']); a=p[ar]; e,wr,m=limb(a,None,wp,rig.len[s+'Arm'],rig.len[s+'ForeArm'],el); o['miss'][s+'手']=m
@@ -171,12 +176,12 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
                 d=un(v-u); h=np.cross(e-a,wr-e); h=un(h) if np.linalg.norm(h)>1e-3 else un(np.cross(d,-el)); l=un(h-d*np.dot(h,d)); R[n2]=np.stack([d,np.cross(l,d),l],1)@A[n2].T
             f=un(wr-e); Hn=R[s+'ForeArm']@rig.rel(s+'Hand',s+'ForeArm')
             def hand(h): # 這個關鍵格的手掌，相對前臂拆成「彎」和「扭」；手腕最多彎 78 度
-                hd=f if h[3]=='f' else un(dirv(h[3],o)); pn=dirv(h[4],o); hn=un(pn-hd*np.dot(pn,hd)); M=np.stack([hd,hn,np.cross(hd,hn)],1); b=np.degrees(np.arccos(np.clip(np.dot(f,hd),-1,1)))
+                hd=f if isinstance(h[3],str) else un((1-h[3][1])*f+h[3][1]*h[3][2]) if h[3][0]=='f+' else un(dirv(h[3],o)); pn=dirv(h[4],o); hn=un(pn-hd*np.dot(pn,hd)); M=np.stack([hd,hn,np.cross(hd,hn)],1); b=np.degrees(np.arccos(np.clip(np.dot(f,hd),-1,1)))
                 if b>78: M=rot(np.cross(hd,f),b-78)@M
                 Hw=M@A[s+'Hand'].T; q=m2q(Hw@Hn.T); tw=np.degrees(2*np.arctan2(np.dot(q[:3],f),q[3])); tw=(tw+180)%360-180
                 return tw,rot(f,-tw)@Hw
             # 換動作的途中，手掌先照「各關鍵格當下、相對前臂的角度」混合，快到位才貼準目標：不會抄近路翻一圈，也不會跳
-            lim=lambda x:np.clip(x,-85,85); ta,Ha=hand(H[j]); hold=ref or w==0 or w==1 or H[j][1]==H[n][1]
+            lim=lambda x:np.clip(x,-85,85); ta,Ha=hand(H[j]); hold=ref or 'dense' in k or w==0 or w==1 or H[j][1]==H[n][1]
             if hold: tb,Hb=hand(H[n]) if not ref else (ta,Ha)
             else:
                 tb,Hb=hand(H[n]); r=rig.__dict__.setdefault('handref',{}); q2=[]
