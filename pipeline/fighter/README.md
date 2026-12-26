@@ -58,6 +58,8 @@
 外來的頭只提供外形，我們的頂點排列、UV、權重、脖子切口都不變；貼圖照舊用本人照片。
 1. `python fitmesh.py view 外來.glb 圖資料夾 [--yaw 度]`：出正面、左、背、右的灰模。正面那格臉要朝前，不是就調 `--yaw`（標點檔的 yaw 要寫一樣）。
 2. 看圖寫標點.json（68 點編號，正面至少兩眼角、嘴角、下巴、鼻尖，格式在 `fithead.py` 開頭）。
-3. 在選手工作資料夾跑 `python fithead.py 外來.glb 標點.json`，看 `fit_ext.jpg`（上排原本、中排外來、下排貼完）。好了才加 `--write`，照片版留在 `cari_photo.npz`；之後照常跑 `realtex.py` 和 `newhead.py`。
-- 外來的頭包含頭髮、鬍子厚度，比對時已把我們的厚度加上去。餃子耳外來模型常糊掉，`ears` 預設只貼 35%。
+3. 在選手工作資料夾跑 `python fithead.py 外來.glb 標點.json`，看 `fit_ext.jpg`（上排原本、中排外來、下排貼完）。好了才加 `--write`，照片版留在 `cari_photo.npz`。
+4. 跟本人照片同角度並排：跑 `paint.py`（用新臉型重建模型，約 1 分鐘），再 `PAGE=real node render.js . r '[]' cam`，看 rc0～rc5.png。`realtex.py` 不用重跑：它讀的是照片版的 `base.npz`，結果不會變；貼圖綁在頂點上，眉、眼皮、唇會自己跟著走。
+5. 像了才裝進試看頁：`../stock_test/real/newbody/swaphead.py`，再跑 `neckfix.py`（看 newbody/README.md「外來模型」）。
+- 外來的頭包含頭髮、鬍子厚度，比對時已把我們的厚度加上去。耳朵不逐點貼（邊緣會變粗、餃子耳會糊）：整隻搬、轉、放大去對外來的耳朵，形狀留我們的；`ears` 0～1 是跟多少位置和大小，預設 1。
 - 測試：Blender CC0 的頭，離表面中位 0.03 mm、九成 0.08 mm，鎖住的點沒動。已知答案（拿 Pereira 的臉型餵 Poirier 的網格）：表面貼得上，但同一頂點仍差中位 2.8 mm，主要是沿表面滑動，所以五官靠標點對準，標點不要省。

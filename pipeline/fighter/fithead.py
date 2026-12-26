@@ -2,8 +2,8 @@
   python fithead.py 外來.glb 標點.json [--write]
 標點.json：{"yaw":0, "front":{"36":[x,y],…}, "left":{…}}，座標是 fitmesh.py view 出的圖、每格各自從左上角算的像素。
   號碼是 68 點編號：36/39/42/45 眼角、30 鼻尖、33 鼻底、48/54 嘴角、51 上唇、57 下唇、8 下巴、27 鼻樑。至少 6 點，正面要有兩眼、嘴角、下巴。
-  可選：ears 耳朵要貼多少（0～1）、sym 左右平均多少（0～1）、keep_scale true＝倍率只用標點不微調。
-輸出：fit_ext.npz、fit_ext.jpg（原本｜外來｜貼完，四個方向）。加 --write 才寫回 cari.npz（原檔留在 cari_photo.npz），之後照常跑 paint／realtex。
+  可選：ears 耳朵的位置和大小要跟外來的多少（0～1，預設 1；形狀一律留我們的）、sym 左右平均多少（0～1）、keep_scale true＝倍率只用標點不微調。
+輸出：fit_ext.npz、fit_ext.jpg（原本｜外來｜貼完，四個方向）。加 --write 才寫回 cari.npz（原檔留在 cari_photo.npz），貼圖綁在頂點上，會跟著新臉型走，不用重貼；要跟照片並排看就跑 paint.py 再 render.js。
 脖子下半和切口鎖住不動，接法由 newhead.py 決定。"""
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
@@ -25,11 +25,20 @@ def fit(work, ext, marks, quiet=False):
     if np.median(e) > 9: raise SystemExit('標點差太多：檢查左右有沒有標反、yaw 對不對')
     used = np.zeros(len(v), bool); used[np.unique(T)] = 1; g = lambda k: B[k] > .5 if k in B.files else np.zeros(len(v), bool)
     hide = g('eye_sockets') | g('scleras') | g('irises') | g('mouth_sock') | g('left_eye') | g('right_eye'); ears = B['ears'].astype(float); y = pc[:, 1]+.25*np.clip(.06-pc[:, 2], 0, .09)*(pc[:, 1] < .30)
-    low = ss(.125, .098, y); w = used*(1-hide)*(1-ears*(1-J.get('ears', .35)))*ss(.150, .176, y); face = w*(pc[:, 2] > .02)   # 下巴底到切口之間沒有目標，由平滑度自己接順
+    low = ss(.125, .098, y); w = used*(1-hide)*(1-ss(0, .5, ears))*ss(.150, .176, y); face = w*(pc[:, 2] > .02)   # 下巴底到切口之間沒有目標，由平滑度自己接順
     m = vnormal(v, T); E = f(ev); sc = np.linalg.norm
     R1, s1, t1 = icp(v, m, face, Target(E, eT), scale=not J.get('keep_scale', False)); E = s1*E@R1.T+t1; Pt = s1*f(P)@R1.T+t1; print('微調 倍率', round(s1, 4), '轉', round(np.degrees(np.arccos(np.clip((np.trace(R1)-1)/2, -1, 1))), 2), '度')
     tg = Target(E, eT); k = np.array(ks); front = np.where(used & (ears < .3) & ~hide)[0]; vi = front[cKDTree(bare[front]).query(lm[k])[1]]
     out = nonrigid(v, T, tg, w, low, marks=(vi, Pt, np.full(len(k), 1.5))); d = out-v
+    for sg in (-1, 1):                                                                 # 耳朵不逐點貼（會變粗、餃子耳會糊）：整隻只搬、轉、放大去對外來的耳朵，形狀留我們自己的
+        I = np.where(used & (ears > .5) & (v[:, 0]*sg > 0))[0]; o_ = np.where(used & (ears <= .5) & (v[:, 0]*sg > 0))[0]; rd = cKDTree(v[I]).query(v[o_])[0]; ring = o_[rd < .008]
+        A, a_, b_ = umeyama(v[ring], out[ring]); x = a_*v[I]@A.T+b_; base_ = x.copy(); mI = m[I]@A.T
+        for _ in range(25*(J.get('ears', 1) > 0)):
+            i, e = tg.near(x, mI); ok = e < .02
+            if ok.sum() < 50: break
+            ok &= e <= np.quantile(e[ok], .75); Q, q, t_ = umeyama(np.r_[x[ok], out[ring]], np.r_[tg.p[i[ok]], out[ring]], w=np.r_[np.ones(ok.sum())/ok.sum(), np.full(len(ring), .5/len(ring))]); x = q*x@Q.T+t_; mI = mI@Q.T
+        x = base_+(x-base_)*J.get('ears', 1); k_ = ss(0, .010, cKDTree(v[ring]).query(v[I])[0])[:, None]; d[I] = d[I]*(1-k_)+(x-v[I])*k_
+        print('耳朵', '右左'[sg > 0], '大小', round(float(np.sqrt(((x-x.mean(0))**2).sum()/((v[I]-v[I].mean(0))**2).sum())), 3), '移動 mm', round(float(np.linalg.norm(x-v[I], axis=1).mean()*1e3), 1))
     sy = J.get('sym', 0); d2 = d[mi]*[-1, 1, 1]; d = d*(1-sy/2)+d2*sy/2
     L = laplace(T, len(v)); d = d*(1-low)[:, None]
     for nm in ('left_eye', 'right_eye'):                                                                          # 眼球整顆跟著眼眶走，不變形
