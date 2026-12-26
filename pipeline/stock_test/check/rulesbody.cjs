@@ -17,6 +17,16 @@ module.exports = [
       out.push({ bad: n >= 2, who: '紅藍'[i] + Z[s], t: w[1], text: d < 0 ? `${name}，剩 ${Math.round(w[0] * 100)}%` : `${name} ${Math.round(w[0] * 100)}%` });
     } }); return out;
   } },
+  // 手跟著對方身體走（等於撐著、扶著、抓著），皮膚卻隔著一段空隙。只提醒，近拍決定
+  { id: '手浮著沒貼到', judge(T) {
+    if (!T.body?.[0].people[0].gap) return null; const out = [];
+    T.people.forEach((p, i) => { for (const s of ['Left', 'Right']) {
+      const C = p.touch[s], still = n => { const a = C[Math.max(0, n - 3)], b = C[Math.min(T.n - 1, n + 3)]; return a[1] == b[1] && !/Hips|UpLeg/.test(T.limbNames[b[1]]) && Math.hypot(...[2, 3, 4].map(k => a[k] - b[k])) < .012; };
+      const free = n => { const J = p.joints[n], h = J[s == 'Left' ? 2 : 3], far = b => Math.hypot(...[0, 1, 2].map(k => h[k] - b[k])); return far(J[1]) > .3; }; // 在護自己的臉不算
+      const all = [[]]; for (const f of T.body) { const g = f.people[i].gap[s][0], n = Math.round(f.t * 60); if (g > 2 && g < 8 && free(n) && still(n)) all.at(-1).push([f.t, g]); else if (all.at(-1).length) all.push([]); }
+      for (const best of all) if (best.length >= 7) out.push({ bad: false, who: '紅藍'[i] + Z[s] + '手', t: best[best.length >> 1][0], text: `跟著對方身體走卻離皮膚 ${Math.max(...best.map(x => x[1])).toFixed(0)} 公分（${best[0][0].toFixed(2)}–${best.at(-1)[0].toFixed(2)} 秒）`, span: [best[0][0], best.at(-1)[0]] });
+    } }); return out;
+  } },
   // 其餘規則由 motion.py 算好放進 T.motion
   ...['手臂角度', '關節範圍', '出拳方向', '握拳折腕', '一格一格', '定住不動', '拍地', '人浮起來', '修完動作跑掉'].map(id => ({ id, judge: T => T.motion && T.motion[id] !== undefined ? T.motion[id] : null })),
 ];

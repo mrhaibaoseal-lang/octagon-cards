@@ -28,7 +28,7 @@ const measureAll = async (ks, old) => {
   const M = JSON.parse(py('motion.py', [save('bones.json', some({ takes: B }, ks)), FILE, tmp + '/upright.json', ...GLB, ...(old ? [save('old.json', old)] : [])]));
   const out = await P.run(ks, async (g, k) => {
     await inject(g, 'body.js', 'measureBody'); await inject(g, 'measure.js', 'measureTake');
-    const body = await g.evaluate(k => measureBody(k, 3), k), T = await g.evaluate(([k, s]) => measureTake(k, { skin: s }), [k, opt.fast ? 0 : .1]); return { ...T, body, motion: M[k] };
+    const body = await g.evaluate(k => measureBody(k, 3), k), T = await g.evaluate(([k, s]) => measureTake(k, { skin: s }), [k, opt.fast ? 0 : .05]); return { ...T, body, motion: M[k] };
   });
   for (const T of out) { T.solo = data.takes[T.take].solo; RULES.contact(T, data.takes[T.take]); }
   return Object.fromEntries(out.map(T => [T.take, T]));
@@ -66,6 +66,12 @@ let B; (async () => {
         no[[k, i, S]] = (no[[k, i, S]] || 0) + 1; back.add(k); const q = data.takes[k].f[i].q, q0 = before.takes[k].f[i].q, nb = data.bones.length; data.bones.forEach((n, j) => { if ([S + 'Shoulder', S + 'Arm', S + 'ForeArm', S + 'Hand'].includes(n.replace('mixamorig', ''))) for (let f = 0; f < data.takes[k].n; f++) for (let e = 0; e < 4; e++) q[(f * nb + j) * 4 + e] = q0[(f * nb + j) * 4 + e]; }); }
       Object.assign(T, N); if (back.size) { load(data); await P.load(some(data, [...back])); Object.assign(B, await bones([...back])); Object.assign(T, await measureAll([...back], old)); }
       if (!ok) break;
+    }
+    { // 手跟著對方身體走卻浮著：把手貼上去。沒貼近、或多了不過的項目就退回
+      const rule = RULES.find(r => r.id == '手浮著沒貼到'), list = (T, k) => rule.judge(T[k]) || [], L = all.filter(k => !SKIP.has(k) && !data.takes[k].solo).flatMap(k => list(T, k).map(x => { const i = '紅藍'.indexOf(x.who[0]), S = x.who[1] == '左' ? 'Left' : 'Right'; return [k, i, S, x.span, T[k].body.map(f => [f.t, ...f.people[i].gap[S]])]; }));
+      if (L.length) { const ks = [...new Set(L.map(x => x[0]))], out = path.join(tmp, 'touch.json'), before = data, why = py('touchfix.py', [FILE, ...GLB, out, save('gap.json', L)]).split('\n'); await put(out, ks); const N = await measureAll(ks, old), back = [];
+        for (const k of ks) { const sum = T => +list(T, k).reduce((s, x) => s + x.span[1] - x.span[0], 0).toFixed(2), a = [fails(T[k]), sum(T)], b = [fails(N[k]), sum(N)], ok = b[0] <= a[0] && b[1] < a[1]; console.log(`${ok ? '採用' : '退回'} ${k} 手貼到對方：浮著 ${a[1]} → ${b[1]} 秒，不過的 ${a[0]} → ${b[0]} 項｜${why.filter(l => l.startsWith(k)).map(l => l.slice(k.length + 1)).join('、')}${ok ? '' : '｜' + list(N, k).map(x => x.who + x.text).join('、')}`); if (ok) T[k] = N[k]; else { back.push(k); data.takes[k] = before.takes[k]; } }
+        if (back.length) { load(data); await P.load(some(data, back)); Object.assign(B, await bones(back)); } }
     }
     { // 手抽動：那幾格抹平一點，沒變好就退回
       const L = all.filter(k => !SKIP.has(k)).flatMap(k => (BASE.find(r => r.id == '手抽動').judge(T[k]) || []).filter(x => x.bad && !(data.takes[k].solo && x.who[0] == '藍')).map(x => [k, '紅藍'.indexOf(x.who[0]), x.who[1] == '左' ? 'Left' : 'Right', x.t.toFixed(3)]));

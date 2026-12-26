@@ -32,13 +32,14 @@ window.measureBody = (take, step = 3) => {
     for (let t = 0; t < I.length; t += 3) { const z = Z[I[t]]; if (!z || Z[I[t + 1]] != z || Z[I[t + 2]] != z) continue; const w = ar(I[t], I[t + 1], I[t + 2]); if (w > 1e-9) (R.tris[z] ||= []).push(I[t], I[t + 1], I[t + 2], w); }
     /* 離地高度：手掌、上背、臀 */
     R.low = { Left: [], Right: [], back: [], hip: [] }; for (let i = 0; i < P.count; i++) { for (const S of SIDES) if (weight(i, RegExp('^' + S + 'Hand')) > .6) R.low[S].push(i); if (weight(i, /^(Spine2|LeftShoulder|RightShoulder)$/) > .6) R.low.back.push(i); else if (weight(i, /^Hips$/) > .6) R.low.hip.push(i); }
-    R.need = [...new Set([...Object.values(R.low).flat(), ...R.segs.flatMap(x => x.pts.map(p => p[0])), ...R.caps.flatMap(x => x.pts.map(p => p[0])), ...Object.values(R.tris).flatMap(T => T.filter((_, i) => i % 4 < 3))])];
+    R.all = Array.from({ length: Math.ceil(P.count / 3) }, (_, i) => i * 3); // 抽三分之一，量對方的手離皮膚多遠
+    R.need = [...new Set([...R.all, ...Object.values(R.low).flat(), ...R.segs.flatMap(x => x.pts.map(p => p[0])), ...R.caps.flatMap(x => x.pts.map(p => p[0])), ...Object.values(R.tris).flatMap(T => T.filter((_, i) => i % 4 < 3))])];
     BODYREF.set(s, R); return R;
   };
   const out = [];
   for (let n = 0; n < D.n; n += step) {
     G.set(take, n / 60, 0);
-    out.push({ t: n / 60, people: F.map(f => {
+    const row = { t: n / 60, people: F.map(f => {
       const R = prep(f), s = R.s, wp = s.geometry.attributes.wp, X = R.buf ||= new Float32Array(s.geometry.attributes.position.count * 3), q = new V3(), iv = s.matrixWorld.clone().invert();
       for (const i of R.need) { s.getVertexPosition(i, q); if (wp) { q.x += wp.getX(i); q.y += wp.getY(i); q.z += wp.getZ(i); } X[i * 3] = q.x; X[i * 3 + 1] = q.y; X[i * 3 + 2] = q.z; }
       const J = b => new V3().setFromMatrixPosition(s.skeleton.bones[R.N.indexOf(b)].matrixWorld).applyMatrix4(iv), at = i => q.set(X[i * 3], X[i * 3 + 1], X[i * 3 + 2]), res = { seg: {}, cap: {}, tri: {}, low: {} };
@@ -48,7 +49,17 @@ window.measureBody = (take, step = 3) => {
         const m = sum.filter(x => x[1] > .1).map(x => x[0] / x[1]), e = sec.filter(x => x[1] > .02).map(x => x[0] / x[1]); res.seg[g.a] = [Math.min(...m), Math.max(...m), Math.min(...e)].map(x => +x.toFixed(3)); }
       for (const c of R.caps) { const A = J(c.S + 'Arm'), sec = Array.from({ length: NS }, () => [0, 0]); for (const [i, z, r] of c.pts) { const x = at(i).distanceTo(A); sec[z][0] += x; sec[z][1] += r; } const e = sec.filter(x => x[1] > .3).map(x => x[0] / x[1]); res.cap[c.S] = +Math.min(...e).toFixed(3); }
       for (const z in R.tris) { const T = R.tris[z]; let small = 0, big = 0, all = 0; for (let t = 0; t < T.length; t += 4) { const a = T[t] * 3, b = T[t + 1] * 3, c = T[t + 2] * 3, ux = X[b] - X[a], uy = X[b + 1] - X[a + 1], uz = X[b + 2] - X[a + 2], vx = X[c] - X[a], vy = X[c + 1] - X[a + 1], vz = X[c + 2] - X[a + 2], k = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2 / T[t + 3]; all += T[t + 3]; if (k < .3) small += T[t + 3]; if (k > 2.5) big += T[t + 3]; } res.tri[z] = [small / all, big / all].map(x => +x.toFixed(3)); }
-      return res; }) });
+      return res; }) };
+    /* 手掌離對方皮膚最近幾公分（身體和頭；短褲不算） */
+    const W = F.map(f => { const R = prep(f), e = R.s.matrixWorld.elements, X = R.buf; return (list, k = 1) => { const o = []; for (let j = 0; j < list.length; j += k) { const i = list[j] * 3, x = X[i], y = X[i + 1], z = X[i + 2]; o.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); } return o; }; });
+    if (F.length > 1) F.forEach((f, i) => { const B = W[1 - i](prep(F[1 - i]).all), O = F[1 - i], v = new V3();
+      if (O.headMesh === undefined) { O.headMesh = null; O.o.traverse(x => { if (x.isSkinnedMesh && x.visible && /^Head$/.test(x.name)) O.headMesh = x; }); }
+      if (O.headMesh) { const c = O.headMesh.geometry.attributes.position.count, k = Math.max(1, c / 500), w = O.headMesh.geometry.attributes.wp; for (let j = 0; j < c; j += k) { const a = Math.floor(j); O.headMesh.getVertexPosition(a, v); if (w) { v.x += w.getX(a); v.y += w.getY(a); v.z += w.getZ(a); } v.applyMatrix4(O.headMesh.matrixWorld); B.push(v.x, v.y, v.z); } }
+      row.people[i].gap = {};
+      for (const S of SIDES) { const H = W[i](prep(f).low[S], 6); let m = 9, w = [0, 0, 0]; for (let a = 0; a < H.length; a += 3) for (let b = 0; b < B.length; b += 3) { const x = H[a] - B[b], y = H[a + 1] - B[b + 1], z = H[a + 2] - B[b + 2], d = x * x + y * y + z * z; if (d < m) { m = d; w = [-x, -y, -z]; } }
+      const h = f.B[S + 'Hand'].matrixWorld.elements, u = [0, 4, 8].map(c => { const l = Math.hypot(h[c], h[c + 1], h[c + 2]); return (h[c] * w[0] + h[c + 1] * w[1] + h[c + 2] * w[2]) / l; }); row.people[i].gap[S] = [+(Math.sqrt(m) * 100).toFixed(1), ...u.map(x => +x.toFixed(4))]; } // 後三個：從手到皮膚的方向（手骨座標），touchfix.py 用
+    });
+    out.push(row);
   }
   G.R.render = draw; return out;
 };
