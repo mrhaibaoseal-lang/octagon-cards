@@ -147,6 +147,8 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
         kind=x[0]; O=top if O is None else O
         if kind=='c': # 某人骨頭座標裡的一點（公尺；前,上,左），站架、舉拳這種沒碰到東西的手用
             _,who,v=x; o=O[who]; rig=RG[who]; return o['p'][rig.i['Spine2']]*rig.S+o['R'][rig.i['Spine2']]@rig.A['Spine2']@np.array(v,float)
+        if kind=='cb': # 同 c，但可以指定骨頭：(誰,骨頭,那根骨頭座標裡的一點)，手貼在對方腿上用
+            _,who,bn,v=x; o=O[who]; rig=RG[who]; return o['p'][rig.i[bn]]*rig.S+o['R'][rig.i[bn]]@rig.A[bn]@np.array(v,float)
         if kind=='f': # 停在某一刻的位置：拳頭打中後不跟著對方的頭跑
             c=RG[0].__dict__.setdefault('frz',{}); k=(id(K[0]),x[1])
             if k not in c: c[k]=solve(RG,K,x[1],body_only=True)
