@@ -11,7 +11,7 @@ const opt = {}, takes = []; for (const a = process.argv.slice(2); a.length;) { c
 
 /* 準備一份臨時的試看頁：原本的檔案用連結，只有動作檔是新的 */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-')), site = path.join(tmp, 'site'); fs.mkdirSync(site);
-if (!opt.site) { const c = path.join(os.tmpdir(), 'gate-page'); if (!fs.existsSync(c + '/index.html')) { fs.mkdirSync(c, { recursive: true }); execFileSync('tar', ['xzf', PAGE, '-C', c]); } opt.site = c; }
+if (!opt.site) { const c = path.join(os.tmpdir(), 'gate-page-' + Math.round(fs.statSync(PAGE).mtimeMs / 1e3)); if (!fs.existsSync(c + '/index.html')) { fs.mkdirSync(c, { recursive: true }); execFileSync('tar', ['xzf', PAGE, '-C', c]); } opt.site = c; }
 for (const f of fs.readdirSync(opt.site)) if (f != 'duo_takes.json') fs.symlinkSync(path.resolve(opt.site, f), path.join(site, f));
 if (!fs.existsSync(site + '/nb_m.json')) throw Error('這個試看頁不是標準身體，手臂變形會量不準；不要給 --site，改用 --add 把動作放進標準身體檢查頁');
 const FILE = site + '/duo_takes.json', load = d => fs.writeFileSync(FILE, JSON.stringify(d)); let data = read(opt.takes || opt.site + '/duo_takes.json');
