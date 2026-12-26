@@ -114,6 +114,14 @@
 - 雙腿抱摔：`../dbl_merge.py` 用 `keyed/dbl.py` 把兩個方向各烘一次，併進 `duo_takes.json`。其他站立動作直接用專案檔案 `gameplay/站立新身體/`。
 - 檢查：`check.cjs <資料夾> dbl_m --fast --page y2.html`（一次最多兩段，不然會逾時）。
 
+## 品質升級（2026-12-26，只做了 Makhachev，等使用者看）
+順序：`export_n.py K` → `corr.py K`；`body_real.py paint K` → `skin2.py K`；`head_photo.py` → `hair2.py K`；最後 `build.py`（貼圖一律寫到 out_real，直接寫 site 會被蓋掉）。hd.js 的 `SK2` 列出已升級的人。
+- `skin2.py`：4K 底色＋法線＋遮罩（R 粗糙度、G 凹處、B 透光）。每人可調 body.json 的 `skin2`：tone、hair、vein、cut、mole。還沒支援全身照流程的三位（photo_K.npz）。
+- `corr.py`：手肘 50／105 度、膝蓋 65／130 度的修正形狀（morph），由彎曲角度驅動，可直接搬成 Unity 的 blendshape。
+- `hair2.py`：頭髮、鬢角、鬍子一根根畫；原圖要先放在 hold/。
+- 還撐不起寫實的：臉的表情和眼神、鬍子邊緣、短褲和手套材質、肩胸大動作的皺褶、輪廓的稜角。
+- 沒測：真 iPhone 的速度和記憶體。備份在專案檔案 fighters/標準身體/升級試作/。
+
 ## 還沒好
 - 雙腿抱摔時頭貼著對方的腰，會陷 2～4 公分。
 - 腋下後緣還有一點小摺角。
