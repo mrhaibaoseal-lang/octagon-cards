@@ -16,7 +16,7 @@ HERE = 3                      # 每 3 格（20fps）挑一次
 DEL = np.arange(-26, 27) * 5  # 手肘繞圈的候選角度（相對原本）；不頭尾相接，手肘就不可能繞一整圈
 MID = len(DEL) // 2
 CEL = np.array([-6, 0, 6, 12, 18, 24])      # 鎖骨多抬幾度
-CPR = np.array([-12, -6, 0, 6, 12, 18])     # 鎖骨多往前送幾度
+CPR = np.array([-24, -18, -12, -6, 0, 6, 12, 18])     # 鎖骨多往前送幾度
 OFF = [np.array(x) for x in ([-.06, 0, .06, .12], [-.06, 0, .06], [-.24, -.18, -.12, -.06, 0, .06, .12, .18])] # 手懸空時可以移多少（公尺：前、上、外）
 DEL2, CEL2 = np.arange(-9, 10) * 10, np.array([-6, 0, 8, 16])
 START, OKAY = 10, 5
@@ -71,7 +71,12 @@ def human(u, f):
 def skincost(tw, sw):
     """上臂相對肩胛的自轉、抬離鎖骨的角度。角度從「皮膚綁定時的姿勢」算起
     （不是模型檔裡的預設姿勢）。89 段實測：自轉在 -55～65、擺開 85 以內皮膚正常，超過就被擰細、凹下去"""
-    return (np.maximum(0, tw - 60) / 9) ** 2 + (np.maximum(0, -52 - tw) / 9) ** 2 + (np.maximum(0, sw - 84) / 8) ** 2
+    return (np.maximum(0, tw - 60) / 9) ** 2 + (np.maximum(0, -52 - tw) / 3.8) ** 2 + (np.maximum(0, sw - 84) / 8) ** 2
+
+
+def reach(c, u):
+    """鎖骨往前送的同時上臂往後拉：真人的肩胛骨會跟著往後收，不會這樣，肩膀後面會折出一道溝。c、u：鎖骨、上臂方向（前,上,外）"""
+    return (np.maximum(0, c[..., 0] - .15) * np.maximum(0, -u[..., 0] - .1) / .025) ** 2
 
 
 def twsw(rest, ax, L, g):
@@ -156,6 +161,7 @@ class Arm:
         el = (np.linalg.norm(E - s.E[n], axis=1) / .03) ** 2 * s.hold[n] + .5 * (np.maximum(0, (E - s.E[n])[:, 1] - .04) / .05) ** 2 # 手肘貼著對手就留著；沒事不要把手肘抬起來
         rise = np.interp(elev, [40, 90, 150], [0, 6, 16]); c0 = deg(np.arcsin(np.clip(dot(s.loc(un(A - s.C[n]), n), np.array([0, 1., 0])), -1, 1)))
         shr = (np.maximum(0, c0 - 32) / 6) ** 2 + .15 * (np.maximum(0, rise - 4 - c0) / 8) ** 2 # 手抬高時肩膀要跟著抬，但不要聳到耳朵
+        c = c + reach(s.loc(un(A - s.C[n]), n), lu)
         T = el + 1.5 * sc + c + .8 * wc + col + shr + np.tile(dev, len(ce)) + np.repeat(cl, k) + np.repeat(np.where(ok, 0, 1e3), k)
         return T.reshape(len(CEL), len(CPR), k)
     def solve(s, NF):
@@ -180,7 +186,7 @@ class Arm:
             B = np.stack([s.F[n], s.U[n], s.O[n]]); W = s.W[n] + o @ B; Rc = Rot.from_rotvec(np.radians(CEL2)[:, None] * (s.F[n] * s.g)); A = s.C[n] + Rc.apply(s.A[n] - s.C[n])
             E, ok = s.elbow(n, A[None, :], W[:, None], DEL2) # (手, 鎖骨, 手肘, 3)
             sh = E.shape[:3]; A3, W3 = np.broadcast_to(A[None, :, None], E.shape).reshape(-1, 3), np.broadcast_to(W[:, None, None], E.shape).reshape(-1, 3); E = E.reshape(-1, 3); u, f = un(E - A3), un(W3 - E)
-            c, elev, rot = human(s.loc(u, n), s.loc(f, n)); K = frame((s.E - s.A)[n:n + 1], np.cross((s.E - s.A)[n:n + 1], (s.W - s.E)[n:n + 1])).inv() * s.R[s.S + 'Arm'][n:n + 1]
+            c, elev, rot = human(s.loc(u, n), s.loc(f, n)); c = c + reach(s.loc(un(A3 - s.C[n]), n), s.loc(u, n)); K = frame((s.E - s.A)[n:n + 1], np.cross((s.E - s.A)[n:n + 1], (s.W - s.E)[n:n + 1])).inv() * s.R[s.S + 'Arm'][n:n + 1]
             PI = (Rc * s.R[s.S + 'Shoulder'][n]).inv(); ci = np.broadcast_to(np.arange(nc)[None, :, None], sh).ravel(); tw, sw = twsw(s.rest, s.ax, PI[ci] * (frame(u, np.cross(u, f)) * K[0]), s.g)
             p, low = s.pen(n, A3, E, W3); p0, low0 = s.pen(n, s.A[n:n + 1], s.E[n:n + 1], s.W[n:n + 1]); col = ((np.maximum(0, p - np.maximum(p0, 0) - .004) / .012) ** 2).sum(-1) + (np.maximum(0, np.minimum(.045, low0 - .005) - low) / .012) ** 2
             T = 1.5 * skincost(tw, sw) + c + col + (np.linalg.norm(E - s.E[n], axis=1) / .03) ** 2 * s.hold[n]; T = T.reshape(sh) + np.where(ok, 0, 1e3)[..., None]
@@ -204,7 +210,7 @@ class Arm:
     def judge(s):
         """現在這條手臂每一格的分數（不含穿模）"""
         S = s.S; L = lambda v: np.stack([dot(v, s.F), dot(v, s.U), dot(v, s.O)], -1); u, f = L(un(s.E - s.A)), L(un(s.W - s.E)); tw, sw = twsw(s.rest, s.ax, s.R[S + 'Shoulder'].inv() * s.R[S + 'Arm'], s.g)
-        return human(u[:, None], f[:, None])[0][:, 0] + 1.5 * skincost(tw, sw) + .8 * wristcost(u, f, L(s.hm), L(s.hc))[0]
+        return human(u[:, None], f[:, None])[0][:, 0] + reach(L(un(s.A - s.C)), u) + 1.5 * skincost(tw, sw) + .8 * wristcost(u, f, L(s.hm), L(s.hc))[0]
     def relax(s, E, W, H, cap):
         """前臂轉超過 -65～75 度、手腕折超過 58 度的部分，把手掌轉回來，最多 cap 度"""
         L = lambda v: np.stack([dot(v, s.F), dot(v, s.U), dot(v, s.O)], -1); A = s.A2; u, f = un(E - A), un(W - E); t = lambda b: s.sk['t'][s.sk['ix'][s.S + b]]

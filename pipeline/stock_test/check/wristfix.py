@@ -20,7 +20,7 @@ def main(a):
             g = w['f'][i].get('g'); g = np.array(g, float).reshape(n, 2, -1).mean(-1) if g else np.zeros((n, 2))
             for j, (S, z, sg) in enumerate(SIDE):
                 if '紅藍'[i] + z not in bad: continue
-                ar = Arm(sk, page(D[k], sk, ix), i, S, sg); ar.contact(); f = un(ar.W - ar.E); b = deg(np.arccos(np.clip(dot(f, ar.hm), -1, 1)))
+                ar = Arm(sk, page(D[k], sk, ix), i, S, sg); ar.contact(); ar.touch = ar.touch + (9 if w.get('solo') else 0); f = un(ar.W - ar.E); b = deg(np.arccos(np.clip(dot(f, ar.hm), -1, 1)))
                 m = np.clip((10 - g[:, j]) / 4, 0, 1) * np.clip((ar.touch[:, 0] - .01) / .03, 0, 1); ex = np.maximum(0, b - AIM) * m; ex = np.minimum(gaussian_filter1d(ex, 3, mode='nearest'), np.maximum(0, b - AIM * .5))
                 R = fk(sk[i], d['bones'], w['f'][i], n)[0]; ax = un(np.cross(ar.hm, f)); q = (R[S + 'ForeArm'].inv() * Rot.from_rotvec(ax * np.radians(ex)[:, None]) * R[S + 'Hand']).as_quat()
                 A = np.array(w['f'][i]['q'], float).reshape(n, -1, 4); q *= np.sign(dot(q, A[:, ix[S + 'Hand']]))[:, None]; t = ex > .3; A[t, ix[S + 'Hand']] = np.round(q[t] * 1e4, 1); w['f'][i]['q'] = [int(x) if x == int(x) else x for x in A.ravel().tolist()]

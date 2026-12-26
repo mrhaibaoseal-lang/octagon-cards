@@ -63,7 +63,7 @@ class Pen(af.Arm):
                 z = np.full((len(o), len(CLV), len(SWV)), 60.); z[len(o) // 2, 0, len(SWV) // 2] = 0; C.append(z.reshape(g, g, g, len(CLV), len(SWV))); continue
             E, ok = s.elbow(n, A[None, :], W[:, None], SWV); sh = E.shape[:3]; A3, W3 = np.broadcast_to(A[None, :, None], E.shape), np.broadcast_to(W[:, None, None], E.shape); c, near = s.cost(t, A3, E, W3); s0 = s.cost(t, s.A[n], s.E[n], s.W[n])[1]
             if s0 < .025: c = c + (np.maximum(0, near - .03) / .03) ** 2 # 本來貼著的，推出來還是要貼著
-            A3, E, W3 = [x.reshape(-1, 3) for x in (A3, E, W3)]; u, f = un(E - A3), un(W3 - E); h = human(s.loc(u, n), s.loc(f, n))[0]; K = frame((s.E - s.A)[n:n + 1], np.cross((s.E - s.A)[n:n + 1], (s.W - s.E)[n:n + 1])).inv() * s.R[s.S + 'Arm'][n:n + 1]
+            A3, E, W3 = [x.reshape(-1, 3) for x in (A3, E, W3)]; u, f = un(E - A3), un(W3 - E); h = human(s.loc(u, n), s.loc(f, n))[0] + af.reach(s.loc(un(A3 - s.C[n]), n), s.loc(u, n)); K = frame((s.E - s.A)[n:n + 1], np.cross((s.E - s.A)[n:n + 1], (s.W - s.E)[n:n + 1])).inv() * s.R[s.S + 'Arm'][n:n + 1]
             PI = (Rc * s.R[s.S + 'Shoulder'][n]).inv(); ci = np.broadcast_to(np.arange(len(CLV))[None, :, None], sh).ravel(); tw, sw = twsw(s.rest, s.ax, PI[ci] * (frame(u, np.cross(u, f)) * K[0]), s.g)
             T = c + (h + 1.5 * skincost(tw, sw) + (np.maximum(0, .04 - E[:, 1]) / .012) ** 2 + (np.maximum(0, .035 - W3[:, 1]) / .012) ** 2 + (np.maximum(0, .012 - W3[:, 1] - s.T_[1]) / .012) ** 2).reshape(sh) + np.where(ok, 0, 1e3)[..., None] + .3 * (SWV / 30.) ** 2 + (.2 * (CLV / 10.) ** 2)[None, :, None]
             T = T + ((o ** 2).sum(-1) / .05 ** 2 * (.6 + 60 * (1 - min(1, free[t] * 1.4))))[:, None, None]; C.append(np.minimum(T, 900).reshape(g, g, g, len(CLV), len(SWV)))

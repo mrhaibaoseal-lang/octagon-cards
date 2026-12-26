@@ -99,6 +99,7 @@ def punches(T):
         who = '紅藍'[i] + ('左' if S == 'Left' else '右') + '拳'; f = E * 0 + W - E; a, b = ang(f[m], v), ang(M[m] - W[m], f[m]); pit = lambda n: float(deg(np.arcsin(un(f[n])[1])))
         w = max(0, m - 30) + int(np.linalg.norm(W[max(0, m - 30):m + 1] - T.p(1 - i, 'Head')[m], axis=1).argmax()); r = min(T.n - 1, m + 18)
         note.append(dict(t=t, who=who, windup=round(w / FPS, 2), text=f'前臂俯仰 蓄力{pit(w):+.0f}° 打中{pit(m):+.0f}° 收回{pit(r):+.0f}°'))
+        if a > 110: continue # 手往手肘的方向退，是收手或抱住，不是出拳
         if a > 50: out.append(dict(bad=a > 65, who=who, t=t, text=f'前臂跟揮拳方向差 {a:.0f} 度，像用甩的'))
         if b > 32: out.append(dict(bad=b > 45, who=who, t=t, text=f'打中時手腕折了 {b:.0f} 度'))
         F, U, _ = T.chest(1 - i); down = abs(U[m][1]) < .5; high = T.p(i, 'Spine2')[m][1] - T.p(1 - i, 'Spine2')[m][1]
@@ -129,7 +130,8 @@ def rhythm(T):
         if g[n] != g[n - 6 if n > 6 else 0:n + 7].min() or any(-.05 < n / FPS - h < .3 for h in T.hits): continue # 打中後停一下是對的
         k = min(g[max(0, n - 24):n].max(), g[n + 1:n + 25].max())
         if k > .25 and g[n] < .3 * k: V.append(n / FPS)
-    a = [dict(bad=len(V) >= 3, who='兩人', t=V[0], text=f"動一下停一下 {len(V)} 次（{'、'.join(f'{x:.2f}' for x in V)} 秒）")] if len(V) >= 2 else []
+    x = sum(max(0, c - 1) for c in np.bincount(np.searchsorted(T.hits, V), minlength=1)) if V else 0 # 每兩次打擊之間停一次重新蓄力是正常的
+    a = [dict(bad=x >= 2, who='兩人', t=V[0], text=f"動一下停一下 {len(V)} 次（{'、'.join(f'{x:.2f}' for x in V)} 秒）")] if x else []
     run = top = at = 0
     for n, x in enumerate(s < .02):
         run = run + 1 if x else 0
