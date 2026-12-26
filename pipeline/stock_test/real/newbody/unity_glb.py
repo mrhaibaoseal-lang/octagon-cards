@@ -86,9 +86,13 @@ def targets(L,cnt):
     for nm,dp,dn in L: v=np.where((np.abs(dp).max(1)>5e-5)|(np.abs(dn).max(1)>.01))[0]; v=v if len(v) else np.array([0]); o.append(dict(POSITION=sparse(dp,v,cnt),NORMAL=sparse(dn,v,cnt)))
     return o
 TX={}
+def image(n):
+    im=Image.open(fp(n+'.webp'))
+    if n.endswith('N'): r,g_,b_=im.convert('RGB').split(); im=Image.merge('RGB',(r,g_.point(lambda v:255-v),b_))   # 試看頁的法線圖綠色朝下，glTF 規定朝上
+    return im
 def tex(n,q=92):
     if n not in TX:
-        im=Image.open(fp(n+'.webp')); b=io.BytesIO(); al=im.mode=='RGBA'; im.save(b,'PNG') if al else im.convert('RGB').save(b,'JPEG',quality=q,subsampling=0); O['images'].append(dict(name=n,mimeType='image/png' if al else 'image/jpeg',bufferView=bv(b.getvalue()))); O['textures'].append(dict(source=len(O['images'])-1,sampler=0)); TX[n]=len(O['textures'])-1
+        im=image(n); b=io.BytesIO(); al=im.mode=='RGBA'; im.save(b,'PNG') if al else im.convert('RGB').save(b,'JPEG',quality=q,subsampling=0); O['images'].append(dict(name=n,mimeType='image/png' if al else 'image/jpeg',bufferView=bv(b.getvalue()))); O['textures'].append(dict(source=len(O['images'])-1,sampler=0)); TX[n]=len(O['textures'])-1
     return dict(index=TX[n])
 def mat(nm,t=None,nt=None,rough=.5,col=None,alpha=None,cut=None):
     p=dict(metallicFactor=0,roughnessFactor=rough); 
@@ -133,12 +137,26 @@ def gear(nm,ms,tg=None,names=None,src=None,split=None,color=None):
     add(nm,pr,skO,[x[0] for x in tg] if tg else None)
 fa=np.frombuffer(open(fp(f'hf_{S}.bin'),'rb').read(),'<f4'); fa=np.clip(fa,0,1); hc=np.full((len(fa),4),255,'u1'); hc[:,3]=np.round(fa*255); assert len(fa)==len(acc(mesh['Head']['attributes']['POSITION']))
 lo=lambda I:(I[fa[I].min(1)>=.999],I[fa[I].min(1)<.999]); hd=mat('Head',S+'r_Head',S+'r_HeadN',.48); O['materials'].append(json.loads(json.dumps(O['materials'][hd]))|dict(name='HeadFade',alphaMode='BLEND'))
+# 短髮鬍子：12 層外殼，往外長的距離直接寫進形狀，COLOR_0.r 是第幾層（FighterHair.shader）
+hp=mesh['Head']['attributes']; hq={k:acc(hp[k]) for k in('POSITION','NORMAL','TEXCOORD_0','JOINTS_0','WEIGHTS_0')}; hi=np.asarray(image(S+'r_Hair').convert('RGB'))[...,0]/255.
+hx,hy=[np.clip(hq['TEXCOORD_0'][:,i]*hi.shape[1-i]-.5,0,hi.shape[1-i]-1.001) for i in(0,1)]; x0,y0=hx.astype(int),hy.astype(int); u_,v_=hx-x0,hy-y0; ln=(hi[y0,x0]*(1-u_)+hi[y0,x0+1]*u_)*(1-v_)+(hi[y0+1,x0]*(1-u_)+hi[y0+1,x0+1]*u_)*v_
+hI=acc(mesh['Head']['indices']).reshape(-1,3); hI=hI[(ln[hI]>6/255).any(1)]; hu,hI=np.unique(hI,return_inverse=True); hI=hI.reshape(-1,3); SHN=12
+hs=np.linalg.norm(SINV[SJ.index('Head')][:3,0])*np.linalg.norm(BW[ib('Head')][:3,0]); hh=(np.arange(SHN)+1)/SHN   # 模型 1 單位等於幾公尺
+hv=np.concatenate([hq['POSITION'][hu]+nz(hq['NORMAL'][hu].astype('f8'))*(ln[hu]*h*(.0060 if S=='t' else .0050)/hs)[:,None] for h in hh]); rp=lambda k:np.tile(hq[k][hu],(SHN,1)); hcol=np.full((len(hv),4),255,'u1'); hcol[:,0]=np.round(np.repeat(hh,len(hu))*255)
+hat=dict(POSITION=A_(hv,'<f4','VEC3',34962,True),NORMAL=A_(rp('NORMAL'),'<f4','VEC3',34962),TEXCOORD_0=A_(rp('TEXCOORD_0'),'<f4','VEC2',34962),COLOR_0=A_(hcol,'u1','VEC4',34962,norm=True),JOINTS_0=A_(rp('JOINTS_0'),'u1','VEC4',34962),WEIGHTS_0=A_(rp('WEIGHTS_0'),'<f4','VEC4',34962))
+print('頭髮外殼 %d 個三角形，模型單位 %.4f 公尺'%(len(hI)*SHN,hs))
 gear('HeadSkin',[hd,len(O['materials'])-1],src='Head',split=lo,color=hc); ey=mat('Eye',S+'r_Eye',None,.12); gear('Eye_L',[ey]); gear('Eye_R',[ey])
 gear('Shorts',[mat('Shorts',S+'h_ShortsR',None,.72)],ss_); gear('GloveL',[mat('GloveL',S+'h_GloveLR',None,.46)]); gear('GloveR',[mat('GloveR',S+'h_GloveRR',None,.46)]); pp=mat('Piping',None,None,.55,[.02,.05,.25,1]); gear('PipingL',[pp]); gear('PipingR',[pp])
 c=json.load(open(fp(S+'_cards.json'))); d=lambda k,t:np.frombuffer(base64.b64decode(c[k]),t); cp=d('p','<f4').reshape(-1,3); nn=len(cp); ji=np.zeros((nn,4),'u1'); ji[:,0]=SJ.index(c['bone'].split(':')[-1]); wi=np.zeros((nn,4)); wi[:,0]=1; ci=d('i','<u2')
 at=dict(POSITION=A_(cp,'<f4','VEC3',34962,True),NORMAL=A_(nz(d('n','<f4').reshape(-1,3).astype('f8')),'<f4','VEC3',34962),TEXCOORD_0=A_(d('t','<f4').reshape(-1,2),'<f4','VEC2',34962),COLOR_0=A_(d('c','u1').reshape(-1,4),'u1','VEC4',34962,norm=True),JOINTS_0=A_(ji,'u1','VEC4',34962),WEIGHTS_0=A_(wi,'<f4','VEC4',34962)); pr=[]
 for g_,(s0,n0_) in c['grp'].items(): tx=S+'r_Cards' if g_ in('brow','lash','hair') else None; pr.append(dict(attributes=at,indices=A_(ci[s0:s0+n0_],'<u2','SCALAR',34963),material=mat('Cards_'+g_,tx,None,.3 if g_=='wet' else .8,None,'MASK' if g_=='hair' else 'BLEND',.32 if g_=='hair' else None)))
-add('Cards',pr,skO); O['buffers'][0]['byteLength']=len(buf); j=json.dumps(O,separators=(',',':')).encode(); j+=b' '*(-len(j)%4); buf+=b'\0'*(-len(buf)%4); os.makedirs(OUT+'/check',exist_ok=True)
+add('Cards',pr,skO)
+add('HairShell',[dict(attributes=hat,indices=A_(np.concatenate([hI+len(hu)*i for i in range(SHN)]).ravel(),'<u4','SCALAR',34963),material=mat('HairShell',None,None,.85,[.05,.04,.03,0],'MASK',.5))],skO)
+# FighterImport.cs 用的貼圖另外放一份：匯入時才能各自壓縮，法線和遮罩才不會被當成顏色
+os.makedirs(OUT+'/Textures',exist_ok=True)
+for a,b_ in dict(Body=f'n{S}r_Body',BodyN=f'n{S}r_BodyN',BodyM=f'n{S}r_BodyM',Head=S+'r_Head',HeadN=S+'r_HeadN',Hair=S+'r_Hair',Eye=S+'r_Eye',Cards=S+'r_Cards',Shorts=S+'h_ShortsR',GloveL=S+'h_GloveLR',GloveR=S+'h_GloveRR').items(): image(b_).save(f'{OUT}/Textures/{NAME}_{a}.png')
+for a in('d_skin','d_cloth','d_hair'): Image.open(f'{PG}/{a}.webp').convert('RGB').save(f'{OUT}/Textures/{a}.png')
+O['buffers'][0]['byteLength']=len(buf); j=json.dumps(O,separators=(',',':')).encode(); j+=b' '*(-len(j)%4); buf+=b'\0'*(-len(buf)%4); os.makedirs(OUT+'/check',exist_ok=True)
 open(f'{OUT}/{NAME}.glb','wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(buf))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(buf),0x004E4942)+bytes(buf)); json.dump(rig,open(f'{OUT}/{NAME}_rig.json','w'),separators=(',',':'))
 pk=np.r_[np.where(real)[0][::7],np.where(~real)[0][::20]]; np.savez_compressed(f'{OUT}/check/{NAME}.npz',P=np.array([[m['P'][i][0],m['P'][i][1],m['P'][i][2]] for i in pk],object).astype(str),M=M[pk],MW=MW[pk],reg=reg,ref=ref[pk].astype('f4'),sref=sR[pk].astype('f4'))
 print('%s.glb %.1f MB，rig %.0f KB，形狀 %d＋%d'%(NAME,(len(j)+len(buf))/1e6,os.path.getsize(f'{OUT}/{NAME}_rig.json')/1e3,len(shapes),len(ss_)))

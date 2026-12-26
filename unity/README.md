@@ -8,7 +8,19 @@
 
 ## 選手模型
 
-`FighterRig` 掛在選手最上層，填同名的 `_rig.json`，每格帶動肩膀輔助骨和修正形狀；算法在 `FighterRigCore`，不碰 Unity，可以用 `tools/rig_check` 在外面測。GLB 用 glTFast（`com.unity.cloud.gltfast`）匯入，還沒加進專案。模型怎麼產生看 `pipeline/stock_test/real/newbody/README.md`「Unity 模型檔」。
+`FighterRig` 掛在選手最上層，填同名的 `_rig.json`，每格帶動肩膀輔助骨和修正形狀；算法在 `FighterRigCore`，不碰 Unity，可以用 `tools/rig_check` 在外面測。GLB 用 glTFast（`com.unity.cloud.gltfast`）匯入。模型怎麼產生看 `pipeline/stock_test/real/newbody/README.md`「Unity 模型檔」。
+
+模型檔、`_rig.json`、`_anim.glb` 和 `Textures/` 整包放進 `Assets/Private/Fighters/`，按選單「Octagon／組裝選手」就會產生材質和 prefab；「組裝選手並拍照」（或 `-executeMethod FighterImport.BuildAndShoot -shotPath 資料夾`）會順便拍檢查照。皮膚、頭髮、眼睛用 `Assets/Shaders/` 自己寫的 shader，數字照寫實試看頁。畫面要開 4 倍 MSAA（頭髮邊緣靠它）和 ACES 色調。
+
+### 檢查 shader
+
+沒有 Unity 也能先抓錯。準備一次：從 Unity 的 Graphics repo 拿跟專案同版的 `Packages/com.unity.render-pipelines.{core,universal,universal-config}`；dxc 用 NuGet 的 `Vortice.Dxc.Native`（`libdxcompiler.so`），標頭用 DirectX-Headers 加 dxc 的 `dxcapi.h`、`WinAdapter.h`，編出 `tools/shader_check/dxc_min.cpp`。
+
+1. `check.py`：每種關鍵字組合都編一次，抓語法錯誤。
+2. `to_glsl.py` → `look.cjs`：把同一份 shader 轉成瀏覽器能畫的版本，配模型檔畫出來，跟試看頁同角度比。看不到影子和 Unity 自己的匯入結果。
+3. C# 可以用 `unityci/editor` 映像檔裡的 DLL 搭 `dotnet build` 編譯檢查。
+
+踩過的雷：髮絲貼圖要有縮小版（mipmap），不然毛會長一倍、邊緣鋸齒；短毛外殼只畫正面。
 
 ## 打包：`.github/workflows/unity-ios.yml`
 
