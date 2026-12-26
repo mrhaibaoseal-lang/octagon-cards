@@ -31,6 +31,12 @@ handmove(E,0,'L',.82,.92,by=E[1]['C'][:,:,0]*.045,edge=.09) # 左手沿著對方
 handmove(E,1,'L',1.50,1.60,by=-E[0]['C'][:,:,0]*.05) # 鬆手時從對方背上滑開，不要陷進背裡
 apart(E,1.04,1.33,((.02,.035,.05),(-.03,-.05,-.04)),((0,'L'),(0,'R'),(1,'L'))) # 掃腿時紅方腋下跟藍方肩膀貼太深，兩人挪開幾公分
 handmove(E,1,'R',1.26,1.48,to=(.57,.095,-.93)) # 藍方掌心撐在墊子上不滑
+# 藍方左手是從紅方腋下穿過去抱背（真人也是），上臂要一直在紅方上臂下面：手肘放低、兩人再錯開，不然會從肩膀根部穿過去又穿回來
+E[1]['eL']+=np.einsum('nji,j->ni',E[1]['C'],np.array([.8,-.7,-.4]))*W(1.08,1.36)[:,None]
+apart(E,1.14,1.32,((-.03,.03,-.02),(.055,-.10,.02)),((0,'L'),(0,'R'),(1,'L')))
+handmove(E,1,'L',1.14,1.36,by=E[0]['C'][:,:,1]*-.10,edge=.12)
+E[0]['FLp'][:,1]+=.022*W(1.08,1.36) # 紅方左腿撐直時留一點彎，膝蓋才不會突然鎖死
+E[1]['KR']-=E[1]['Pd'][:,:,2]*.15*W(1.2,1.34)[:,None]; calm(E,0,'R',1.2,1.42,4) # 藍方落地的右膝不要往內轉過頭；紅方右手抹平
 FX=mocap.MOC+'/htrip2_fix.npz'; fx=[{k[1:]:z[k] for k in z.files if k[0]==str(i)} for z in [np.load(FX)] for i in(0,1)] if os.path.exists(FX) else None
 w1,w2=W(.55,C0+.30,.15),W(C0+.25,M0-.35,.2); MASK={**{(i,k):np.maximum(w1,w2) for i in(0,1) for k in('WL','WR','EL','ER')},**{(i,k):w1 for i in(0,1) for k in('P','H')}} # relax.py 只准動這些
 def post(t): return splice(t,g_,int(round((G0+.30)*60)),int(round(.30*60)),a,TR,12,[r.S for r in R_],{1:[k for k,b in enumerate(R_[1].keys) if b.replace('mixamorig','').endswith(('Leg','Foot','ToeBase'))]}) # 砸拳換回定案的原始角度
