@@ -149,3 +149,14 @@ def posthand(E,i,z,t0,t1,k=1.,edge=.12):
     for f in range(n):
         if w[f]<=0: continue
         C=e['C'][f]; h=un(C[:,1]*[1,0,1]); l=un(C[:,2]*[1,0,1])*s; d=un(h*.8+l*.6+[0,-.38,0]); p=np.array([0,-1.,0]); p=un(p-d*(p@d)); T=C.T@np.stack([d,p,np.cross(d,p)],1); e['e'+z][f]=un(e['e'+z][f]*(1-w[f])+w[f]*np.array([-.35,-.75,.55*s])); e['M'+z][f]=rmix(e['M'+z][f][None],T[None],w[f:f+1])[0]
+def arch(E,i,t0,t1,deg=4,edge=.15):
+    """腰有一節往後折太多時：下脊往前轉 deg 度、中脊轉兩倍，後仰分一點給胸椎（骨盆、胸口、手都不動）"""
+    from mocap import window
+    e=E[i]; w=window(len(e['P']),t0,t1,edge,edge)*deg
+    for f in np.nonzero(w>0)[0]: R=rot(e['Pd'][f][:,2],w[f]); e['S0'][f]=R@e['S0'][f]; e['S1'][f]=R@R@e['S1'][f]
+def plant(E,i,z,t0,t1,ref,edge=.09,h=.082):
+    """動捕的腳常差幾公分才踩到地：t0～t1 秒把這隻腳壓到地面、腳底放平（照 ref 秒踩平時的樣子，只留轉向）"""
+    from mocap import window
+    e=E[i]; n=len(e['P']); w=window(n,t0,t1,edge,edge); r=int(ref*60); a,b=e['F'+z+'a'],e['F'+z+'t']; hd=lambda M:np.arctan2(-M[2,0],M[0,0]); A,B=a[r].copy(),b[r].copy(); p=e['F'+z+'p']
+    for f in np.nonzero(w>0)[0]:
+        R=rot([0,1,0],np.degrees(hd(b[f])-hd(B))); p[f,1]+=(h-p[f,1])*w[f]; a[f]=rmix(a[f][None],(R@A)[None],w[f:f+1])[0]; b[f]=rmix(b[f][None],(R@B)[None],w[f:f+1])[0]
