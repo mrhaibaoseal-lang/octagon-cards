@@ -12,13 +12,13 @@ for K,(s,d) in PICK.items():
     for f in fs: shutil.copyfile(S+f,OUT+K+'/'+f)
     q=open(S+'y2app.js').read(); g=lambda n:json.loads(re.search(rf'\b{n} = (\{{"[^}}]*\}})',q).group(1))
     FT[K]=dict(s=s,name=C[K]['name'],sc=C[K]['sc'],nk=g('NK_')[s],cards=g('const CARDS')[s],files=fs); print(K,len(fs),'檔',round(sum(os.path.getsize(S+f) for f in fs)/1e6,1),'MB')
-js=sub(js,"const CARDS = { m: 1, t: 1 }, REAL","""// 選手選單：網址 #t=代號&m=代號；沒寫就是 Topuria、Makhachev
+js=sub(js,"const CARDS = { m: 1, t: 1 }, REAL","""// 選手選單：網址 #t-代號-m-代號；沒寫就是 Topuria、Makhachev
 for (const s in PK) { WHO[s].sc = PK[s].sc; CFG[s].name = PK[s].name; }
 const NK_ = Object.fromEntries(Object.entries(PK).map(([s, f]) => [s, f.nk])), CARDS = { m: PK.m ? PK.m.cards : 1, t: PK.t ? PK.t.cards : 1 }, REAL""")
 js=sub(js,"nk: RL ? '#cb9a80'","nk: NK_[k] ? NK_[k] : RL ? '#cb9a80'",2)
 i=[m.end() for m in re.finditer(r"^import [^\n]*;[ \t]*$",js,re.M)][-1]
 js=js[:i]+"\nconst FT = "+json.dumps(FT,ensure_ascii=False)+""";
-const PK = {}; for (const [, s, k] of location.hash.matchAll(/\\b([tm])=(\\w+)/g)) if (FT[k] && FT[k].s == s) PK[s] = FT[k], FT[k].k = k;
+const PK = {}; for (const [, s, k] of self.PK0.matchAll(/\\b([tm])-(\\w+)/g)) if (FT[k] && FT[k].s == s) PK[s] = FT[k], FT[k].k = k;
 const own = u => { const f = u.split('?')[0].split('/').pop(); for (const s in PK) if (PK[s].files.includes(f)) return './' + PK[s].k + '/' + f; return u; };   // 選到的選手有自己的檔就換過去
 const fetch = (u, ...a) => window.fetch(typeof u == 'string' ? own(u) : u, ...a); THREE.DefaultLoadingManager.setURLModifier(own);
 """+js[i:]
@@ -28,10 +28,11 @@ row=lambda s,o:''.join(f'<button data-s="{s}" data-k="{k}">{n}</button>' for k,n
 ht=sub(ht,'<div id="load">','<div id="pk" role="dialog" aria-label="選手" hidden><h2>紅方（左架）</h2><div>'+row('m',[('','Makhachev')]+[(k,nm(k)) for k in FT if FT[k]['s']=='m'])+'</div><h2>藍方（右架）</h2><div>'+row('t',[('','Topuria')]+[(k,nm(k)) for k in FT if FT[k]['s']=='t'])+'</div><div><button id="pkx">取消</button><button id="pkg">換上</button></div></div>\n<div id="load">')
 ht=sub(ht,'</style></head>','''#pk{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 24px));padding:16px;background:#1c1f27;border-radius:8px;box-shadow:0 8px 40px #000a;z-index:5}#pk[hidden]{display:none}#pk h2{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--dim)}#pk div{display:flex;gap:6px;margin-bottom:14px}#pk div:last-child{margin:0}#pk button{max-width:none;border-radius:4px}#pkg{background:var(--on);color:#1b1408}
 </style></head>''')
-ht=sub(ht,'<script>if(location.hash=="#clean")','''<script>(()=>{const q=i=>document.getElementById(i),P={t:"",m:""},F='''+json.dumps({k:(v['s'],v['name'].title()) for k,v in FT.items()})+''';for(const [,s,k] of location.hash.matchAll(/\\b([tm])=(\\w+)/g))if(F[k]&&F[k][0]==s)P[s]=k;
+ht=sub(ht,'<script>if(location.hash=="#clean")','''<script>self.PK0=location.hash;if(!/\\b[tm]-\\w/.test(PK0))try{PK0=sessionStorage.getItem("pick")||""}catch{}
+(()=>{const q=i=>document.getElementById(i),P={t:"",m:""},F='''+json.dumps({k:(v['s'],v['name'].title()) for k,v in FT.items()})+''';for(const [,s,k] of self.PK0.matchAll(/\\b([tm])-(\\w+)/g))if(F[k]&&F[k][0]==s)P[s]=k;
 const N={...P},bs=[...document.querySelectorAll("#pk [data-s]")],show=()=>bs.forEach(b=>b.setAttribute("aria-pressed",N[b.dataset.s]==b.dataset.k)),open=v=>{q("pk").hidden=!v;q("who").setAttribute("aria-expanded",v);if(v){Object.assign(N,P);show()}};
 q("who").onclick=()=>open(q("pk").hidden);q("pkx").onclick=()=>open(false);bs.forEach(b=>b.onclick=()=>{N[b.dataset.s]=b.dataset.k;show()});
-q("pkg").onclick=()=>{if(N.t==P.t&&N.m==P.m)return open(false);const h=["t","m"].filter(s=>N[s]).map(s=>s+"="+N[s]).join("&");history.replaceState(null,"",location.pathname+location.search+(h?"#"+h:""));location.reload()};
+q("pkg").onclick=()=>{if(N.t==P.t&&N.m==P.m)return open(false);const h=["t","m"].filter(s=>N[s]).map(s=>s+"-"+N[s]).join("-");try{sessionStorage.setItem("pick",h)}catch{}history.replaceState(null,"",location.pathname+location.search+(h?"#"+h:""));location.reload()};
 for(const s of "tm")if(P[s])document.querySelector(`.wh [data-w=${s}]`).textContent=F[P[s]][1]+" 出手";
 if(P.t||P.m)document.querySelectorAll('.st [data-b="0"],.st [data-y="1"]').forEach(b=>b.hidden=true)})()</script>
 <script>if(location.hash=="#clean")''')   # 舊身體、2000 年只有原本兩位有

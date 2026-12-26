@@ -43,7 +43,7 @@ CSS='''
 h=h[:i]+HUD+h[j:]; h=h.replace('</style>',CSS,1); h=sub(h,('./drapp.js','./y2app.js',1),('Makhachev 對 Topuria','寫實精細對 2000 年風',h.count('Makhachev 對 Topuria')))
 import re
 h=re.sub(r'(name="claude:search" content=)".*?"',r'\1"Makhachev 對 Topuria 對打的畫風對照：寫實精細和 2000 年主機風，一鍵切換。有低踢、中踢、高踢、格擋、被擊倒，可慢動作、拖時間條、換角度。"',h)
-h=sub(h,('<button data-t="block">','<button data-t="back">轉身後踢</button><button data-t="block">',1),('被擊倒</button>','被擊倒</button><button data-t="dbl">雙腿抱摔</button><button data-t="gnp">騎乘砸拳</button>',1)).replace('</style>','.mv{display:grid!important;grid-template-columns:repeat(4,1fr);max-width:560px;width:100%;margin:auto}@media(max-height:500px){.mv{grid-template-columns:repeat(8,1fr);max-width:none}}\n</style>',1)
+h=sub(h,('<button data-t="block">','<button data-t="back">轉身後踢</button><button data-t="block">',1),('被擊倒</button>','被擊倒</button><button data-t="dbl">雙腿抱摔</button><button data-t="gnp">騎乘砸拳</button><button data-t="tap">十字固</button>',1)).replace('</style>','.mv{display:grid!important;grid-template-columns:repeat(3,1fr);max-width:560px;width:100%;margin:auto}@media(max-height:500px){.mv{grid-template-columns:repeat(9,1fr);max-width:none}}\n</style>',1)
 h=h.replace('<style>','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@1,700&family=Barlow+Condensed:wght@600;700&display=swap">\n<style>',1)
 open(S+'y2.html','w').write(h)
 for f in glob.glob(H+'out/*.webp')+glob.glob(H+'out_hd/*.webp')+glob.glob(H+'out_real/*.webp')+[H+'mid.bin',H+'mid.json',H+'low.bin',H+'low.json']: shutil.copy(f,S)
