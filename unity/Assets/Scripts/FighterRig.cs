@@ -90,7 +90,10 @@ namespace Octagon
         }
 
         // Animator 在 Update 之後擺骨頭，所以在 LateUpdate 才讀得到這一格的姿勢
-        void LateUpdate()
+        void LateUpdate() => Apply();
+
+        /// <summary>照目前的骨頭姿勢算一次修正；編輯器裡拍照檢查時直接呼叫。</summary>
+        public void Apply()
         {
             if (core == null) return;
             foreach (var (name, bone) in inputs) core.SetLocal(name, ToGltf(bone.localRotation));

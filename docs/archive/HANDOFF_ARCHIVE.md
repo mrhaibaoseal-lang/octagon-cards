@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-26 · Claude Opus 5.6（Unity 用的選手模型檔）
+- Holloway、Poirier、Pereira 的腿色照本人校正，試看頁已更新。
+- 五位選手的 Unity 模型檔做好：輔助骨、修正形狀都在 GLB 裡，`FighterRig.cs` 帶動，跟試看頁平均差約 0.5 公釐。成品在專案檔案「fighters/Unity模型」。
+- 九招動作也輸出成 `<名字>_anim.glb`，已含站姿修正和握拳。
+- 下一步：在 Unity 裡匯入實測、做皮膚和頭髮材質。雲端跑 Unity 要先有 Secrets（`UNITY_EMAIL`、`UNITY_PASSWORD`）。
+
 ## 2026-12-26 · Claude Opus 5.6（十字固拍地重擺，改成拍腿）
 - 使用者說「底下拍地的人 拍的不自然 其他沒問題」，之後又說動作「不能跟影片差太多」。看了九支影片，UFC 5、UFC 6 和真人比賽在這個姿勢都是拍對方壓在胸口的小腿，不拍墊子，所以改成拍腿。只動藍方左手。遊戲本體沒動。
 - 做法：`pipeline/stock_test/keyed/tap.py` 的 `leg()`，`kf.py` 加了 `'cb'`（手貼在對方任一根骨頭上），說明在 README「拍地、拍腿」。備份在專案檔案 `gameplay/拍地重擺/`（拍墊子版也留著）。
