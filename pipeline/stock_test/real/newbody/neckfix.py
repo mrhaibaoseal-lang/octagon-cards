@@ -91,8 +91,20 @@ _az=lambda p:np.arctan2(p[:,0],p[:,2]-2.5); _nk=(P[:,1]>chin-6)&(np.hypot(P[:,0]
 if os.environ.get('DBG'): print('身體上緣',_top[::6].round(1))
 _bk=lambda q:ss(3.,-1.,q[:,2])   # 後頸早一點換（那排貼圖拉長最多），喉嚨慢慢淡
 fa2=np.minimum(_fa,np.where(_tp>0,ss(_tp-2.6+1.1*_bk(H),_tp-.7+.4*_bk(H),H[:,1]),1)).astype('<f4')
+# 看得到的那層皮（上面是頭、下面是身體）當成同一張皮抹平：只拿掉 1～2 公分的小凹凸，大的弧度留著；藏在底下的也貼到同一張皮上
+_tb=np.interp(_az(P),_t,_top); _al=lambda y,t_,q:ss(t_-2.6+1.1*_bk(q),t_-.7+.4*_bk(q),y); _ab=_al(P[:,1],_tb,P)*(P[:,1]>chin-6)*(np.hypot(P[:,0],P[:,2]-2.5)<11)
+_am=lambda p:ss(chin-9,chin-6,p[:,1])*ss(chin+11,chin+8,p[:,1])*ss(12.,9.5,np.hypot(p[:,0],p[:,2]-2.5))*np.maximum(ss(6.,3.,p[:,2]),C.get('even_front',1.)*ss(chin-.5,chin-2.5,p[:,1]))
+for it in range(C.get('even',3)):
+    vh,vb=(fa2>.6)&(H[:,1]<chin+14)&(H[:,1]>chin-12),(_ab<.5)&(P[:,1]>chin-14)&(np.hypot(P[:,0],P[:,2]-2.5)<15); V_=np.concatenate([qH[vh],nP[vb]]); _,u_=np.unique(V_.round(2),axis=0,return_index=True); V_=V_[u_]; NV=np.concatenate([qN[vh],nN[vb]])[u_]; tv=cKDTree(V_)
+    def low(q,n,val,r,k):
+        d,i=tv.query(q,k=k); w=np.exp(-(d/r)**2)*np.clip((NV[i]*n[:,None]).sum(-1),0,1)+1e-9; w/=w.sum(1,keepdims=True); return ((V_[i]-q[:,None])*n[:,None]).sum(-1)*w if val is None else val[i]*w
+    dv=low(V_,NV,None,1.5,90).sum(1); big=lambda q,n:low(q,n,dv,3.,160).sum(1)
+    mb,mh=np.where(_am(nP)>.01)[0],np.where(_am(qH)>.01)[0]; eb=(low(nP[mb],nN[mb],None,1.5,90).sum(1)-big(nP[mb],nN[mb])).clip(-.8,.8); eh=(low(qH[mh],qN[mh],None,1.5,90).sum(1)-big(qH[mh],qN[mh])).clip(-.8,.8)
+    nP[mb]+=nN[mb]*(eb*_am(nP[mb]))[:,None]; qH[mh]+=qN[mh]*(eh*_am(qH[mh]))[:,None]
+    a_,b_=normals(nP,PI),normals(qH,HI); w_=_am(nP)[:,None]; nN=nz(nN*(1-w_)+a_*w_) if it==C.get('even',3)-1 else nN; w_=(_am(qH)*(fa2>.9)*(cKDTree(H[fa2<.5]).query(H)[0]>1.5))[:,None]; qN=nz(qN*(1-w_)+b_*w_) if it==C.get('even',3)-1 else qN
+print('抹平 最多 %.2f 公分'%max(np.abs(eb).max(),np.abs(eh).max()))
 # 身體最上緣往裡收，藏到頭那層底下：轉頭時邊緣不會翹出來
-_tb=np.interp(_az(P),_t,_top); _k=(np.hypot(P[:,0],P[:,2]-2.5)<11)&(P[:,1]>chin-6); nP=nP-nN*(C.get('tuck',.9)*ss(_tb-1.3,_tb-.1,P[:,1])*_k)[:,None]
+_tb=np.interp(_az(P),_t,_top); _k=(np.hypot(P[:,0],P[:,2]-2.5)<11)&(P[:,1]>chin-6); nP=nP-nN*(C.get('tuck',.9)*(ss(.8,1.,_ab)*_bk(P)+ss(_tb-1.3,_tb-.1,P[:,1])*(1-_bk(P)))*_k)[:,None]
 # 權重：重疊的地方兩層用同一個函數（頭的權重 → 身體的權重，慢慢換過去），轉頭、抬頭時才不會裂成兩圈
 BN=[str(b).replace('mixamorig','').replace(':','') for b in ix['bones']]; BN+=[f'輔助{i}' for i in range(len(BN),58)]; NM=BN+[n for n in nm if n not in BN]; bw=f('w','<f4',4).astype(float); bj=f('j','u1',4).astype(int); hw=HA['WEIGHTS_0'].astype(float); hw/=hw.sum(1,keepdims=True); hj=np.array([NM.index(n) for n in nm])[HA['JOINTS_0'].astype(int)]
 def dense(j,w): D_=np.zeros((len(j),len(NM))); [np.add.at(D_,(np.arange(len(j)),j[:,k]),w[:,k]) for k in range(j.shape[1])]; return D_
@@ -138,6 +150,9 @@ for it in range(2):
     for e in((0,62,0),(0,-62,0),(38,0,0),(-38,0,0),(18,-26,16),(18,26,-16),(0,0,0)):
         a_,an=bend(qH[_he],qN[_he],jH[_he],wH[_he],nm,e); b_,bn=bend(nP[_bi],nN[_bi],jB[_bi],wB[_bi],BN,e); d,i=cKDTree(b_).query(a_,k=5); w=1/(d+.05)**2; w/=w.sum(1,keepdims=True); need=np.maximum(need,np.where(d[:,0]<1.6,((((a_[:,None]-b_[i])*bn[i]).sum(-1)*w).sum(1)-.05)*ss(.75,.45,fa2[_he]),0))
     qH[_he]-=qN[_he]*need.clip(0,.6)[:,None]; print('頭下緣往裡收 最大 %.2f 公分'%need.max())
+if os.environ.get('DBG2'):
+    for y in np.arange(chin-6,chin+9,.5):
+        a=(np.abs(P[:,0])<.9)&(np.abs(nP[:,1]-y)<.3)&(P[:,2]<0); b=(np.abs(H[:,0])<.9)&(np.abs(qH[:,1]-y)<.3)&(H[:,2]<0); print('剖面 %.1f'%(y-chin),'身',nP[a][:,2].round(2)[:4],'頭',np.c_[qH[b][:,2],fa2[b]].round(2)[:4].tolist())
 # ── 寫 ──
 os.makedirs(OUT,exist_ok=True); fa2.tofile(f'{OUT}/hf_{S}.bin'); a=prim('Head')['attributes']; put(a['POSITION'],np.einsum('vij,vj->vi',HM,qH/sc)+HT); put(a['NORMAL'],nz(np.einsum('vij,vj->vi',HM,qN)))
 for n,(p,M,T) in EY.items(): put(prim(n)['attributes']['POSITION'],np.einsum('vij,vj->vi',M,skull(p,np.ones(len(p)))/sc)+T)
