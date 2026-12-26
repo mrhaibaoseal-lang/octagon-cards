@@ -21,3 +21,7 @@ def hipf(t,me,s,al=.5): # 掌根推住對方髖部前側（兩人面對面，自
 def elb(t,me,s,p): # 從外側扣住對方撐在自己胸口的那隻前臂。p 是自己胸口座標裡的一點，要先算好
     # （紅先解、藍後解：紅的手如果寫 ('a',1,…) 去抓藍的手臂，抓到的是藍還沒擺好的手臂）
     return (t,('c',me,p),(me,'Spine2',(.1,-.7,1.*s)),(me,'Spine2',(.8,.55,0)),(me,'Spine2',(0,-.1,-1.*s)),.7)
+def fit(K,w,L,ride=None,h=.5): # 貼地修正（back.py --fit 算出來的）：L 是 [(秒, 骨盆高度加多少公尺, 胸口前後傾加多少度)…]，頭尾要是 0 或段落邊界；ride=(誰,比例) 讓上面的人跟著；h 是頭跟著胸口轉幾成，頭會陷進墊子就給負的（收下巴）
+    T=[x[0] for x in L]; f=lambda c:(lambda t:float(ch([(x[0],(x[c],)) for x in L],t)[0]) if T[0]<=t<=T[-1] else 0.)
+    _put(K,w,'P',T,{1:1},f(1)); _put(K,w,'C',T,{1:1},f(2)); _put(K,w,'H',T,{1:h},f(2))
+    if ride: _put(K,ride[0],'P',T,{1:ride[1]},f(1))
