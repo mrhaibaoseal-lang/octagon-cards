@@ -9,7 +9,7 @@
 ## 2026-12-26 · Claude Opus 5.6（準備用 Tripo 做頭和身體）
 - 使用者打算買 Tripo，想先做各量級的身體。做法：Tripo 只當外形和皮膚的來源，讓我們的網格去貼；骨架、UV、手套、短褲、脖子接口沿用我們的。標準身體和試看頁沒動，遊戲本體沒動。
 - 工具：`pipeline/fighter/fitmesh.py`、`fithead.py`（頭），`pipeline/stock_test/real/newbody/fitbody.py`、`trybody.sh`、`rigtest.py`（身體、並排比較、外來骨架檢查）。用法在兩份 README「外來模型」。步驟文件：https://claude.ai/artifact/NDsMk7u46bHnWPwHURvryY ，照片在專案檔案 `fighters/tripo/`。
-- 驗證：用 Blender 的免費頭和身體試通。頭貼完接回身體也試通（`swaphead.py` → PR 60 的 `neckfix.py`），轉頭、低頭沒有裂；貼圖會跟著臉型走，不用重貼。沒驗證：真的 Tripo 檔、它的骨頭名稱。
+- 驗證：用 Blender 的免費頭和身體試通。頭貼完接回身體也試通（`swaphead.py` → `neckfix.py`），轉頭、低頭沒有裂；貼圖會跟著臉型走，不用重貼。沒驗證：真的 Tripo 檔、它的骨頭名稱。
 - 下一步：等使用者買好、傳回 GLB（先 Poirier 的頭、中量級身體各一個）。
 
 ## 2026-12-26 · Claude Opus 5.6（Unity 用的選手模型檔）
