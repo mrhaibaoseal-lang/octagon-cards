@@ -63,12 +63,12 @@ def make(S,D,grips,stance,scale=1.08,fix=None,soft=None):
             ch0=j[:,9]; sp=(j[:,wr]-j[:,sh])*sa; H=[]
             for f in range(n):
                 e=un(j[f,el]-(j[f,sh]+j[f,wr])/2); pm=-(G[i][f,el]@[0,1.,0]); tg=('arm',i,sd,sp[f]+F.get('W'+z,np.zeros((n,3)))[f]); fg=.55; fd='f'
-                for (who,s2,bone,al,dr,gap,t0,t1,ti,to,*xt) in grips: # xt：(手肘往哪邊彎, 手指朝哪)，對方骨頭座標；從另一側繞過去抱時要給，不然手肘會跑到錯的一邊
+                for (who,s2,bone,al,dr,gap,t0,t1,ti,to,*xt) in grips: # xt：(手肘往哪邊彎, 手指朝哪[, 手心朝哪])，對方骨頭座標（手肘可以寫 ('自己',前,上,左) 用自己胸口的座標）；從另一側繞過去抱時要給，不然手肘會跑到錯的一邊
                     if (who,s2)!=(i,sd): continue
                     u=float(window(n,t0,t1,ti,to)[f])
                     if bone=='自己': tg=('mix',u,tg,('c',i,dr)) if u>0 else tg; continue # 空中的手放到自己胸口座標的位置
                     if u>0: e_=e; tg=('mix',u,tg,('b',1-i,bone,al,dr,gap)); BR=g_of(J,G,1-i,bone)[f]; pm=(1-u)*un(pm)+u*un(BR@-un(dr)); e=un(un(e)*(1-.7*u)+u*BR@np.array([0 if dr[0]<-.5 else .8,-.35,np.sign(dr[2])])); fg=.55+.25*u; fd=('f+',.85*u,un(BR@(np.array([-.25,.1,-np.sign(dr[2])]) if dr[0]<-.5 else np.array([-1,.1,0]))))
-                    if u>0 and xt: e=un(un(e_)*(1-u)+u*BR@un(np.array(xt[0],float))); fd=('f+',.85*u,un(BR@np.array(xt[1],float))) # 抱背：手肘從對方身側繞過去
+                    if u>0 and xt: e=un(un(e_)*(1-u)+u*(g_of(J,G,i,'Spine2')[f] if xt[0][0]=='自己' else BR)@un(np.array(xt[0][-3:],float))); pm=un(un(pm)*(1-u)+u*BR@un(np.array(xt[2],float))) if len(xt)>2 else pm; fd=('f+',.85*u,un(BR@np.array(xt[1],float))) # 抱背：手肘從對方身側繞過去
                 H.append((f/60,tg,e+F.get('E'+z,np.zeros((n,3)))[f],fd,pm,fg))
             e=gf(np.array([un(h[2]) for h in H]),3,axis=0,mode='nearest'); k['H'+z]=[(*h[:2],e[f],*h[3:]) for f,h in enumerate(H)] # 手肘朝向抹平，換抓法時不抖
         K.append(k)

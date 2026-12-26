@@ -44,18 +44,24 @@ def frame(f):
         o[i,'ms']=ms
     # 兩人的腿交叉：骨頭太近時一律沿「紅方骨盆 → 藍方骨盆」推開，不看最近的皮膚（穿過一半時皮膚方向會左右跳）
     B=[lambda b,i=i:O[i]['p'][RG[i].i[b]]*RG[i].S for i in(0,1)]; d=(B[1]('Hips')-B[0]('Hips'))*[1,0,1]; d/=np.linalg.norm(d); u=np.linspace(0,1,21)[:,None]; o['leg']=0
-    if any(a<=f/60<=b for a,b in getattr(m,'LEGS',[])):
+    # LEGS＝[(起,迄)] 或 [(起,迄,方向,(紅腿,藍腿))]：給方向（世界座標，紅往藍）時只推這一對腿，靠近髖部的重疊改成挪骨盆
+    lg=[x for x in getattr(m,'LEGS',[]) if x[0]<=f/60<=x[1]]; dr=lg[0][2:] if lg else (); d=un(np.array(dr[0],float)) if dr else d; o[0,'LP'],o[1,'LP']=np.zeros(3),np.zeros(3)
+    if lg:
         for i in(0,1):
             for z in 'LR': o[i,'F'+z]=np.zeros(3); o[i,'K'+z]=np.zeros(3)
         for z,s in(('L','Left'),('R','Right')):
             for y,q in(('L','Left'),('R','Right')):
+                if dr and (z,y)!=dr[1]: continue
                 for a,b,ra in(('UpLeg','Leg',.08),('Leg','Foot',.055)):
                     for c,e,rb in(('UpLeg','Leg',.08),('Leg','Foot',.055)):
                         X=B[0](s+a)*(1-u)+B[0](s+b)*u; Y=B[1](q+c)*(1-u)+B[1](q+e)*u; D=np.linalg.norm(X[:,None]-Y[None],axis=2); I,J=np.unravel_index(D.argmin(),D.shape)
-                        if D[I,J]>=ra+rb: continue
-                        v=Y[J]-X[I]; k=v@d; w=v-d*k; need=np.sqrt(max((ra+rb)**2-w@w,0))-k; o['leg']=max(o['leg'],need)
+                        rr=(ra+rb)*(.82 if dr else 1) # 兩條大腿壓緊會扁
+                        if D[I,J]>=rr: continue
+                        v=Y[J]-X[I]; k=v@d; w=v-d*k; need=np.sqrt(max(rr**2-w@w,0))-k; o['leg']=max(o['leg'],need)
                         for i,zz,seg,t,g in((0,z,a,u[I,0],-.35),(1,y,c,u[J,0],.65)):
-                            if seg=='UpLeg': o[i,'K'+zz]+=d*need*g*t/.12
+                            if seg=='UpLeg':
+                                o[i,'K'+zz]+=d*need*g*t/.12
+                                if dr: o[i,'LP']+=d*need*(-.35 if i==0 else .35)*(1-t)
                             else: o[i,'K'+zz]+=d*need*g*(1-t)/.12; o[i,'F'+zz]+=d*need*g*t*1.2
     return o
 SG=float(os.environ.get('SG',4))
@@ -73,10 +79,11 @@ if __name__=='__main__':
         for i in(0,1):
             for k in('WL','WR'): G(i,k)[:]+=.7*spread([o[i,k] for o in O])
             for k in('EL','ER'): G(i,k)[:]+=.5*spread([o[i,k] for o in O])
-            p=np.array([o[i,'P']-o[1-i,'P']+.3*((o[i,'PL']+o[i,'PR'])-(o[1-i,'PL']+o[1-i,'PR'])) for o in O]); p[:,1]*=.2; G(i,'P')[:]+=.4*spread(p)
+            p=np.array([o[i,'P']-o[1-i,'P']+.3*((o[i,'PL']+o[i,'PR'])-(o[1-i,'PL']+o[1-i,'PR'])) for o in O]); p[:,1]*=.2; lp=.6*spread([o[i,'LP'] for o in O]); G(i,'P')[:]+=.4*spread(p)+lp; G(i,'C')[:]+=np.degrees(np.cross([0,1,0],-lp*[1,0,1])/.42) # 骨盆挪開時上身往回傾，胸口和手留在原位
             for k in('FL','FR','KL','KR'): G(i,k)[:]+=.6*spread([o[i,k] for o in O])
             y=-np.array([o[i,'ms'] for o in O]); lo=np.array([o[i,'low'] for o in O]); y=y-np.array([np.interp(f/60,*m.DOWN[i])*lo[f] if i in m.DOWN else 0 for f in range(n)]); G(i,'P')[:,1]+=.7*gf(y,3,mode='nearest')
             h=np.array([np.degrees(np.cross(un(o[i,'fwd']),o[i,'Hd']))/.16 for o in O]); G(i,'H')[:]+=.5*spread(h)
+        for (i,k),q in getattr(m,'LIM',{}).items(): v=G(i,k); v*=np.minimum(1,q/(np.linalg.norm(v,axis=1,keepdims=True)+1e-9)) # 這幾項最多只准推這麼多（例如手肘方向，推太多會往內翻）
         if hasattr(m,'MASK'): # 只准動某些時段、某些部位：MASK＝{(誰,欄位):每格 0～1}
             for i in(0,1):
                 for k,v in fx[i].items(): o_=old[i].get(k,np.zeros((n,3))); v[:]=o_+(v-o_)*(m.MASK[i,k][:,None] if (i,k) in m.MASK else 0)
