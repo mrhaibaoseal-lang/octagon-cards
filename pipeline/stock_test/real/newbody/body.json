@@ -168,7 +168,7 @@
   },
   "absoft": 0.0,
   "rim": 1.068,
-  "skin2": {"leg_hair": 3.5, "leg_alpha": 0.8, 
+  "skin2": {"leg_lab": [-4, 1, -1.5], "leg_hair": 3.5, "leg_alpha": 0.8, 
    "photo": "/tmp/orig3/h/ntr",
    "cut": 1.5,
    "rough": 0.07
@@ -274,7 +274,7 @@
    "belly": -0.6
   },
   "rim": 1.036,
-  "skin2": {"leg_hair": 2.2, "leg_alpha": 0.6, 
+  "skin2": {"leg_lab": [-5, -1.5, -1.5], "leg_hair": 2.2, "leg_alpha": 0.6, 
    "photo": "/tmp/orig3/p/nmr",
    "cut": 1.5,
    "rough": 0.07
@@ -366,7 +366,7 @@
   "absoft": 0.0,
   "short_smooth": 0.045,
   "rim": 1.059,
-  "skin2": {
+  "skin2": {"leg_lab": [-7, -1.5, -3], 
    "photo": "/tmp/orig3/a/ntr",
    "cut": 1.5,
    "rough": 0.07

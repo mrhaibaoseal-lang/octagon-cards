@@ -1,5 +1,5 @@
 """皮膚 v2：分區膚色、一根根的體毛、毛孔、血管 → 4K 底色＋法線＋遮罩（R 粗糙度、G 凹陷、B 透光）。python3 skin2.py 代號
-每人可調寫在 body.json 的 skin2：tone 分區深淺倍率、hair 體毛、leg_hair 腿毛多少（倍率）、leg_alpha 腿毛深淺（0～1）、vein 血管、cut 肌肉線條、mole 痣"""
+每人可調寫在 body.json 的 skin2：tone 分區深淺倍率、hair 體毛、leg_hair 腿毛多少（倍率）、leg_alpha 腿毛深淺（0～1）、leg_lab 腿的膚色加減 Lab、vein 血管、cut 肌肉線條、mole 痣"""
 import numpy as np,sys,os,json; sys.path.insert(0,'/tmp/w')
 from scipy import ndimage as nd
 from PIL import Image,ImageDraw
@@ -50,6 +50,8 @@ def main(K):
         from skimage.color import rgb2lab
         lab=rgb2lab(np.asarray(Image.open(src+'_Body.webp').convert('RGB').resize((2*R,2*R),3),'f4')/255).astype('f4'); lab-=nd.zoom(v,2,order=1)[...,None]*np.array([1.,1.4,1.],'f4'); o['mole']=0; hN*=0
     else: lab=np.stack([nd.zoom(lab[...,i],2,order=1) for i in range(3)],-1)
+    if 'leg_lab' in o:   # 腿比上身深多少：短褲底下開始漸變，腳背只留三成
+        g_=q(.92,.78,y)*(x<.42)*(.3+.7*q(.06,.17,y)); lab+=nd.zoom(g_,2,order=1)[...,None]*np.array(o['leg_lab'],'f4')
     f4=n3(nd.zoom(Q,(2,2,1),order=1),.0022,71,1); lab[...,0]+=f4*.75; lab[...,1]+=f4*.25
     # 痣
     I=np.argwhere(ok); F=2
