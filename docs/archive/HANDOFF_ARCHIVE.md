@@ -4,6 +4,13 @@
 
 ---
 
+## 2026-12-25 · Claude Opus 5.6（標準身體鎖定，套到 Topuria）
+- 使用者看過 Makhachev 的額頭、肩膀、四面圖後說「現在很棒」：這個身體鎖定，所有選手共用，之後只調比例、膚色、刺青、頭。Topuria 已套上，寫實試看頁已更新：https://claude.ai/artifact/RhHgzNBAEaJxLh85e3kwyZ 。遊戲本體沒動。
+- 可調項目、範圍、哪些鎖住、怎麼重跑：`pipeline/stock_test/real/newbody/README.md`「標準身體」；成品和原始檔在專案檔案 `fighters/標準身體/`。`newhead.json` 併進 `body.json`。
+- 驗證：兩人四面、近拍、八招動作看過，12 段站立檢查跑過；合併後的程式重跑兩人（Topuria 從頭、Makhachev 雕身體那步另外跑），輸出跟定案檔完全一樣。沒驗證：真 iPhone、三位新選手在合併後的程式上。
+- 已知：格擋時前臂碰小腿、被擊倒時手臂碰小腿各重疊約 1～2 公分（動作造成）；Topuria 左臂背面刺青是正面照鏡射的；Makhachev 鬢角和鬍子邊緣偏黑偏硬。
+- 下一步：Holloway、Poirier、Pereira 套標準身體；使用者選畫風（寫實或 2000 年風）；之後搬 Unity。
+
 ## 2026-12-24 · Claude Opus 5.6（站立動作定案版：手、打中位置、整套播放）
 - 使用者說轉身後踢兩個人的手不知道在幹嘛：兩人的手重擺，其他招同樣問題一起修。放大檢查又修：九招沒真的碰到對手、低踢踢進兩腿中間、高踢沒把頭帶開、拖腳、結尾突然定住。站立試看頁：https://claude.ai/artifact/R5hpSp1txbriNvvFiit8d9 。遊戲本體沒動。
 - 做法和檢查工具：`pipeline/stock_test/newbody_takes/README.md` 後半（`hit.cjs`、`touch.cjs`、`react.py`、`play.cjs`…）。動作檔在專案檔案 `gameplay/站立新身體/duo_takes_人體範圍版.json`。
