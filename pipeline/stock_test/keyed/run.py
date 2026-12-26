@@ -24,4 +24,4 @@ if __name__=='__main__':
             for t,r,low,mi,tw in P.imap(one,L):
                 print(f'{t:.2f}',' '.join(f'{a}{b}' for a,b in r) or '乾淨','｜最低',*[round(x) for x in low],'｜',*mi,*tw)
     if 'b' in mode:
-        t,X=bake(rig,m.K,m.T,m.NAME,m.META); t=m.after_bake(t) if hasattr(m,'after_bake') else t; ce=np.array([[np.mean([o['p'][:,c]*pair(rig)[i].S[c] for i,o in enumerate(O)]) for c in(0,2)] for O in X]); save({name:finish(t,ce,m.META)}); print('n',t['n'])
+        t,X=bake(rig,m.K,m.T,m.NAME,m.META); t=m.post(t) if getattr(getattr(m,'post',None),'__name__','')=='post' else t; ce=np.array([[np.mean([o['p'][:,c]*pair(rig)[i].S[c] for i,o in enumerate(O)]) for c in(0,2)] for O in X]); save({name:finish(t,ce,m.META)}); print('n',t['n']) # 只認 def post(t)；有些招式的 post 是擺手的 lambda，不能拿來跑
