@@ -14,4 +14,4 @@ for k in 'mt':
     U[k] = {b: (R.from_quat(rs[b]['g']).inv() * R.from_matrix(A[b][:3, :3] / np.linalg.norm(A[b][:3, :3], axis=0))).as_quat().tolist() for b in rs if b in A}
     U[k + 'K'] = 1
 y = rs['LeftFoot']['h'][1]; U['old'] = dict(ankh=y, ank=y * .929)   # .929＝舊身體的直向比例
-json.dump(U, open(H + '/upright.json', 'w'))
+json.dump(U, open(os.environ.get('OUT', H + '/upright.json'), 'w'))

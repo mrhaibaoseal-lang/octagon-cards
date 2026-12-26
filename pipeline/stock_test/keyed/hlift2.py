@@ -23,7 +23,7 @@ E=seq([(ST0,lambda t:.12*np.sin(min(t/.3,1)*np.pi)),(A,lambda t:t-O1 if t<C0 els
 calm(E,1,'L',1.72,2.05,4); calm(E,0,'R',1.80,2.15,4); calm(E,1,'R',1.80,2.1,3)
 posthand(E,0,'R',C0+.22,M0-.45); E[1]['WL']+=mocap.window(n,S0+.40,M0-.15,.25,.25)[:,None]*np.array([.10,0,.03]); gaze(E,1,.1,1.0); neck(E,1,32,.25); neck(E,0,40,.3); E[0]['KR']+=(gf(E[0]['KR'],5,axis=0)-E[0]['KR'])*mocap.window(n,1.0,1.36,.1,.1)[:,None]
 w1,w2,w3=mocap.window(n,.62,2.10,.15,.15),mocap.window(n,2.1,M0-.35,.15,.25),mocap.window(n,2.22,2.50,.08,.10); MASK={**{(i,k):np.maximum(w1,w2) for i in(0,1) for k in('WL','WR','EL','ER')},**{(i,k):w1 for i in(0,1) for k in('P','H')},**{(1,k):w3 for k in('KL','KR','FL','FR')}} # relax.py 只准動這些
-def post(t): return splice(t,g_,int(round((G0+.30)*60)),int(round(.30*60)),a,TR,12,[r.S for r in R_],{1:[k for k,b in enumerate(R_[1].keys) if b.replace('mixamorig','').endswith(('Leg','Foot','ToeBase'))]}) # 砸拳換回定案的原始角度
+def after_bake(t): return splice(t,g_,int(round((G0+.30)*60)),int(round(.30*60)),a,TR,12,[r.S for r in R_],{1:[k for k,b in enumerate(R_[1].keys) if b.replace('mixamorig','').endswith(('Leg','Foot','ToeBase'))]}) # 砸拳換回定案的原始角度
 FX=mocap.MOC+'/hlift2_fix.npz'; fx=[{k[1:]:z[k] for k in z.files if k[0]==str(i)} for z in [np.load(FX)] for i in(0,1)] if os.path.exists(FX) else None
 K=tracks(E,fx); NAME='抱起摔'
 GR=[(*g[:6],g[6]+O1,g[7]+O1,*g[8:]) for g in hlift.GR if g[2]!='自己']; ST={}; DOWN={}; LEGS=[(1.28+O1,1.72+O1)]
