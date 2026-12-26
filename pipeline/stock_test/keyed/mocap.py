@@ -67,7 +67,7 @@ def make(S,D,grips,stance,scale=1.08,fix=None,soft=None):
                     if (who,s2)!=(i,sd): continue
                     u=float(window(n,t0,t1,ti,to)[f])
                     if bone=='自己': tg=('mix',u,tg,('c',i,dr)) if u>0 else tg; continue # 空中的手放到自己胸口座標的位置
-                    if u>0: tg=('mix',u,tg,('b',1-i,bone,al,dr,gap)); BR=g_of(J,G,1-i,bone)[f]; pm=(1-u)*un(pm)+u*un(BR@-un(dr)); e=un(un(e)*(1-.7*u)+u*BR@np.array([0 if dr[0]<-.5 else .8,-.35,np.sign(dr[2])])); fg=.55-.45*u; fd=('f+',.85*u,un(BR@(np.array([-.25,.1,-np.sign(dr[2])]) if dr[0]<-.5 else np.array([-1,.1,0])))) # 抱背：手肘從對方身側繞過去
+                    if u>0: tg=('mix',u,tg,('b',1-i,bone,al,dr,gap)); BR=g_of(J,G,1-i,bone)[f]; pm=(1-u)*un(pm)+u*un(BR@-un(dr)); e=un(un(e)*(1-.7*u)+u*BR@np.array([0 if dr[0]<-.5 else .8,-.35,np.sign(dr[2])])); fg=.55+.25*u; fd=('f+',.85*u,un(BR@(np.array([-.25,.1,-np.sign(dr[2])]) if dr[0]<-.5 else np.array([-1,.1,0])))) # 抱背：手肘從對方身側繞過去
                 H.append((f/60,tg,e+F.get('E'+z,np.zeros((n,3)))[f],fd,pm,fg))
             e=gf(np.array([un(h[2]) for h in H]),3,axis=0,mode='nearest'); k['H'+z]=[(*h[:2],e[f],*h[3:]) for f,h in enumerate(H)] # 手肘朝向抹平，換抓法時不抖
         K.append(k)
