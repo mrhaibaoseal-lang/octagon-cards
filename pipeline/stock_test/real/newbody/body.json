@@ -293,7 +293,7 @@
   "head": 1.0,
   "lines": 1.4,
   "stance": "right",
-  "leg": {"calf": -1.1, "calf_up": 3, "low": -0.5, "bow": 0.8, "knee": 0.6, "patella": 0.6, "ankle": 0.1}, "size": {
+  "leg": {"calf": -0.4, "calf_up": 3, "low": 0.0, "bow": 0.8, "knee": 0.6, "patella": 0.6, "ankle": 0.1}, "size": {
    "thigh": -0.6,
    "chest": -0.6,
    "arm": -0.4,
