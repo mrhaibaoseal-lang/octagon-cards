@@ -99,8 +99,8 @@ def pchip(T,Y,t):
     i=min(np.searchsorted(T,t,'right')-1,len(T)-2); x=(t-T[i])/h[i]
     return (1+2*x)*(1-x)**2*Y[i]+x*(1-x)**2*h[i]*m[i]+x*x*(3-2*x)*Y[i+1]+x*x*(x-1)*h[i]*m[i+1]
 ch=lambda K,t:pchip([k[0] for k in K],[np.ravel(k[1]) for k in K],t)
-def limb(a,b,c,L1,L2,pole): # a 起點、c 目標；回傳中間關節與終點
-    d=c-a; D=np.linalg.norm(d); D2=min(D,(L1+L2)*.995); D2=max(D2,abs(L1-L2)*1.05); d=un(d); x=(L1*L1-L2*L2+D2*D2)/(2*D2); h=np.sqrt(max(L1*L1-x*x,0)); n=pole-d*np.dot(pole,d); return a+d*x+un(n)*h, a+d*D2, D-D2
+def limb(a,b,c,L1,L2,pole,mx=.995): # a 起點、c 目標；回傳中間關節與終點；mx 是最多伸到全長的幾成
+    d=c-a; D=np.linalg.norm(d); D2=min(D,(L1+L2)*mx); D2=max(D2,abs(L1-L2)*1.05); d=un(d); x=(L1*L1-L2*L2+D2*D2)/(2*D2); h=np.sqrt(max(L1*L1-x*x,0)); n=pole-d*np.dot(pole,d); return a+d*x+un(n)*h, a+d*D2, D-D2
 ZX=np.array([[0,0,1.],[0,1,0],[1,0,0]]) # (前,上,左) 換成 (左,上,前)
 def ankle(L,F): # 腳掌相對小腿轉過頭時，拉回真人腳踝的範圍；回傳要多轉多少（世界座標）
     q=Rot.from_matrix(ZX@L.T@F@ZX).as_quat(); t=2*np.degrees(np.arctan2(q[1],q[3])); t=(t+180)%360-180
@@ -167,9 +167,13 @@ def solve(rig,K,t,log=None,ref=False,body_only=False):
             sa=rig.fk(o['g'])[0][rig.i[s+'Arm']]*rig.S; el=mix(lambda h:un(tgt(h[1][2][1] if h[1][0]=='f' else h[1][1])-sa) if h[2]=='e' else un(dirv(h[2],o))); o['fg'][s]=mix(lambda h:np.array(h[5] if hasattr(h[5],'__len__') else [h[5]]*5,float))
             sh=rig.i[s+'Shoulder']; ar=rig.i[s+'Arm']; p,Rw=rig.fk(o['g']); a=p[ar]; c=p[sh]; reach=(rig.len[s+'Arm']+rig.len[s+'ForeArm']); d=np.linalg.norm(wp-a); ax=np.cross(un(a-c),un(wp-c)); ang=np.degrees(np.arcsin(min(1,np.linalg.norm(ax)))); amt=min(25,ang)*np.clip((d/reach-.55)/.4,0,1)
             if amt>.1: R[s+'Shoulder']=rot(ax,amt)@R[s+'Shoulder']
-            p,Rw=rig.fk(o['g']); a=p[ar]; e,wr,m=limb(a,None,wp,rig.len[s+'Arm'],rig.len[s+'ForeArm'],el); o['miss'][s+'手']=m
+            if 'SM' in k: # 鎖骨跟著上臂走：上臂離開原本方向多少，肩胛先轉三成（最多 28 度），剩下才由肩關節轉
+                p,Rw=rig.fk(o['g']); e=limb(p[ar],None,wp,rig.len[s+'Arm'],rig.len[s+'ForeArm'],el)[0]; u=un(R[s+'Shoulder']@rig.rel(s+'Arm',s+'Shoulder')@rig.t[rig.i[s+'ForeArm']]); v=un(e-p[ar]); R[s+'Shoulder']=rot(np.cross(u,v)+1e-9,min(28,k['SM']*np.degrees(np.arccos(np.clip(u@v,-1,1)))))@R[s+'Shoulder']
+            p,Rw=rig.fk(o['g']); a=p[ar]; e,wr,m=limb(a,None,wp,rig.len[s+'Arm'],rig.len[s+'ForeArm'],el,.955 if 'SM' in k else .995); o['miss'][s+'手']=m
             for n2,u,v in((s+'Arm',a,e),(s+'ForeArm',e,wr)):
                 d=un(v-u); h=np.cross(e-a,wr-e); h=un(h) if np.linalg.norm(h)>1e-3 else un(np.cross(d,-el)); l=un(h-d*np.dot(h,d)); R[n2]=np.stack([d,np.cross(l,d),l],1)@A[n2].T
+            if 'SM' in k: # 上臂自轉超過 40 度的部分只留四成，其餘讓手肘附近的皮分擔，腋下才不會絞破
+                ax=un(rig.t[rig.i[s+'ForeArm']]); q=Rot.from_matrix((R[s+'Shoulder']@rig.rel(s+'Arm',s+'Shoulder')).T@R[s+'Arm']).as_quat(); tw=(2*np.degrees(np.arctan2(q[:3]@ax,q[3]))+180)%360-180; R[s+'Arm']=R[s+'Arm']@rot(ax,-np.sign(tw)*max(0,abs(tw)-40)*k.get('RS',.6))
             f=un(wr-e); Hn=R[s+'ForeArm']@rig.rel(s+'Hand',s+'ForeArm')
             def hand(h): # 這個關鍵格的手掌，相對前臂拆成「彎」和「扭」；手腕最多彎 78 度
                 hd=f if h[3]=='f' else un(dirv(h[3],o)); pn=dirv(h[4],o); hn=un(pn-hd*np.dot(pn,hd)); M=np.stack([hd,hn,np.cross(hd,hn)],1); b=np.degrees(np.arccos(np.clip(np.dot(f,hd),-1,1)))
