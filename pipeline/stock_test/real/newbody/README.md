@@ -114,11 +114,13 @@
 - 雙腿抱摔：`../dbl_merge.py` 用 `keyed/dbl.py` 把兩個方向各烘一次，併進 `duo_takes.json`。其他站立動作直接用專案檔案 `gameplay/站立新身體/`。
 - 檢查：`check.cjs <資料夾> dbl_m --fast --page y2.html`（一次最多兩段，不然會逾時）。
 
-## 品質升級（2026-12-26，只做了 Makhachev，等使用者看）
+## 品質升級（2026-12-26，使用者認可 Makhachev 後五位都套上，試看頁已更新）
 順序：`export_n.py K` → `corr.py K`；`body_real.py paint K` → `skin2.py K`；`head_photo.py` → `hair2.py K`；最後 `build.py`（貼圖一律寫到 out_real，直接寫 site 會被蓋掉）。hd.js 的 `SK2` 列出已升級的人。
-- `skin2.py`：4K 底色＋法線＋遮罩（R 粗糙度、G 凹處、B 透光）。每人可調 body.json 的 `skin2`：tone、hair、vein、cut、mole。還沒支援全身照流程的三位（photo_K.npz）。
+- `skin2.py`：4K 底色＋法線＋遮罩（R 粗糙度、G 凹處、B 透光）。每人可調 body.json 的 `skin2`：tone、hair、vein、cut、mole。全身照流程的三位設 `photo`（原本貼圖的路徑開頭，原檔在專案檔案 升級試作/三位原貼圖_20261226.tgz，解到 /tmp/orig3），膚色、刺青照原圖，只補毛孔、體毛、油光；幾何從 `site/nb_K` 讀，`rough` 調油光。背中間（脊椎兩側）不放大凹凸，不然強光下會出現又直又長的亮線。
 - `corr.py`：手肘 50／105 度、膝蓋 65／130 度的修正形狀（morph），由彎曲角度驅動，可直接搬成 Unity 的 blendshape。
-- `hair2.py`：頭髮、鬢角、鬍子一根根畫；原圖要先放在 hold/。
+- `hair2.py`：頭髮、鬢角、鬍子一根根畫；原圖要先放在 hold/。只有 Makhachev 需要；Topuria 是漸層推剪，跑了會在髮際多一圈白線，不要用。
+- `hd.js` 的 `elbowRelax`：每格把手肘內側夾出來的小凹洞抹平（形狀修正算的是單純彎曲，前臂一自轉就會夾出洞，改 corr.py 沒用）。搬 Unity 要照做。
+- 組試看頁：`build.py` → `KEEP=上一版資料夾 page.py 進 出`，三位沿用舊檔，只換 `out_real/nKr_*`、`site/nc_K.*`。手機上 4K 貼圖自動縮成 2K。
 - **粗細必查**（使用者抓過「腿是不是變細了」：撫平折痕時把整條腿磨細 10～30%）：改 corr.py 後跑 `girth.py K`，離關節遠一點要在 0.95 以上；改權重或動作後跑 `limbthin.cjs`，看每段手腳在動作中的粗細。關節角度跑 newbody_takes 的 rom.py。
 - 上臂自己扭轉會被擰細到 76%，`hd.js` 的 `armFloor` 每格把它撐回來；搬 Unity 改用扭轉骨或雙四元數蒙皮。
 - 還撐不起寫實的：臉的表情和眼神、鬍子邊緣、短褲和手套材質、肩胸大動作的皺褶、輪廓的稜角。

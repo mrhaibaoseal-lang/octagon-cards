@@ -7,15 +7,22 @@ from texlib import *
 import body_real as br
 n3,frame,sv,ss_=br.n3,br.frame,br.sv,ss
 R=2048; O=br.O
-def load(K):
+def geo(K):   # 座標和法線直接從成品 nb_<K>.bin 攤到貼圖上
+    from bbake import ras
+    ix=json.load(open(f'site/nb_{K}.json')); b=open(f'site/nb_{K}.bin','rb').read(); rd=lambda k,t,c:np.frombuffer(b,t,ix[k][1],ix[k][0]).reshape(-1,c)
+    T=rd('i','<u2',3).astype(int); l,hit=ras(T,rd('u','<f4',2).astype(float)[T],np.c_[rd('p','<f4',3),rd('n','<f4',3)].astype('f4'),R); l[...,3:]/=np.linalg.norm(l[...,3:],axis=-1,keepdims=True)+1e-9; return l,hit
+def load(K,src=None):
+    if src:   # 照片流程的選手：法線用原本的成品；每人展開圖不同，借不到凹陷圖，陰影照片裡已經有
+        l,hit=geo(K); nm=np.asarray(Image.open(src+'_BodyN.webp').convert('RGB'),'f4')/255*2-1; nm/=np.linalg.norm(nm,axis=-1,keepdims=True); return l[...,:3],l[...,3:],hit,nm,np.zeros((R,R),'f4')
     z=np.load(f'body_maps_n{K}.npz'); return z['l'][...,:3],z['l'][...,3:],z['hit'],z['nm'],z['h'][...,9]
 def basis(P,N):
     Pu=np.gradient(P,axis=1)*R; Pv=np.gradient(P,axis=0)*R; Gu=np.cross(Pv,N); Gv=np.cross(N,Pu); D=(Pu*Gu).sum(-1,keepdims=True); D=np.where(np.abs(D)<1e-9,1e-9,D); return Gu/D,Gv/D
 def bend(nm,k):   # 法線圖斜度放大，太陡的地方收住
     q=nm.copy(); s=np.hypot(q[...,0],q[...,1])/np.maximum(q[...,2],.2); t=.75*np.tanh(s*k/.75); f=t/np.maximum(s*1.,1e-6); q=np.stack([q[...,0]/np.maximum(q[...,2],.2)*f,q[...,1]/np.maximum(q[...,2],.2)*f,np.ones_like(s)],-1); return q
+G_=nd.gaussian_filter
 def main(K):
-    C=json.load(open('/tmp/bodies/body.json')).get(K,{}); S0=tuple(C.get('skin',br.SKIN[K])); o={'tone':1,'hair':1,'vein':.35,'cut':2.1,'mole':60,**C.get('skin2',{})}
-    P,N,hit,nm,dt=load(K); ok=nd.binary_erosion(hit,iterations=2); x=np.abs(P[...,0]); y=P[...,1]; z=P[...,2]; Q=np.stack([P[...,0],-z,y],-1); g=np.random.default_rng(7)
+    C=json.load(open('/tmp/bodies/body.json')).get(K,{}); S0=tuple(C.get('skin') or br.SKIN[K]); o={'tone':1,'hair':1,'vein':.35,'cut':2.1,'mole':60,**C.get('skin2',{})}; src=o.get('photo'); src=src and os.path.expanduser(src)   # photo：照片流程選手原本貼圖的路徑開頭
+    P,N,hit,nm,dt=load(K,src); ok=nd.binary_erosion(hit,iterations=2); x=np.abs(P[...,0]); y=P[...,1]; z=P[...,2]; Q=np.stack([P[...,0],-z,y],-1); g=np.random.default_rng(7)
     q=lambda a,b,c:ss(a,b,c); G=lambda a,c,w:np.exp(-((a-c)/w)**2)
     arm=q(.24,.30,x); fore=q(.42,.50,x); hand=q(.62,.67,x); up=arm*(1-fore); leg=q(.62,.52,y)*(x<.4); foot=q(.13,.06,y); neck=q(1.40,1.46,y)*(x<.2)
     elb=np.exp(-((x-.415)/.035)**2-((z+.035)/.04)**2)*(y>1); knee=np.exp(-((y-.50)/.055)**2)*q(-.01,.05,z)*(x<.35)
@@ -39,7 +46,11 @@ def main(K):
     nx,ny=M2.get(K,(.148,1.333)); hN=np.zeros((R,R))
     for s in(-1,1):
         d=np.hypot(P[...,0]-s*nx,(y-ny)*1.1); w=ss(.0185,.0085,d+.0014*fine)*front; lab[...,0]-=w*11; lab[...,1]+=w*5; lab[...,2]+=w*.5; w=ss(.0052,.003,d)*front; lab[...,0]-=w*4; lab[...,1]+=w*2; hN+=.0016*ss(.006,.002,d)*front+.0005*ss(.018,.013,d)*front*(1+.6*fine)
-    lab=np.stack([nd.zoom(lab[...,i],2,order=1) for i in range(3)],-1); f4=n3(nd.zoom(Q,(2,2,1),order=1),.0022,71,1); lab[...,0]+=f4*.75; lab[...,1]+=f4*.25
+    if src:   # 膚色、刺青、痣都是本人照片，只補毛孔、血管，不重畫
+        from skimage.color import rgb2lab
+        lab=rgb2lab(np.asarray(Image.open(src+'_Body.webp').convert('RGB').resize((2*R,2*R),3),'f4')/255).astype('f4'); lab-=nd.zoom(v,2,order=1)[...,None]*np.array([1.,1.4,1.],'f4'); o['mole']=0; hN*=0
+    else: lab=np.stack([nd.zoom(lab[...,i],2,order=1) for i in range(3)],-1)
+    f4=n3(nd.zoom(Q,(2,2,1),order=1),.0022,71,1); lab[...,0]+=f4*.75; lab[...,1]+=f4*.25
     # 痣
     I=np.argwhere(ok); F=2
     for i in I[g.integers(len(I),size=int(o['mole']))]:
@@ -67,8 +78,9 @@ def main(K):
         z_=np.load(f'ink_n{K}.npz'); wi=nd.zoom(z_['w'],2,order=1)[...,None]*.96; Ci=np.stack([nd.zoom(z_['C'][...,i],2,order=1) for i in range(3)],-1); lab=lab*(1-wi)+(Ci*np.array([1,.86,.86])+np.array([2.,0,0]))*wi
     rgb=toRGB(lab); sv(rgb,f'n{K}r_Body',86)
     # 法線：高面數的肌肉起伏放大＋毛孔、皮紋、血管、乳頭
-    m,_=frame(P,N,hit); keep=(1-.75*hand)*(1-.6*neck)*(1-.7*foot)*(1-.65*q(1.38,1.42,y)*q(.05,.09,x)*q(.30,.24,x)*(z>-.03))*(1-.6*fold); k=1+(o['cut']-1)*keep; Hh=(fine*.00005+mid*.00006+v*.00035+hN); a1=-np.gradient(Hh,axis=1)*R*m; b1=-np.gradient(Hh,axis=0)*R*m; s=np.hypot(a1,b1); f=np.tanh(s/.5)*.5/np.maximum(s,1e-9)*ok
+    # 背中間不放大凹凸、少一點油光：強光一照，脊椎兩側會變成又直又長的亮線（使用者罵過背上的縫）
+    m,_=frame(P,N,hit); keep=(1-.75*hand)*(1-.6*neck)*(1-.7*foot)*(1-.65*q(1.38,1.42,y)*q(.05,.09,x)*q(.30,.24,x)*(z>-.03))*(1-.6*fold); bk=ss(.115,.045,x)*(z<.0)*q(.98,1.03,y); k=(1+(o['cut']-1)*keep*(1-bk))*(1-.6*bk); Hh=(fine*.00005+mid*.00006+v*.00035+hN); a1=-np.gradient(Hh,axis=1)*R*m; b1=-np.gradient(Hh,axis=0)*R*m; s=np.hypot(a1,b1); f=np.tanh(s/.5)*.5/np.maximum(s,1e-9)*ok
     qn=bend(nm,k)+np.stack([a1*f,b1*f,0*f],-1); qn/=np.linalg.norm(qn,axis=-1,keepdims=True); sv(qn*.5+.5,f'n{K}r_BodyN',92)
-    oil=.55*G(x,0,.09)*(z>.03)*q(1.1,1.2,y)+.5*G(y,1.42,.06)*(x<.26)+.35*up; rough=np.clip(.52-.10*oil+.05*leg+.05*fore+.05*mid*.5+.03*fine+.08*elb+.08*knee,0,1); cv=np.clip(.92+np.where(dt<0,dt/.006,0)*.55*(1-.7*fold),0,1); thin=np.clip(.35+.5*hand+.35*foot+.25*fore-.1*leg,0,1)
+    oil=.55*G(x,0,.09)*(z>.03)*q(1.1,1.2,y)+.5*G(y,1.42,.06)*(x<.26)+.35*up; rough=np.clip(.52+o.get('rough',0)+.10*G_(bk,8)-.10*oil+.05*leg+.05*fore+.05*mid*.5+.03*fine+.08*elb+.08*knee,0,1); cv=np.clip(.92+np.where(dt<0,dt/.006,0)*.55*(1-.7*fold),0,1); thin=np.clip(.35+.5*hand+.35*foot+.25*fore-.1*leg,0,1)
     sv(np.stack([rough,cv,thin],-1),f'n{K}r_BodyM',88)
 if __name__=='__main__': main(sys.argv[1])

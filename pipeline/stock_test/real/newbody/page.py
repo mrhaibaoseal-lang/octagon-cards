@@ -7,8 +7,14 @@ PICK={'h':('t','site_hp'),'a':('t','site_ap'),'p':('m','site_hp')}; W=os.environ
 if os.path.abspath(IN)!=os.path.abspath(OUT): shutil.rmtree(OUT,ignore_errors=True); shutil.copytree(IN,OUT)
 js=open(OUT+'y2app.js').read(); ht=open(OUT+'index.html').read(); FT={}
 def sub(t,a,b,n=1): assert t.count(a)==n,(t.count(a),a[:80]); return t.replace(a,b)
+KEEP=os.environ.get('KEEP')   # 上一版試看頁資料夾：沿用裡面三位的檔案，只換上 UP 資料夾（out_real、site）裡升級過的皮膚和關節修正
 for K,(s,d) in PICK.items():
-    S=W+d+'/'; os.makedirs(OUT+K,exist_ok=True); fs=[f for f in sorted(os.listdir(S)) if not os.path.islink(S+f) and f not in('y2app.js','duo_takes.json') and re.match(rf'(nb_{s}\.|hf_{s}\.|n?{s}(r|h)?[_.])',f)]
+    if KEEP:
+        shutil.rmtree(OUT+K,ignore_errors=True); shutil.copytree(f'{KEEP}/{K}',OUT+K); FT[K]=json.loads(re.search(r'const FT = (\{.*\});',open(f'{KEEP}/y2app.js').read()).group(1))[K]
+        for n in('Body','BodyN','BodyM'): shutil.copyfile(f'{W}out_real/n{K}r_{n}.webp',f'{OUT}{K}/n{s}r_{n}.webp')
+        for x in('json','bin'): shutil.copyfile(f'{W}site/nc_{K}.{x}',f'{OUT}{K}/nc_{s}.{x}')
+        FT[K]['files']=sorted(os.listdir(OUT+K)); continue
+    S=W+d+'/'; os.makedirs(OUT+K,exist_ok=True); fs=[f for f in sorted(os.listdir(S)) if not os.path.islink(S+f) and f not in('y2app.js','duo_takes.json') and re.match(rf'(n[bc]_{s}\.|hf_{s}\.|n?{s}(r|h)?[_.])',f)]
     for f in fs: shutil.copyfile(S+f,OUT+K+'/'+f)
     q=open(S+'y2app.js').read(); g=lambda n:json.loads(re.search(rf'\b{n} = (\{{"[^}}]*\}})',q).group(1))
     FT[K]=dict(s=s,name=C[K]['name'],sc=C[K]['sc'],nk=g('NK_')[s],cards=g('const CARDS')[s],files=fs); print(K,len(fs),'檔',round(sum(os.path.getsize(S+f) for f in fs)/1e6,1),'MB')

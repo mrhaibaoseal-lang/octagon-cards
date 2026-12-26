@@ -166,7 +166,12 @@
    "rib": -0.5
   },
   "absoft": 0.0,
-  "rim": 1.068
+  "rim": 1.068,
+  "skin2": {
+   "photo": "/tmp/orig3/h/ntr",
+   "cut": 1.5,
+   "rough": 0.07
+  }
  },
  "p": {
   "name": "POIRIER",
@@ -267,7 +272,12 @@
    "waist": -0.4,
    "belly": -0.6
   },
-  "rim": 1.036
+  "rim": 1.036,
+  "skin2": {
+   "photo": "/tmp/orig3/p/nmr",
+   "cut": 1.5,
+   "rough": 0.07
+  }
  },
  "a": {
   "name": "PEREIRA",
@@ -354,6 +364,11 @@
   },
   "absoft": 0.0,
   "short_smooth": 0.045,
-  "rim": 1.059
+  "rim": 1.059,
+  "skin2": {
+   "photo": "/tmp/orig3/a/ntr",
+   "cut": 1.5,
+   "rough": 0.07
+  }
  }
 }
